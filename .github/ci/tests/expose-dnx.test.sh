@@ -24,7 +24,8 @@ check() {
   shift 5
   local github_path="$WORK/github_path" output status got_path
   : > "$github_path"
-  output="$(env -i GITHUB_PATH="$github_path" "$@" /bin/bash "$SCRIPT" 2>&1)"
+  # From $WORK, so a relative DOTNET_ROOT such as "sdk" names a real folder there.
+  output="$(cd "$WORK" && env -i GITHUB_PATH="$github_path" GITHUB_WORKSPACE="$WORK/checkout" "$@" /bin/bash "$SCRIPT" 2>&1)"
   status=$?
   got_path="$(cat "$github_path")"
   if [[ $status -eq $want_status && "$got_path" == "$want_path" && "$output" == *"$want_output"* ]]; then
@@ -37,6 +38,7 @@ check() {
   fi
 }
 
+mkdir -p "$WORK/checkout"
 base="$WORK/base"
 mkdir -p "$base"
 for t in dirname readlink cat; do ln -s "$(command -v "$t")" "$base/$t"; done
@@ -65,9 +67,15 @@ check "a DOTNET_ROOT without dnx falls back to the folder of the dotnet on PATH"
 check "a relative DOTNET_ROOT is never put on PATH" 1 "" "install the Aspire CLI" \
   -- PATH="$base" DOTNET_ROOT="sdk"
 
+newline_root="$WORK/nl"$'\n'"dir"
+tool "$newline_root" dnx
 check "a DOTNET_ROOT holding a newline is never put on PATH" 1 "" "install the Aspire CLI" \
-  -- PATH="$base" DOTNET_ROOT="$WORK/sdk
-/tmp"
+  -- PATH="$base" DOTNET_ROOT="$newline_root"
+
+return_root="$WORK/cr"$'\r'"dir"
+tool "$return_root" dnx
+check "a DOTNET_ROOT holding a carriage return is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$return_root"
 
 mkdir -p "$WORK/checkout"
 tool "$WORK/checkout/tools" dnx
