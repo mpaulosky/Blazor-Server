@@ -86,6 +86,8 @@ Blue, the default, renders no attribute.
    - The .NET SDK `10.0.401`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 10.0 feature bands are accepted).
    - Node.js and pnpm (`corepack enable`), used by the Tailwind CSS build, the git hooks and the lint tools. The repo refuses `npm install`.
    - [yamllint](https://yamllint.readthedocs.io/), which the pre-push hook runs on changed YAML files.
+   - The [Aspire CLI](https://aspire.dev/get-started/install-cli/), or the .NET SDK's folder (which holds `dnx`) on `PATH`:
+     building the AppHost needs the CLI's bundle (the dashboard and DCP), and sets it up with `dnx aspire.cli` when there's no `aspire`.
 
 3. Install the pnpm packages, then build and test each test project:
 
@@ -108,7 +110,8 @@ Blue, the default, renders no attribute.
    Or run it through the Aspire AppHost, which starts the UI as `WebApp` and opens the Aspire dashboard with its logs,
    traces and metrics. `aspire run` needs the [Aspire CLI](https://aspire.dev/get-started/install-cli/). Building the
    AppHost needs the CLI's bundle (the dashboard and DCP) too: `dotnet build` and `dotnet run` use the `aspire` on your
-   `PATH`, or set up the matching one with `dnx aspire.cli` when `dnx` (in the .NET SDK's folder) is on `PATH`. The AppHost's `https` profile, which `aspire run` uses, serves both the dashboard and `WebApp`
+   `PATH`, or set up the matching one with `dnx aspire.cli` when `dnx` (in the .NET SDK's folder) is on `PATH`.
+   The AppHost's `https` profile, which `aspire run` uses, serves both the dashboard and `WebApp`
    over HTTPS (`https://localhost:7161`), and the `http` profile needs no developer certificate:
 
    ```bash

@@ -56,6 +56,9 @@ The repo uses pnpm (pinned by `packageManager` in `package.json`); npm is refuse
 from the pnpm packages: a local build runs `pnpm install --frozen-lockfile` itself when they're missing, and fails with
 an error naming `corepack enable pnpm` when pnpm is missing or won't run. CI installs them in `.github/ci/prepare.sh`.
 Run `pnpm install` after changing any `package.json`, and commit `pnpm-lock.yaml` with the change.
+Building the AppHost needs the Aspire CLI's bundle: it uses the `aspire` on `PATH`, or sets up the matching CLI with
+`dnx aspire.cli` when `dnx` (in the .NET SDK's folder) is on `PATH`, and fails with ASPIRE009 otherwise. CI puts the SDK
+folder on `PATH` in `.github/ci/expose-dnx.sh`.
 
 ```bash
 pnpm install                                          # the pnpm workspace: root tooling and src/UI's Tailwind CLI

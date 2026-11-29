@@ -91,6 +91,6 @@ public partial class CentralPackageManagementTests
 		appHostMatch.Success.Should().BeTrue("Directory.Packages.props pins the Aspire.Hosting.AppHost package version");
 		dotnetMatch.Success.Should().BeTrue("Directory.Packages.props pins the Aspire.Hosting.Dotnet package version");
 		dotnetMatch.Groups[1].Value.Should().Be(appHostMatch.Groups[1].Value,
-			"Aspire.Hosting.Dotnet (AddDotnetProject) ships with Aspire.Hosting.AppHost, and a drift between the two is hard to trace as a build or orchestration failure");
+			"Aspire.Hosting.Dotnet (AddDotnetProject) is released in step with Aspire.Hosting.AppHost, and a drift between the two is hard to trace as a build or orchestration failure");
 	}
 }
