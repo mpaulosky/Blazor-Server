@@ -39,6 +39,15 @@ else
   echo -e "${GREEN}✅ No Copilot review sync changes to check.${RESET}"
 fi
 
+# expose-dnx.sh, which prepare.sh runs in CI so the AppHost's build finds the
+# Aspire CLI bundle: its tests, when it or they changed.
+if changed .github/ci/expose-dnx.sh .github/ci/tests/expose-dnx.test.sh; then
+  echo -e "${CYAN}🔁 expose-dnx.sh tests...${RESET}"
+  bash .github/ci/tests/expose-dnx.test.sh
+else
+  echo -e "${GREEN}✅ No expose-dnx.sh changes to test.${RESET}"
+fi
+
 # Sandcastle's type-check and tests. .sandcastle/check.sh decides, from the
 # paths it lists, whether the change needs them.
 if [[ -x .sandcastle/check.sh ]]; then run_clean .sandcastle/check.sh "$base"; fi
