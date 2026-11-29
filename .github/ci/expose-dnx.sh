@@ -12,12 +12,36 @@ if command -v aspire >/dev/null || command -v dnx >/dev/null; then
   exit 0
 fi
 
-root="${DOTNET_ROOT:-}"
-if [[ -z "$root" ]] && command -v dotnet >/dev/null; then
-  root="$(dirname "$(readlink -f "$(command -v dotnet)")")"
+# usable <folder>: true for an absolute, single-line folder outside the checkout that holds an executable dnx. A
+# folder put on PATH comes first for every later step, so a relative one, one that would split into several GITHUB_PATH
+# lines, or one inside the checkout (whose dnx the change under test could supply) is never used.
+usable() {
+  local folder="$1" workspace="${GITHUB_WORKSPACE:-$PWD}"
+  [[ "$folder" == /* && "$folder" != *$'\n'* && "$folder" != *$'\r'* ]] || return 1
+  [[ -x "$folder/dnx" ]] || return 1
+  folder="$(cd "$folder" && pwd -P)"
+  workspace="$(cd "$workspace" 2>/dev/null && pwd -P || printf '%s' "$workspace")"
+  [[ "$folder" != "$workspace" && "$folder" != "$workspace"/* ]]
+}
+
+# DOTNET_ROOT first, then the folder of the dotnet on PATH: a DOTNET_ROOT can name a runtime-only or stale install.
+candidates=()
+if [[ -n "${DOTNET_ROOT:-}" ]]; then
+  candidates+=("$DOTNET_ROOT")
+fi
+if command -v dotnet >/dev/null; then
+  candidates+=("$(dirname "$(readlink -f "$(command -v dotnet)")")")
 fi
 
-if [[ -z "$root" || ! -x "$root/dnx" ]]; then
+root=""
+for candidate in "${candidates[@]}"; do
+  if usable "$candidate"; then
+    root="$(cd "$candidate" && pwd -P)"
+    break
+  fi
+done
+
+if [[ -z "$root" ]]; then
   echo "expose-dnx.sh: no aspire CLI or dnx found, and no .NET SDK folder with dnx in it (DOTNET_ROOT='${DOTNET_ROOT:-}')." >&2
   echo "The AppHost's build needs one: install the Aspire CLI (https://get.aspire.dev) or a .NET 10+ SDK with dnx." >&2
   exit 1
@@ -25,5 +49,7 @@ fi
 
 if [[ -n "${GITHUB_PATH:-}" ]]; then
   echo "$root" >> "$GITHUB_PATH"
+  echo "expose-dnx.sh: put $root on PATH, so the AppHost's build can set up the Aspire CLI bundle with dnx."
+else
+  echo "expose-dnx.sh: found dnx in $root, but GITHUB_PATH is unset, so PATH is unchanged: add $root to PATH yourself."
 fi
-echo "expose-dnx.sh: put $root on PATH, so the AppHost's build can set up the Aspire CLI bundle with dnx."

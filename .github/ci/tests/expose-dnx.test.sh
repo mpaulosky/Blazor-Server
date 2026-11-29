@@ -58,6 +58,25 @@ ln -s "$WORK/sdk/dotnet" "$WORK/bin/dotnet"
 check "the folder of a symlinked dotnet goes on PATH when DOTNET_ROOT is unset" 0 "$WORK/sdk" "" \
   -- PATH="$WORK/bin:$base"
 
+tool "$WORK/runtime-only" dotnet
+check "a DOTNET_ROOT without dnx falls back to the folder of the dotnet on PATH" 0 "$WORK/sdk" "" \
+  -- PATH="$WORK/bin:$base" DOTNET_ROOT="$WORK/runtime-only"
+
+check "a relative DOTNET_ROOT is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="sdk"
+
+check "a DOTNET_ROOT holding a newline is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/sdk
+/tmp"
+
+mkdir -p "$WORK/checkout"
+tool "$WORK/checkout/tools" dnx
+check "a DOTNET_ROOT inside the checkout is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/checkout/tools" GITHUB_WORKSPACE="$WORK/checkout"
+
+check "without GITHUB_PATH it says PATH is unchanged" 0 "" "GITHUB_PATH is unset" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/sdk" GITHUB_PATH=
+
 tool "$WORK/no-dnx" dotnet
 check "no aspire and no dnx fails, naming the Aspire CLI" 1 "" "install the Aspire CLI" \
   -- PATH="$WORK/no-dnx:$base"
