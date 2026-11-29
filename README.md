@@ -106,8 +106,9 @@ Blue, the default, renders no attribute.
    ```
 
    Or run it through the Aspire AppHost, which starts the UI as `WebApp` and opens the Aspire dashboard with its logs,
-   traces and metrics. `aspire run` needs the [Aspire CLI](https://aspire.dev/get-started/install-cli/); `dotnet run`
-   works without it. The AppHost's `https` profile, which `aspire run` uses, serves both the dashboard and `WebApp`
+   traces and metrics. `aspire run` needs the [Aspire CLI](https://aspire.dev/get-started/install-cli/). Building the
+   AppHost needs the CLI's bundle (the dashboard and DCP) too: `dotnet build` and `dotnet run` use the `aspire` on your
+   `PATH`, or set up the matching one with `dnx aspire.cli` when `dnx` (in the .NET SDK's folder) is on `PATH`. The AppHost's `https` profile, which `aspire run` uses, serves both the dashboard and `WebApp`
    over HTTPS (`https://localhost:7161`), and the `http` profile needs no developer certificate:
 
    ```bash

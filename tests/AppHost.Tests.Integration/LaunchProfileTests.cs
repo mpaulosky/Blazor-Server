@@ -30,7 +30,7 @@ public class LaunchProfileTests
 
 		// Act
 		IEnumerable<string> schemes = builder.Resources
-			.OfType<ProjectResource>()
+			.OfType<Aspire.Hosting.Dotnet.DotnetProjectResource>()
 			.Single(resource => resource.Name == ApplicationConstants.Website)
 			.Annotations.OfType<EndpointAnnotation>()
 			.Select(endpoint => endpoint.UriScheme);

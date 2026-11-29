@@ -7,6 +7,8 @@
 // Project Name :  AppHost
 // =============================================
 
+using Aspire.Hosting.Dotnet;
+
 using Domain.Constants;
 
 IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
@@ -23,7 +25,7 @@ IResourceBuilder<ParameterResource> auth0ClientSecret =
 // for local development, http where there's no developer certificate (CI, the Sandcastle sandbox), which the tests pick
 // with DOTNET_LAUNCH_PROFILE. The health check holds WebApp back from "healthy" until it answers /health, which it
 // maps in Development.
-IResourceBuilder<ProjectResource> webApp = builder.AddProject<Projects.UI>(ApplicationConstants.Website)
+IResourceBuilder<DotnetProjectResource> webApp = builder.AddDotnetProject(ApplicationConstants.Website, "../UI/UI.csproj")
 	.WithHttpHealthCheck("/health")
 	.WithEnvironment("Auth0__Domain", auth0Domain)
 	.WithEnvironment("Auth0__ClientId", auth0ClientId)

@@ -64,7 +64,7 @@ dotnet build Blazor-Server.slnx                       # quick build while iterat
 dotnet test --project tests/<Project>/<Project>.csproj  # one test project while iterating
 dotnet run --project src/UI                           # run the Blazor Web App
 aspire run                                            # run the AppHost over HTTPS: WebApp plus the Aspire dashboard
-dotnet run --project src/AppHost --launch-profile http  # the same without the Aspire CLI or a dev certificate
+dotnet run --project src/AppHost --launch-profile http  # the same without `aspire run` or a dev certificate
 pnpm --dir src/UI run watch:css                       # rebuild the CSS live while editing markup
 pnpm run check:sandcastle                             # type-check and test .sandcastle/
 SANDCASTLE_ISSUE=<n> pnpm run sandcastle              # build one issue (and its PR) locally

@@ -58,8 +58,8 @@ public class RoleClaimTypeForwardingTests
 
 		// Building, without starting, gives the execution context the configuration builder resolves values with.
 		await using DistributedApplication application = await builder.BuildAsync(cancellationToken);
-		ProjectResource webApp = application.Services.GetRequiredService<DistributedApplicationModel>().Resources
-			.OfType<ProjectResource>()
+		Aspire.Hosting.Dotnet.DotnetProjectResource webApp = application.Services.GetRequiredService<DistributedApplicationModel>().Resources
+			.OfType<Aspire.Hosting.Dotnet.DotnetProjectResource>()
 			.Single(resource => resource.Name == ApplicationConstants.Website);
 		IExecutionConfigurationResult configuration = await ExecutionConfigurationBuilder.Create(webApp)
 			.WithEnvironmentVariablesConfig()
