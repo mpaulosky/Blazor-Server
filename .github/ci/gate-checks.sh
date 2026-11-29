@@ -41,4 +41,11 @@ fi
 
 # Sandcastle's type-check and tests. .sandcastle/check.sh decides, from the
 # paths it lists, whether the change needs them.
+if changed .github/ci/expose-dnx.sh .github/ci/tests/expose-dnx.test.sh; then
+  echo -e "${CYAN}🔁 expose-dnx.sh tests...${RESET}"
+  bash .github/ci/tests/expose-dnx.test.sh
+else
+  echo -e "${GREEN}✅ No expose-dnx.sh changes to test.${RESET}"
+fi
+
 if [[ -x .sandcastle/check.sh ]]; then run_clean .sandcastle/check.sh "$base"; fi

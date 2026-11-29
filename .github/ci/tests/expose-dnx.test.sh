@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Tests for .github/ci/expose-dnx.sh, which prepare.sh runs so the AppHost's build can set up the Aspire CLI bundle.
+# Each case runs the script with a PATH holding only fake tools, so the runner's own dotnet, dnx and aspire never count.
+# Usage: .github/ci/tests/expose-dnx.test.sh
+set -uo pipefail
+
+SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/expose-dnx.sh"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+PASSED=0
+FAILED=0
+
+# tool <dir> <name>: an executable stub called <name> in <dir>.
+tool() {
+  mkdir -p "$1"
+  printf '#!/bin/sh\nexit 0\n' > "$1/$2"
+  chmod +x "$1/$2"
+}
+
+# check <description> <expected exit> <expected GITHUB_PATH contents> <expected output fragment> -- <env assignments...>
+check() {
+  local description="$1" want_status="$2" want_path="$3" want_output="$4"
+  shift 5
+  local github_path="$WORK/github_path" output status got_path
+  : > "$github_path"
+  output="$(env -i GITHUB_PATH="$github_path" "$@" /bin/bash "$SCRIPT" 2>&1)"
+  status=$?
+  got_path="$(cat "$github_path")"
+  if [[ $status -eq $want_status && "$got_path" == "$want_path" && "$output" == *"$want_output"* ]]; then
+    PASSED=$((PASSED + 1))
+    echo "ok   - $description"
+  else
+    FAILED=$((FAILED + 1))
+    echo "FAIL - $description: exit $status (want $want_status), GITHUB_PATH '$got_path' (want '$want_path')"
+    while IFS= read -r line; do echo "       | $line"; done <<< "$output"
+  fi
+}
+
+base="$WORK/base"
+mkdir -p "$base"
+for t in dirname readlink cat; do ln -s "$(command -v "$t")" "$base/$t"; done
+
+tool "$WORK/cli" aspire
+check "an aspire CLI on PATH is used as it is" 0 "" "" -- PATH="$WORK/cli:$base"
+
+tool "$WORK/sdk-on-path" dotnet
+tool "$WORK/sdk-on-path" dnx
+check "a dnx on PATH is used as it is" 0 "" "" -- PATH="$WORK/sdk-on-path:$base"
+
+tool "$WORK/sdk" dotnet
+tool "$WORK/sdk" dnx
+check "DOTNET_ROOT's dnx goes on PATH for the later steps" 0 "$WORK/sdk" "" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/sdk"
+
+mkdir -p "$WORK/bin"
+ln -s "$WORK/sdk/dotnet" "$WORK/bin/dotnet"
+check "the folder of a symlinked dotnet goes on PATH when DOTNET_ROOT is unset" 0 "$WORK/sdk" "" \
+  -- PATH="$WORK/bin:$base"
+
+tool "$WORK/no-dnx" dotnet
+check "no aspire and no dnx fails, naming the Aspire CLI" 1 "" "install the Aspire CLI" \
+  -- PATH="$WORK/no-dnx:$base"
+
+check "no dotnet at all fails, naming the Aspire CLI" 1 "" "install the Aspire CLI" -- PATH="$base"
+
+echo
+echo "$PASSED passed, $FAILED failed"
+[[ $FAILED -eq 0 ]]
