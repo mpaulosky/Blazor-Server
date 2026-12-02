@@ -111,6 +111,13 @@ ln -s "$newline_root" "$WORK/link-to-newline"
 check "a DOTNET_ROOT that links to a folder holding a newline is never put on PATH" 1 "" "install the Aspire CLI" \
   -- PATH="$base" DOTNET_ROOT="$WORK/link-to-newline"
 
+trail_root="$WORK/trail"$'\n'
+tool "$trail_root" dnx
+tool "$WORK/trail" dnx
+ln -s "$trail_root" "$WORK/link-to-trailing-newline"
+check "a DOTNET_ROOT that links to a folder whose name ends in a newline is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/link-to-trailing-newline"
+
 ln -s "$return_root" "$WORK/link-to-return"
 check "a DOTNET_ROOT that links to a folder holding a carriage return is never put on PATH" 1 "" "install the Aspire CLI" \
   -- PATH="$base" DOTNET_ROOT="$WORK/link-to-return"
