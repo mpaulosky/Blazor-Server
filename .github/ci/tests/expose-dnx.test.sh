@@ -102,6 +102,23 @@ tool "$colon_root" dnx
 check "a DOTNET_ROOT holding a colon is never put on PATH" 1 "" "install the Aspire CLI" \
   -- PATH="$base" DOTNET_ROOT="$colon_root"
 
+# The guards hold for the folder that goes on PATH, the resolved one, not only for the name DOTNET_ROOT gives it.
+ln -s "$colon_root" "$WORK/link-to-colon"
+check "a DOTNET_ROOT that links to a folder holding a colon is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/link-to-colon"
+
+ln -s "$newline_root" "$WORK/link-to-newline"
+check "a DOTNET_ROOT that links to a folder holding a newline is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/link-to-newline"
+
+ln -s "$return_root" "$WORK/link-to-return"
+check "a DOTNET_ROOT that links to a folder holding a carriage return is never put on PATH" 1 "" "install the Aspire CLI" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/link-to-return"
+
+ln -s "$WORK/sdk" "$WORK/link-to-sdk"
+check "a DOTNET_ROOT that links to a clean SDK folder puts the resolved folder on PATH" 0 "$WORK/sdk" "" \
+  -- PATH="$base" DOTNET_ROOT="$WORK/link-to-sdk"
+
 ln -s "$WORK/checkout/tools" "$WORK/link-into-checkout"
 check "a DOTNET_ROOT that links into the checkout is never put on PATH" 1 "" "install the Aspire CLI" \
   -- PATH="$base" DOTNET_ROOT="$WORK/link-into-checkout"
