@@ -75,8 +75,8 @@ SANDCASTLE_LABEL=<label> pnpm run sandcastle          # work the issues labelled
 ```
 
 `scripts/gate.sh` is the definition of "ready to push": lint of the changed YAML, Markdown, workflows and shell
-scripts, then this repo's own checks in `.github/ci/gate-checks.sh` (the Copilot review sync check and the Sandcastle
-check, each when its files changed), then a Release build and each test project under `tests/`, run one by one.
+scripts, then this repo's own checks in `.github/ci/gate-checks.sh` (the Copilot review sync check, the Sandcastle
+check, and the tests of `.github/ci/expose-dnx.sh` and `.github/ci/prepare.sh`, each when its files changed), then a Release build and each test project under `tests/`, run one by one.
 `scripts/gate.sh` is Owned by the repo-ci-baseline Template and overwritten on every Apply, so a new repo-only check
 goes in `gate-checks.sh`. Don't use `dotnet test --solution` as the check: under Microsoft Testing
 Platform it can report zero tests while the project runs pass. The pre-push hook runs the gate after its own branch

@@ -168,6 +168,9 @@ the `WebApp` resource. Run it like any other test project:
 dotnet test --project tests/UI.Tests.E2E/UI.Tests.E2E.csproj
 ```
 
+Building it builds the AppHost, which needs the Aspire CLI, or the .NET SDK's folder (which holds `dnx`) on `PATH`, as
+the [README's prerequisites](../README.md) say; without either the build fails with ASPIRE009.
+
 There's no separate browser install step: the test fixture installs Chromium itself on the first run, and skips the
 download once it's there. On Linux, Chromium also needs its system libraries; if it fails to start with an error about a
 missing shared library, install them once with `pnpm dlx playwright install-deps chromium` (it needs root).
