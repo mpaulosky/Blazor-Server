@@ -131,6 +131,36 @@ public sealed class RepositoryConfigTests
 		config.GateRules.Code.Should().Contain(["preview/", "src/"]);
 	}
 
+	// The preview host signs anyone in as Admin, so a change to its Development-only or loopback guards, or to the tests
+	// that pin them, is a person's decision (mpaulosky/Blazor-Server#511).
+	[Fact]
+	public void Load_TheRepositorysConfig_SendsThePreviewHostAndItsGuardTestsToAPerson()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+		string[] paths =
+		[
+			"preview/UI.Preview/PreviewHost.cs",
+			"preview/UI.Preview/PreviewSignInStartupFilter.cs",
+			"preview/UI.Preview/UI.Preview.csproj",
+			"tests/UI.Tests.Integration/Preview/PreviewHostTests.cs",
+			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs",
+		];
+
+		// Act
+		WorkshopConfig config = WorkshopConfig.Load(path).Value!;
+		IReadOnlyList<string> touched = ProtectedPaths.Touched(config.HumanPaths, paths);
+
+		// Assert
+		config.HumanPaths.Should().Contain(["preview/**", "tests/UI.Tests.Integration/Preview/**"]);
+		touched.Should().Equal(
+			"preview/UI.Preview/PreviewHost.cs",
+			"preview/UI.Preview/PreviewSignInStartupFilter.cs",
+			"preview/UI.Preview/UI.Preview.csproj",
+			"tests/UI.Tests.Integration/Preview/PreviewHostTests.cs",
+			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs");
+	}
+
 	// checks.sh runs its merged coverage step, which the Gate's coverage rule reads, only when the tool manifest lists
 	// ReportGenerator, and then calls it as `dotnet tool run reportgenerator`. Without it every job that changes code
 	// fails with Gate.NoCoverage (mpaulosky/Blazor-Server#516).

@@ -41,9 +41,11 @@
 		"src/UI/Program.cs",
 		"src/Domain/Constants/ApplicationConstants.cs",
 		"src/UI/appsettings*.json",
+		"preview/**",
 		"tests/UI.Tests.Integration/Components/Features/Admin/**",
 		"tests/UI.Tests.Integration/Components/Features/Profile/**",
 		"tests/UI.Tests.Integration/Components/Features/Authentication/**",
+		"tests/UI.Tests.Integration/Preview/**",
 		"tests/UI.Tests.Unit/Components/Features/Authentication/**",
 		"tests/UI.Tests.Unit/Security/**"
 	],
@@ -155,6 +157,16 @@
 		],
 		"testFolders": [
 			"tests/"
+		]
+	},
+	"ci": {
+		"testEnv": true,
+		"env": {
+			"ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
+			"COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+		},
+		"setup": [
+			"bash .github/ci/expose-dnx.sh"
 		]
 	}
 }
