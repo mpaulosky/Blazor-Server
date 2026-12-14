@@ -142,7 +142,7 @@ Test-first, as `CODING_STANDARDS.md` asks. No screenshot or visual-regression ba
 
 ## Implementation issues
 
-Filed with native "blocked by" links. They don't carry `Sandcastle` yet: the owner adds it once this spec's PR merges, since adding it starts a run.
+Filed with native "blocked by" links, once this spec's PR merged.
 
 | Issue | Blocked by |
 | --- | --- |

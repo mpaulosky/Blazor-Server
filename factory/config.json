@@ -1,0 +1,153 @@
+{
+	"concurrency": 1,
+	"maxBuildRounds": 3,
+	"labels": {
+		"queue": "workshop",
+		"inProgress": "workshop:in-progress",
+		"needsInfo": "workshop:needs-info",
+		"needsHuman": "workshop:needs-human",
+		"exclusive": [
+			"manual-run",
+			"wayfinder:map",
+			"wayfinder:research",
+			"wayfinder:prototype",
+			"wayfinder:grilling",
+			"wayfinder:task"
+		]
+	},
+	"protectedPaths": [
+		"factory/**",
+		".claude/**",
+		".github/**",
+		"CLAUDE.md",
+		"global.json",
+		"NuGet.config",
+		"**/package.json",
+		"pnpm-lock.yaml",
+		".editorconfig",
+		".markdownlint-cli2.jsonc",
+		".yamllint.yml",
+		"**/Directory.*.props",
+		"**/Directory.*.targets",
+		"*.slnx",
+		"pnpm-workspace.yaml",
+		"**/.editorconfig",
+		"docs/CODING_STANDARDS.md",
+		"CONTEXT.md"
+	],
+	"humanPaths": [
+		"src/UI/Components/Features/Authentication/**",
+		"src/UI/Security/**",
+		"src/UI/Program.cs",
+		"src/Domain/Constants/ApplicationConstants.cs",
+		"src/UI/appsettings*.json",
+		"tests/UI.Tests.Integration/Components/Features/Admin/**",
+		"tests/UI.Tests.Integration/Components/Features/Profile/**",
+		"tests/UI.Tests.Integration/Components/Features/Authentication/**",
+		"tests/UI.Tests.Unit/Components/Features/Authentication/**",
+		"tests/UI.Tests.Unit/Security/**"
+	],
+	"uiPaths": [
+		"src/UI/**/*.razor*",
+		"src/UI/Styles/**",
+		"src/UI/wwwroot/**",
+		"src/UI/Components/Shared/**",
+		"src/UI/Components/Features/Themes/**",
+		"src/UI/Components/Features/Palettes/**"
+	],
+	"routing": {
+		"code": {
+			"low": "sonnet",
+			"medium": "sonnet",
+			"high": "sonnet"
+		},
+		"security": "opus",
+		"ux": "sonnet",
+		"ui": "haiku",
+		"spec": {
+			"default": "opus",
+			"overrides": [
+				{
+					"kind": "test-fix",
+					"risk": "low",
+					"model": "sonnet"
+				},
+				{
+					"kind": "refactor",
+					"risk": "low",
+					"model": "sonnet"
+				}
+			]
+		},
+		"builder": {
+			"low": "opus",
+			"medium": "opus",
+			"high": "fable"
+		}
+	},
+	"browser": {
+		"portBase": 5300,
+		"portStride": 10,
+		"palettes": [
+			"blue"
+		]
+	},
+	"dashboard": {
+		"port": 5092
+	},
+	"prices": {
+		"claude-fable-5-2": [
+			{
+				"input": 8,
+				"output": 40,
+				"cacheWrite5m": 10,
+				"cacheWrite1h": 16,
+				"cacheRead": 0.20
+			}
+		],
+		"claude-opus-5-5": [
+			{
+				"input": 4,
+				"output": 20,
+				"cacheWrite5m": 5,
+				"cacheWrite1h": 8,
+				"cacheRead": 0.20
+			}
+		],
+		"claude-sonnet-5-5": [
+			{
+				"input": 2,
+				"output": 10,
+				"cacheWrite5m": 2.50,
+				"cacheWrite1h": 4,
+				"cacheRead": 0.10
+			}
+		],
+		"claude-haiku-5-5": [
+			{
+				"maxPromptTokens": 100000,
+				"input": 0.10,
+				"output": 0.50,
+				"cacheWrite5m": 0.125,
+				"cacheWrite1h": 0.20,
+				"cacheRead": 0.01
+			},
+			{
+				"input": 0.50,
+				"output": 2.50,
+				"cacheWrite5m": 0.625,
+				"cacheWrite1h": 1,
+				"cacheRead": 0.05
+			}
+		]
+	},
+	"gate": {
+		"maxLineWidth": 0,
+		"codeFolders": [
+			"src/"
+		],
+		"testFolders": [
+			"tests/"
+		]
+	}
+}

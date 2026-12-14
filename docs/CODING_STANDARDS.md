@@ -1,8 +1,7 @@
 # Coding Standards
 
 <!-- Customize this file with your project's coding standards.
-     CLAUDE.md imports it, so every Claude Code session (including each Sandcastle role) starts with it loaded,
-     and the Sandcastle reviewer loads it again via @docs/CODING_STANDARDS.md in review-prompt.md. -->
+     CLAUDE.md imports it, so every Claude Code session, the Workshop's agents included, starts with it loaded. -->
 
 ## Style
 
@@ -143,6 +142,7 @@ The repo uses [Central Package Management](https://learn.microsoft.com/nuget/con
 ### Conventions
 
 - Put test projects under `tests/`, named `<Project>.Tests.<Kind>` (`UI.Tests.Unit`, `UI.Tests.Integration`, `UI.Tests.E2E`) or `Architecture.Tests`, as in `docs/CONTRIBUTING.md`.
+  The Workshop's own test projects in `factory/tests/` are the one exception.
   `Directory.Build.props` applies test-only settings to any project whose name contains `.Tests`.
   Mirror the namespaces and folder layout of the production code they cover.
 - Name test methods `MethodUnderTest_Scenario_ExpectedResult`. `.editorconfig` suppresses CA1707 in tests to allow the underscores.
@@ -156,7 +156,8 @@ The repo uses [Central Package Management](https://learn.microsoft.com/nuget/con
 - In integration tests, replace external services (Auth0, HTTP APIs) through `WebApplicationFactory.WithWebHostBuilder` and `ConfigureTestServices`.
   Use a test authentication handler instead of calling Auth0.
 - Test both paths of every `Result`-returning handler: the success value and each expected error code.
-- CI fails the build when line coverage drops below the threshold in `.github/ci/coverage-threshold` (80%). Still treat untested new behavior as a review finding, whatever the percentage.
+- The Workshop's Gate fails a job whose changed files are under 80% line coverage. Still treat untested new behavior as
+  a review finding, whatever the percentage.
 
 ### Example
 

@@ -67,8 +67,7 @@ Generated\ Files/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
-# Test results from a pre-Baseline scripts/gate.sh. A leftover folder would
-# otherwise trip the gate's clean-tree check on the first push after Apply.
+# Test results from the retired gate script, left in older clones.
 .tmp-test-results/
 
 # NUnit
@@ -428,8 +427,7 @@ Thumbs.db
 .dotnet/
 .nuget/
 
-# pnpm's content-addressable store, which pnpm creates at the worktree root in
-# Sandcastle sandboxes
+# pnpm's content-addressable store, which pnpm can create at a worktree's root
 .pnpm-store/
 
 # Local dotCover reports
@@ -438,3 +436,7 @@ docs/coverage/
 # Personal screenshots and JetBrains Junie agent files
 .images/
 .junie/
+# The Workshop: job state, per-job worktrees, and its scripts in factory/bin/
+/factory/jobs/
+!/factory/bin/
+/.worktrees/

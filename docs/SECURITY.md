@@ -17,10 +17,9 @@ The repository itself is protected as follows:
 
 - **Secrets stay out of source control.** `.env` files are git-ignored at any depth. Local secrets belong in user
   secrets or `.env`.
-- **Keep Claude Code out of `.env` files.** The repo ships no Claude Code settings, since permissions are set per user
-  (the repo-ci-baseline Template doesn't ship them either). Add these rules to your own `~/.claude/settings.json`, so
-  Claude Code's file tools can't read or edit a `.env` under the project a session runs in, `.sandcastle/.env`
-  included:
+- **Keep Claude Code out of `.env` files.** The repo ships no Claude Code settings, since permissions are set per user.
+  Add these rules to your own `~/.claude/settings.json`, so Claude Code's file tools can't read or edit a `.env` under
+  the project a session runs in:
 
   ```json
   {
@@ -30,17 +29,16 @@ The repository itself is protected as follows:
   }
   ```
 
-  The `.env.*` rules also hide committed `.env.example` files, such as `.sandcastle/.env.example`; edit those by hand.
+  The `.env.*` rules also hide committed `.env.example` files; edit those by hand.
   The rules don't stop shell commands such as `cat .env`: deny those too, or turn on Claude Code's sandbox, if you
-  need that. They cover sessions on your machine only. A Sandcastle sandbox starts with its own Claude Code settings,
-  and it gets `.sandcastle/.env`'s values as environment variables in any case.
+  need that. They cover sessions on your machine only.
 - **CodeQL** analyzes the C# code and the GitHub Actions workflows whenever a pull request or push to `main` changes them.
 - **Workflow hardening.** Actions are pinned to commit SHAs, and `zizmor` and `actionlint` check every workflow change.
 - **Dependabot** proposes dependency updates after a seven-day cooldown, so a compromised release is usually caught
   upstream first.
-- **Reviewed merges.** A pull request merges only after its checks pass, Copilot has reviewed its head, and its review
-  threads are resolved. One exception: once Copilot has reviewed three of a PR's commits, its own unresolved threads no
-  longer hold the merge, so a PR can't chase new Copilot findings forever. Threads anyone else opens always do.
+- **Reviewed merges.** Every change goes through the Workshop: its reviewer agents read the branch, and a change to
+  sign-in, authorization or redirects (`humanPaths` in `factory/config.json`) waits for a person's approval. A pull
+  request merges only once the `Checks` job passes on a branch that is up to date with `main`.
 
 ## Reporting a Vulnerability
 
