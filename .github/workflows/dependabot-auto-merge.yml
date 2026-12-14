@@ -2,10 +2,11 @@
 # yamllint disable rule:line-length
 name: Dependabot Auto-Merge
 
-# pull_request_target (flagged by zizmor) is safe here: the job never checks
-# out PR code, it only calls the API to enable auto-merge on Dependabot's PRs.
-"on":  # zizmor: ignore[dangerous-triggers]
-  pull_request_target:
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on
+# public repositories by default. A Dependabot pull_request run gets the write
+# permissions below, and the job only calls the API, never PR code.
+"on":
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     branches: [main]
   workflow_dispatch:
@@ -17,7 +18,7 @@ permissions:
 jobs:
   enable-auto-merge:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.draft == false
