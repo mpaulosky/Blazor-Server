@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.205](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.205) | 2026-12-14 | chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) |
 | [v0.0.204](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.204) | 2026-12-14 | chore(workshop): Run up to 3 jobs at once | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) |
 | [v0.0.203](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.203) | 2026-12-14 | chore(workshop): Limit added lines to 120 columns again | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-534-chore-workshop-limit-added-lines-to-120-columns-again.md) |
 | [v0.0.202](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.202) | 2026-12-14 | chore(deps): Target .NET 11 and its 11.x packages | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-532-chore-deps-target-net-11-and-its-11-x-packages.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.198](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.198) | 2026-12-14 | chore(workshop): Send the preview host and its guard tests to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md) |
 | [v0.0.197](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.197) | 2026-12-14 | fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md) |
 | [v0.0.196](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.196) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.57 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-513-chore-workshop-reapply-the-workshop-v0-2-57.md) |
-| [v0.0.195](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.195) | 2026-12-14 | feat(preview): Add the preview host with fake sign-in | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-509-feat-preview-add-the-preview-host-with-fake-sign-in.md) |
 
 <!-- RELEASES_END -->
 
