@@ -34,18 +34,19 @@ Run the Workshop's `apply.sh` against this repo, then make the changes below in 
 
 - **Overwritten by `apply.sh`:** `release.yml`, `backfill-blog-posts.yml`, `.github/hooks/pre-push`, `.github/scripts/` (mirrored; delete the untracked `__pycache__/` by hand).
 - **`ci.yml`** is rewritten from the seed: one `Checks` job running `factory/checks.sh --merge` (`--docs` for release-docs-only PRs), with `environment: ci` and `TEST_ENV`,
-  a Playwright deps step if Chromium needs one, and `ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"`. It also takes over what the deleted `.github/ci/` did: the seed's
-  `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers `prepare.sh`, since the UI build runs `pnpm install --frozen-lockfile` itself.
+  a Playwright deps step if Chromium needs one, and `ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"`. It also takes over what the deleted `prepare.sh` did: the seed's
+  `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers it, since the UI build runs `pnpm install --frozen-lockfile` itself.
 - **Two `.github/ci/` scripts stay, with their tests:** `expose-dnx.sh` (ci.yml runs it before `checks.sh`, to put the SDK folder on `PATH` for the AppHost build)
-  and `check-dependabot-trigger.sh` (it guards `dependabot-auto-merge.yml`'s trigger and both of its `if:` conditions, which `zizmor` doesn't).
+  and `check-dependabot-trigger.sh` (it guards `dependabot-auto-merge.yml`'s trigger and the event and Dependabot-author terms of its `if:`, which `zizmor` doesn't).
   `factory/checks.sh` is Owned by the Workshop, so a repo-owned test class, `factory/tests/Workshop.Tests.Repository/Ci/CiScriptsTests.cs`, runs `check-dependabot-trigger.sh`
-  on the real workflow and both scripts' tests in `.github/ci/tests/`, in the fast tier. The rest of `.github/ci/` goes, `gate-checks.sh` included.
+  on the real workflow and both scripts' tests in `.github/ci/tests/`, in the fast tier. The rest of `.github/ci/` goes: `prepare.sh` with its test `tests/prepare.test.sh`,
+  `gate-checks.sh` and `coverage-threshold`.
 - **Deleted workflows:** `codeql-analysis.yml` (the owned `codeql.yml` replaces it), `claude-review`, `code-metrics`, `copilot-review-sync`, `lint-actions`, `lint-markdown`, `lint-yaml`,
   `pr-automerge`, `pr-review-submitted`, `pr-title` and `sandcastle`.
 - **Kept:** `dependabot-auto-merge.yml`, on its `pull_request` trigger. Check that it relies on nothing this PR deletes.
 - **Deleted tooling:** `.github/hooks/pre-commit`, `post-checkout` and `.github/hooks/tests/` (the Workshop's `pre-push` has its own tests); `.github/ci/` but the two scripts above;
   `scripts/`; `.sandcastle/`
-  (**delete `.sandcastle/.env` from disk**: the root `.gitignore` keeps it untracked, but it holds live secrets. Its `ANTHROPIC_API_KEY` and Sandcastle token aren't needed again);
+  (**delete `.sandcastle/.env` from disk**: the root `.gitignore` keeps it untracked, but it holds live secrets. Deleting it doesn't revoke them: see [After it merges](#after-it-merges));
   `.claude/skills/pre-push-review/`, `.claude/agents/pre-push-reviewer.md`, `.claude/skills/code-review/`, `.github/copilot-instructions.md`, `scripts/sync-copilot-review.sh`;
   `.claude/rules/baseline.md` and `sandcastle.md`; `codecov.yml`, `GitVersion.yml`, `CODE_METRICS.md`, `docs/plans/sandcastle-workflow.md`,
   `docs/plans/plan-workflow-list.md`, `.github/ISSUE_TEMPLATE/sandcastle_task.md`.
@@ -53,7 +54,8 @@ Run the Workshop's `apply.sh` against this repo, then make the changes below in 
 - **Kept, with their mentions of the retired tooling reworded:** `.github/dependabot.yml` (the Sandcastle workspace comment), `pnpm-workspace.yaml`, `.gitignore` (the Sandcastle
   blocks), `.yamllint.yml` and `.markdownlint-cli2.jsonc` (headers naming the lint workflows and `scripts/gate.sh`), `.claude/rules/markdown.md`, `.claude/skills/README.md`,
   `src/UI/.editorconfig` and `tests/.editorconfig` (their "Owned by the Baseline" headers), and the comments in `src/UI/UI.csproj` (`.github/ci/prepare.sh` and the code-metrics
-  workflow), `src/AppHost/AppHost.cs`, `tests/AppHost.Tests.Integration/AppHostTests.cs` and `tests/UI.Tests.E2E/Fixtures/WebAppFixture.cs`.
+  workflow), `src/AppHost/AppHost.cs`, `tests/AppHost.Tests.Integration/AppHostTests.cs` and `tests/UI.Tests.E2E/Fixtures/WebAppFixture.cs`, and the two kept `.github/ci/` scripts and
+  their tests (which name `prepare.sh` and the gate).
 - **README badges** (in `README.md` and its copy `docs/README.md`): the code-metrics, Lint Markdown, Lint YAML and Codecov badges go; the CodeQL badge points at `codeql.yml`.
 - **The Baseline's Owned files become the repo's own** once `.claude/rules/baseline.md` is gone, so this PR may edit them. Files the Workshop owns are changed only through the Workshop.
 - **Coverage:** the Workshop's Gate fails a job whose changed files are under 80% line coverage, which replaces `.github/ci/coverage-threshold`.
@@ -96,9 +98,11 @@ From [ticket #482](https://github.com/mpaulosky/Blazor-Server/issues/482):
 - **Ports:** `dashboard.port` 5092; `browser.portBase` 5300 with `portStride` 10.
 - **No `browser.preview` yet,** so the UX review is skipped until [the preview host](#3-the-preview-host).
 - **`concurrency` 1** until `/workshop retro` has seen three jobs ([ticket #487](https://github.com/mpaulosky/Blazor-Server/issues/487)). `factory/docs/workshop.md` is Owned, so
-  the decision is recorded in `Config/RepositoryConfigTests.cs`, which pins 1, and in a line of `CLAUDE.md`'s Workshop section.
-- **`gate.maxLineWidth` 0** (the rule off), as in Articles: the rule judges the Workshop's own Owned files, about 900 of whose lines are over 120, so adoption and every
-  `workshop-update` PR would fail. A Workshop issue asks the rule to skip Owned files; turn it back on at 120 once a Workshop Release does.
+  the decision is recorded in `Config/RepositoryConfigTests.cs` and in `CLAUDE.md`. The seeded test `Load_TheRepositorysConfig_AllowsTwoJobsAtOnce` becomes
+  `AllowsOneJobAtATime`, asserts 1, and its comment names ticket #487 in place of `workshop.md`; the retro that raises the number changes the test with it.
+- **`gate.maxLineWidth` 0** (the rule off), as in Articles: the rule judges every line a PR adds, Owned files included. The adoption PR adds all the Workshop's files,
+  many of them with lines over 120, and a `workshop-update` PR fails whenever the Workshop's own new lines are over. A Workshop issue asks the rule to skip Owned files,
+  and a follow-up (see [After it merges](#after-it-merges)) turns it back on at 120 once a Workshop Release does. Until then only markdownlint's 200 columns hold, and for Markdown alone.
 
 ### Review and triage rules
 
@@ -125,6 +129,9 @@ From [ticket #483](https://github.com/mpaulosky/Blazor-Server/issues/483):
 
 From [ticket #484](https://github.com/mpaulosky/Blazor-Server/issues/484):
 
+- **`CLAUDE.md` gains a "The Workshop" section:** its commands (`/workshop run`, `/workshop manual`, `/workshop retro`, `/triage`, `factory/checks.sh`), the
+  one-job-at-a-time line, and the Workshop's files that are changed only through the Workshop. Its "Project layout" lists `factory/`, and `docs/CODING_STANDARDS.md`'s
+  Testing conventions name `factory/tests/` as the Workshop's test projects, the one exception to "under `tests/`".
 - **Delete `docs/PROCESS.md`.** Its lasting rules move into `CLAUDE.md`'s "Git workflow": every change in a worktree (`../<Repo>-worktrees/<branch-with-dashes>`, main clone on
   `main`); the PR description is published; `semver:minor` and `semver:major`; `[skip-release]`. Update the links in `CLAUDE.md` and `docs/CONTRIBUTING.md`;
   the other mentions are old Release titles, which stay.
@@ -157,13 +164,17 @@ Done by the person while the PR is open, since the old ruleset would block it:
 1. Record the test baseline on a clean `main` (`gate.cs -- --baseline`).
 1. Delete the retired labels: `review:claude`, `Sandcastle`, `Sandcastle:dev`, `Sandcastle:local`, `sandcastle:ready`, `sandcastle:building`, `sandcastle:needs-info`, `sandcastle:needs-human`.
 1. Close [#491](https://github.com/mpaulosky/Blazor-Server/issues/491)'s findings about deleted files as not planned.
+1. Revoke the Sandcastle token at its issuer and remove the `SANDCASTLE_GH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` secrets. Rotate the `ANTHROPIC_API_KEY` that was in
+   `.sandcastle/.env`, unless it's the key the release workflow's optional AI Summary uses.
+1. File an issue to set `gate.maxLineWidth` back to 120, blocked on the Workshop issue that makes the rule skip Owned files.
 
 ### Acceptance of the adoption
 
 - `factory/checks.sh --merge` passes locally and in CI.
 - `doctor` reports nothing to fix.
 - `git grep -i -E 'sandcastle|scripts/gate\.sh|review:claude|repo-ci-baseline'` finds nothing outside `docs/adr/`, `docs/blogs/`, `docs/plans/` (the plans keep their history),
-  the Releases table rows in `README.md` and `docs/README.md`, and the Releases rows and latest-post cards in `docs/index.html`, which quote old PR titles.
+  the Releases table rows in `README.md` and `docs/README.md`, the Releases rows and latest-post cards in `docs/index.html`, which quote old PR titles, and the Workshop's
+  Owned files (`.github/scripts/`, `factory/src/`, `factory/tests/Workshop.Tests.Unit/`), which use `Sandcastle` as an example label.
 - The first Release is cut and its blog post written.
 
 ## 2. The smoke test
