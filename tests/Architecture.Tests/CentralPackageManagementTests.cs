@@ -27,6 +27,34 @@ public partial class CentralPackageManagementTests
 	[GeneratedRegex("<PackageVersion\\s+Include\\s*=\\s*\"Aspire\\.Hosting\\.Dotnet\"\\s+Version\\s*=\\s*\"([^\"]+)\"")]
 	private static partial Regex AspireHostingDotnetVersionPattern();
 
+	[GeneratedRegex("<PackageVersion\\s+Include\\s*=\\s*\"([^\"]+)\"\\s+Version\\s*=\\s*\"([^\"]+)\"")]
+	private static partial Regex PackageVersionPattern();
+
+	[Fact]
+	public void DirectoryPackagesProps_AspNetCorePackageVersions_AreNot10x()
+	{
+		// Arrange
+		string repositoryRoot = ProjectReferenceRule.FindRepositoryRoot();
+		string packagesProps = File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Packages.props"));
+
+		// Act
+		(string Id, string Version)[] aspNetCorePackages = PackageVersionPattern().Matches(packagesProps)
+			.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
+			.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
+				|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal))
+			.ToArray();
+		string[] on10x = aspNetCorePackages
+			.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
+			.Select(package => $"{package.Id} {package.Version}")
+			.ToArray();
+
+		// Assert
+		aspNetCorePackages.Select(package => package.Id).Should().Contain(
+			["Microsoft.AspNetCore.Authentication.OpenIdConnect", "Microsoft.AspNetCore.Mvc.Testing"],
+			"the rule must see the ASP.NET Core packages the Template pins, or it passes vacuously");
+		on10x.Should().BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
+	}
+
 	[Fact]
 	public void SourceProjectFiles_PackageReferences_HaveNoVersionAttribute()
 	{

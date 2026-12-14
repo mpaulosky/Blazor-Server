@@ -51,7 +51,7 @@
 
 ## C# and .NET
 
-- Target .NET 10 and C# 14. `global.json` pins the SDK. When documentation and repository configuration disagree, the configuration wins.
+- Target .NET 11 and C# 15. `global.json` pins the SDK. When documentation and repository configuration disagree, the configuration wins.
 - Use current language features where they make code clearer: primary constructors, collection expressions (`[]`), records for immutable data, file-scoped namespaces, and `required` members.
 - Keep nullable reference types enabled. Don't silence them with `!` unless a comment explains why the value can't be null.
 - Use `async`/`await` all the way down.
