@@ -21,11 +21,11 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10"));
+			.Add(c => c.Value, ".NET 11"));
 
 		// Assert
 		cut.Find("dt").TextContent.Should().Be("Stack");
-		cut.Find("dd").TextContent.Should().Be(".NET 10");
+		cut.Find("dd").TextContent.Should().Be(".NET 11");
 	}
 
 	[Fact]
@@ -36,7 +36,7 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10"));
+			.Add(c => c.Value, ".NET 11"));
 
 		// Assert
 		cut.Find("div").ClassList.Should().Contain([
@@ -56,7 +56,7 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10"));
+			.Add(c => c.Value, ".NET 11"));
 
 		// Assert
 		cut.Find("dt").ClassList.Should().Contain(["text-slate-600", "dark:text-slate-300"]);
@@ -70,7 +70,7 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10"));
+			.Add(c => c.Value, ".NET 11"));
 
 		// Assert
 		cut.Find("dd").ClassList.Should().Contain(["text-accent-700", "dark:text-accent-300"]);
@@ -84,7 +84,7 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10")
+			.Add(c => c.Value, ".NET 11")
 			.Add(c => c.Class, "custom-class"));
 
 		// Assert
@@ -102,7 +102,7 @@ public class StatTileTests : BunitContext
 		// Act
 		IRenderedComponent<StatTile> cut = Render<StatTile>(parameters => parameters
 			.Add(c => c.Label, "Stack")
-			.Add(c => c.Value, ".NET 10")
+			.Add(c => c.Value, ".NET 11")
 			.AddUnmatched("data-test", "x"));
 
 		// Assert
