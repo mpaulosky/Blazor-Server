@@ -8,6 +8,7 @@
 // =============================================
 
 using System.Net;
+using System.Net.Sockets;
 using System.Text.RegularExpressions;
 
 using UI.Components.Features.Authentication;
@@ -249,19 +250,23 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 	}
 
 	[Fact]
-	public void Start_KestrelEndpointNotLoopback_IsRefused()
+	public async Task Start_KestrelEndpointNotLoopback_IsNeverBound()
 	{
 		// Arrange
+		int port = FreeLoopbackPort();
 		Dictionary<string, string> settings = new()
 		{
-			["Kestrel:Endpoints:Network:Url"] = "http://0.0.0.0:0",
+			["Kestrel:Endpoints:Network:Url"] = $"http://0.0.0.0:{port}",
 		};
 
 		// Act
-		Action start = () => PreviewHost.Start(PreviewHostFixture.ProcessEnvironment, settings).Dispose();
+		using PreviewHost host = PreviewHost.Start(PreviewHostFixture.ProcessEnvironment, settings);
 
 		// Assert
-		start.Should().Throw<InvalidOperationException>().WithMessage("*refused http://0.0.0.0:*");
+		using TcpClient probe = new();
+		Func<Task> connect = () => probe.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken).AsTask();
+		await connect.Should().ThrowAsync<SocketException>();
+		host.ClientOptions.BaseAddress.Port.Should().NotBe(port);
 	}
 
 	[Theory]
@@ -371,5 +376,14 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 		return ClaimRowPattern().Matches(html)
 			.ToLookup(row => WebUtility.HtmlDecode(row.Groups["type"].Value.Trim()),
 				row => WebUtility.HtmlDecode(row.Groups["value"].Value.Trim()), StringComparer.Ordinal);
+	}
+
+	private static int FreeLoopbackPort()
+	{
+		TcpListener listener = new(IPAddress.Loopback, 0);
+		listener.Start();
+		int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+		listener.Stop();
+		return port;
 	}
 }
