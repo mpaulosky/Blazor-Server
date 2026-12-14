@@ -1,0 +1,270 @@
+# Workshop Adoption
+
+This is the spec for moving the Template onto [the Workshop](https://github.com/mpaulosky/workshop) (v0.2.47 or later), and for making every Generated App start on it.
+When it's done:
+
+- every change is built through the Workshop: an issue, `/triage`, then `/workshop run` (or `/workshop manual <n>` when a person writes the code);
+- the Baseline, Sandcastle and the GitHub review flow are gone;
+- the UX and UI reviewers see the pages through a preview host with fake sign-in;
+- a new app made with "Use this template" runs `/bootstrap` once and passes its own smoke test with no fixes by hand.
+
+It was charted on the map [Map: Adopt the Workshop in the Template](https://github.com/mpaulosky/Blazor-Server/issues/478).
+Each section links the ticket that holds the reasoning; this document says *what* to build, and the tickets say *why*.
+The work is split into the issues in [Implementation issues](#implementation-issues), in the order they land.
+
+## Principles
+
+- **The Workshop owns the process.** Anything generic (tooling, checks, GitHub settings) goes into the Workshop, so every Generated App gets it through `workshop-update.yml`.
+  The Template's own later changes don't reach apps already made from it, and app code is expected to drift apart.
+- **Every Generated App inherits the Workshop's files and this repo's configuration.** Paths, review rules and the preview host describe the Template's layout, and stay right while an app keeps it.
+- **One Auth0 tenant until an app is published.** Every app shares the Template's Auth0 app, test users, `UserSecretsId` and role-claim namespace. Publishing an app is out of scope here.
+- **The domain terms.** **Template**, **Generated App** and **Release** keep their `CONTEXT.md` meanings. The Workshop's own terms (Job, Gate, Checks, Surface and the rest) join `CONTEXT.md` under
+  their own heading.
+
+## 1. The adoption PR
+
+Who: a person with a session, by hand. The Workshop isn't installed yet, so no job can build it.
+Branch: `chore/<issue>-adopt-workshop`.
+
+### Apply the Workshop
+
+Run the Workshop's `apply.sh` against this repo, then make the changes below in the same PR.
+[Ticket #479](https://github.com/mpaulosky/Blazor-Server/issues/479) has the fate of every current file.
+
+- **Overwritten by `apply.sh`:** `release.yml`, `backfill-blog-posts.yml`, `.github/hooks/pre-push`, `.github/scripts/` (mirrored; delete the untracked `__pycache__/` by hand).
+- **`ci.yml`** is rewritten from the seed: one `Checks` job running `factory/checks.sh --merge` (`--docs` for release-docs-only PRs), with `environment: ci` and `TEST_ENV`, Docker,
+  a Playwright deps step if Chromium needs one, and `ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"`.
+- **Deleted workflows:** `codeql-analysis.yml` (the owned `codeql.yml` replaces it), `claude-review`, `code-metrics`, `copilot-review-sync`, `lint-actions`, `lint-markdown`, `lint-yaml`,
+  `pr-automerge`, `pr-review-submitted`, `pr-title` and `sandcastle`.
+- **Kept:** `dependabot-auto-merge.yml`, on its `pull_request` trigger. Check that it relies on nothing this PR deletes.
+- **Deleted tooling:** `.github/hooks/pre-commit`, `post-checkout` and their tests; `.github/ci/`; `scripts/`; `.sandcastle/`
+  (**delete `.sandcastle/.env` from disk before removing `.sandcastle/.gitignore`**, or the secrets file becomes untracked);
+  `.claude/skills/pre-push-review/`, `.claude/agents/pre-push-reviewer.md`, `.claude/skills/code-review/`, `.github/copilot-instructions.md`, `scripts/sync-copilot-review.sh`;
+  `.claude/rules/baseline.md` and `sandcastle.md`; `codecov.yml`, `GitVersion.yml`, `docs/plans/sandcastle-workflow.md`, `.github/ISSUE_TEMPLATE/sandcastle_task.md`.
+- **`package.json`:** drop the Sandcastle scripts and dependencies, keep `markdownlint-cli2`, add `html-validate` for `docs/index.html`. Run `pnpm install` and commit `pnpm-lock.yaml`.
+- **Kept and adjusted:** `dependabot.yml`, `.yamllint.yml`, `.markdownlint-cli2.jsonc`.
+- **Expect a formatting pass:** `checks.sh` runs `dotnet format --verify-no-changes`.
+
+### `factory/config.json`
+
+From [ticket #482](https://github.com/mpaulosky/Blazor-Server/issues/482):
+
+- **`humanPaths`** (a job may change them, but stops at Approve):
+
+  ```json
+  "src/UI/Components/Features/Authentication/**",
+  "src/UI/Security/**",
+  "src/UI/Program.cs",
+  "src/Domain/Constants/ApplicationConstants.cs",
+  "src/UI/appsettings*.json",
+  "tests/UI.Tests.Integration/Components/Features/Admin/**",
+  "tests/UI.Tests.Integration/Components/Features/Profile/**",
+  "tests/UI.Tests.Integration/Components/Features/Authentication/**",
+  "tests/UI.Tests.Unit/Components/Features/Authentication/**",
+  "tests/UI.Tests.Unit/Security/**"
+  ```
+
+- **`protectedPaths`** (only a person changes them): the seeded list, with `**/package.json` in place of the root-only entry, `*.slnx` in place of the literal `Blazor-Server.slnx`,
+  and `pnpm-workspace.yaml`, `**/.editorconfig`, `docs/CODING_STANDARDS.md` and `CONTEXT.md` added.
+- **`uiPaths`** (adds the UX and UI reviewers):
+
+  ```json
+  "src/UI/**/*.razor*",
+  "src/UI/Styles/**",
+  "src/UI/wwwroot/**",
+  "src/UI/Components/Shared/**",
+  "src/UI/Components/Features/Themes/**",
+  "src/UI/Components/Features/Palettes/**"
+  ```
+
+- **`labels.exclusive`:** `manual-run`, `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`.
+- **Ports:** `dashboard.port` 5092; `browser.portBase` 5300 with `portStride` 10.
+- **No `browser.preview` yet,** so the UX review is skipped until [the preview host](#3-the-preview-host).
+- **`concurrency` 1** until `/workshop retro` has seen three jobs ([ticket #487](https://github.com/mpaulosky/Blazor-Server/issues/487)).
+
+### Review and triage rules
+
+From [ticket #483](https://github.com/mpaulosky/Blazor-Server/issues/483):
+
+- **`factory/review.md`:**
+  - **Out of scope**, with a **Template only** subsection the bootstrap deletes: no business features or domain entities, no persistence layer or database, no identity provider but
+    Auth0, no gray-family Palettes, no mediator library without an ADR.
+  - **Security:** protected pages use `[Authorize]` or the `AdminOnly` policy, and `<AuthorizeView>` only hides UI; tokens stay on the server; Auth0 settings are never committed;
+    the role claim is mapped only in `RoleClaimsTransformation`; every `returnUrl` goes through `LocalReturnUrl`; Auth0 is the only outside service, for sign-in only.
+    **Escalate** any change to sign-in, the Admin policy, the role-claim namespace or redirects.
+  - **Browser:** there's no preview host yet, so the UX review is skipped.
+  - **Styling:** `.claude/rules/blazor.md` and `CODING_STANDARDS.md`'s Blazor section are the rules. Above all: `accent-*`, never a raw hue; text stays slate; every surface reads in
+    both Themes and each Palette; `focus-visible:outline-accent-500` pairs with `dark:focus-visible:outline-accent-300`; the Palette menu stays slate; fixed-meaning colours keep
+    their hue; reusable pieces come from `Components/Shared/`.
+  - **Words:** Theme, Palette, Visitor, User and Admin, as `CONTEXT.md` defines them, never their *Avoid* words.
+- **`factory/triage.md`:** the seed's rules, plus a warning in the issue body when its work touches a `humanPaths` file, and exactly one of `bug`, `enhancement` or `documentation`.
+- **New `.claude/rules/architecture.md`** (`paths: src/**, tests/Architecture.Tests/**`): the Shared Kernel boundary; slices don't use each other's types; `src/UI` references only
+  Domain and ServiceDefaults (ADR 0005–0007); flag any loosening of `tests/Architecture.Tests`; leave analyzer findings to the build.
+- **`.claude/rules/testing.md`:** keep **What a test proves** as seeded. **Conventions** names `CODING_STANDARDS.md`'s Testing section as the rules, then adds the six test projects,
+  the frameworks, Docker and `--DOTNET_LAUNCH_PROFILE=http` for the two AppHost projects, and that the E2E fixture installs Chromium itself.
+
+### Process documents
+
+From [ticket #484](https://github.com/mpaulosky/Blazor-Server/issues/484):
+
+- **Delete `docs/PROCESS.md`.** Its lasting rules move into `CLAUDE.md`'s "Git workflow": every change in a worktree (`../<Repo>-worktrees/<branch-with-dashes>`, main clone on
+  `main`); the PR description is published; `semver:minor` and `semver:major`; `[skip-release]`. Update the links in `README.md`, `docs/README.md`, `CONTRIBUTING.md`,
+  `.github/instructions/git-commit-instructions.md` and `.claude/rules/markdown.md`.
+- **Branches:** `feature/{issue}-{slug}`, `fix/{issue}-{slug}`, and `chore/{issue}-reapply-workshop` for reapplies. Every change starts from an issue. Written down, not enforced.
+- **A person's own change** goes through the Workshop. The ruleset requires no approvals, only Checks on an up-to-date branch.
+- **New ADR 0009, "The Workshop replaces the Baseline, Sandcastle and the GitHub review flow".** ADRs 0002–0004 keep their text and are marked "Superseded by 0009".
+- **`.github/pull_request_template.md`:** Summary, Evidence, Merge Danger, then `Closes #n`.
+- **`CONTEXT.md`:** the seed's Workshop terms word for word under `### The Workshop`, without redefining **Release**.
+- **`CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, `SECURITY.md`, `docs/README.md`:** no mention of the gate, Sandcastle or `review:claude` is left.
+
+### GitHub setup
+
+Done by the person while the PR is open, since the old ruleset would block it:
+
+- Change the `main` ruleset to require only `Checks` on an up-to-date branch, with no approvals or Copilot review. `doctor --fix` never edits an existing ruleset.
+- Turn off Copilot's automatic review.
+- Run `doctor --fix`, then `doctor` until it reports nothing.
+- Remove Blazor-Server and Articles from `~/.claude/skills/repo-ci-baseline/github/repos.txt`.
+
+### After it merges
+
+1. Start the first Release by hand: `gh workflow run release.yml --ref main -f pr_number=<this PR>`.
+2. Record the test baseline on a clean `main` (`gate.cs -- --baseline`).
+3. Delete the retired labels: `review:claude`, `Sandcastle`, `Sandcastle:dev`, `Sandcastle:local`, `sandcastle:ready`, `sandcastle:building`, `sandcastle:needs-info`, `sandcastle:needs-human`.
+4. Close [#491](https://github.com/mpaulosky/Blazor-Server/issues/491)'s findings about deleted files as not planned.
+
+### Acceptance of the adoption
+
+- `factory/checks.sh --merge` passes locally and in CI.
+- `doctor` reports nothing to fix.
+- No file left in the repo names `scripts/gate.sh`, Sandcastle, the Baseline or `review:claude`, apart from ADRs 0002–0004 and the release blog posts.
+- The first Release is cut and its blog post written.
+
+## 2. The smoke test
+
+Who: `/workshop run`. From [ticket #487](https://github.com/mpaulosky/Blazor-Server/issues/487).
+
+**The issue:** #491's finding R3, filed on its own as [#496](https://github.com/mpaulosky/Blazor-Server/issues/496):
+nothing in CI fails if `UiWebApplicationFactory`'s `Auth0:RoleClaimType` setting is removed.
+The fix is a test in `tests/UI.Tests.Integration` that sets `Auth0__RoleClaimType` in the environment, in a non-parallel test collection, and checks the Admin tests still pass.
+It touches no protected or `humanPaths` file. `/triage` it, add `workshop`, then `/workshop run`.
+
+**It passes when all five hold:**
+
+1. Intake, Spec, Build, Gate, Review and Approve each run and leave their file in `factory/jobs/<n>/`.
+2. No escalation to the person, and the Gate passes in at most 2 build rounds.
+3. `job.cs merge` merges the PR with CI green, and the job ends at Merged.
+4. The Release workflow cuts a Release on its own and writes its blog post.
+5. The job's cost shows on the dashboard (port 5092).
+
+An escalation for a real reason is the Workshop working: handle it, then run one more small issue as the smoke test.
+A failure in this repo's files is fixed here in a `fix/` PR; a failure in the Workshop's files gets an issue on mpaulosky/workshop with the job folder's evidence, and a workaround here
+only if the fix would wait on a Workshop Release. The smoke test passes only on a clean re-run.
+
+**The record:** the smoke-test issue's closing comment (stages, Gate rounds, cost, Release tag, what failed and how it was fixed), a line on the map, and an issue on
+mpaulosky/workshop for anything that changed the Workshop.
+
+## 3. The preview host
+
+Who: `/workshop manual <n>`. `factory/config.json` and `factory/review.md` are protected, so a person makes those changes.
+From [ticket #486](https://github.com/mpaulosky/Blazor-Server/issues/486) and the research in [ticket #481](https://github.com/mpaulosky/Blazor-Server/issues/481).
+
+- **One project, `preview/UI.Preview`:** an Exe, not packable or publishable, in the `.slnx`, with no `.Tests` in its name.
+  `UiWebApplicationFactory`'s Auth0 placeholder settings and static OIDC configuration move into it, and `tests/UI.Tests.Integration` references it.
+- **A `WebApplicationFactory<Program>`** on a loopback Kestrel that refuses any URL that isn't loopback `http`, in Development only.
+- **Fake sign-in,** taking over `/authentication/login` and `/authentication/logout`:
+
+  | Request | Signed in as |
+  | --- | --- |
+  | no cookie | a Visitor |
+  | `/authentication/login` | Admin ("Ada Admin") |
+  | `/authentication/login?as=user` | a User ("Uma User") |
+  | `/authentication/login?as=long` | a User with a very long name and email |
+  | `/authentication/login?as=noname` | a User with no name claim |
+
+  Logout signs out and redirects only to a local `returnUrl`. Claims carry an `@example.com` email and roles under `https://blazor-server-template/roles`, so the real role mapping runs.
+- **Kept in every Generated App, out of production:** a new architecture test fails if `UI` references `UI.Preview`; no pack or publish; loopback and Development only.
+  The bootstrap leaves it alone.
+- **Config:** `preview/` added to `gate.codeFolders`; `browser.preview` with `project: preview/UI.Preview`, `pagesFolder: src/UI/`,
+  `featuresFolder: src/UI/Components/Features/` and no `alertRoutes`; `browser.palettes` `["blue", "rose"]`.
+- **`factory/review.md`'s Browser section** describes the sign-in table above.
+- **New ADR 0010, "A preview host with fake sign-in ships in every app":** why, what keeps it out of production, and that publishing an app doesn't change it.
+- **Upstream:** file the `shoot.cs` `alertRoutes` bug (hard-coded to Auth0-Management's Users) on mpaulosky/workshop.
+
+### Preview host tests
+
+`tests/UI.Tests.Integration/Preview/PreviewHostTests.cs`:
+
+- opening `/admin` signs in as Admin;
+- `/` stays a Visitor;
+- `?as=user` sees `/profile` but not `/admin`;
+- `?as=long` and `?as=noname` render `/profile`;
+- a URL that isn't loopback `http` is refused.
+
+### Acceptance of the preview host
+
+A second smoke test, for the `ui` Surface: a small visible change touching both Themes goes through the five pass criteria, plus Light and Dark screenshots from the UX and UI reviewers.
+
+## 4. The bootstrap
+
+Who: `/workshop manual <n>`, since the `/bootstrap` skill lives under the protected `.claude/`.
+From [ticket #485](https://github.com/mpaulosky/Blazor-Server/issues/485), with the facts from [ticket #480](https://github.com/mpaulosky/Blazor-Server/issues/480) and the real copy in
+[ticket #489](https://github.com/mpaulosky/Blazor-Server/issues/489).
+
+### What ships
+
+- **`bootstrap/bootstrap.sh`:** one script, safe to re-run, with `--dry-run`.
+- **`.claude/skills/bootstrap/`:** the `/bootstrap` skill. It asks for the slug (`Acme-Portal`) and title (`Acme Portal`), runs the script, walks the person through
+  `docs/BOOTSTRAP.md`, and checks each step.
+- **`docs/BOOTSTRAP.md`:** the person's steps.
+- **README:** the "Use this template" section says to run `/bootstrap`, warns against "Include all branches", and states the rule that generic improvements go into the Workshop.
+
+### What the script does
+
+1. **Settings.** `doctor --fix`, then the settings the doctor misses: delete-branch-on-merge, the update-branch button, merge commits and rebase off, squash commits take the PR title
+   and body, Actions require SHA pinning, Actions can approve PRs. File an issue on mpaulosky/workshop asking the doctor to cover these, and drop each one from the script once a
+   Workshop Release does.
+2. **Rename, text only.** The `// Solution Name :` headers, `# Blazor Server Template` titles, `mpaulosky/Blazor-Server` URLs, and the `.slnx` name and every reference to it.
+   Namespaces, project names, `UserSecretsId` (`94491f6e-auth0-values-3ff40da38702`) and the role-claim namespace stay as they are.
+3. **Releases and blog reset.** Empty the README table between the `RELEASES_*` markers; delete `docs/blogs/*`; clear the copies in `docs/README.md` and `docs/index.html`.
+4. **Ports.** `dashboard.port` and `browser.portBase` take the next free pair across the sibling clones' `factory/config.json`. The app's launch ports become a random free set.
+   Print the new `https://` and `http://` callback and logout URLs for the shared Auth0 app.
+5. **Template-only rules.** Delete `factory/review.md`'s **Template only** subsection. Put `<!-- Seeded by bootstrap -->` back at the top of `CONTEXT.md` and `factory/review.md`,
+   so the doctor reports them until rewritten.
+6. **Commit** steps 2–5 on `chore/bootstrap` and open one PR, which must pass Checks.
+
+### The person's steps
+
+1. Add the printed callback and logout URLs to the shared Auth0 app, by hand.
+2. Run `/add-secrets` in the new repo, skipping `ANTHROPIC_API_KEY` and the Sandcastle token. This sets `ci`'s `TEST_ENV` and `release`'s `RELEASE_PR_PAT`.
+
+The skill checks them with the doctor's secret checks and a test sign-in. Local user secrets need nothing, since `UserSecretsId` is kept.
+
+### After the bootstrap PR merges
+
+1. Start the first Release by hand, tagged `v0.1.0`.
+2. Comment `@dependabot recreate` on each of Dependabot's early PRs.
+3. Run the app's own smoke test (section 2's five criteria).
+4. Once it passes, open a PR deleting `bootstrap/`, `docs/BOOTSTRAP.md` and the `/bootstrap` skill from the app.
+
+### Acceptance of the bootstrap
+
+A throwaway copy of the Template, after its bootstrap, runs one small issue through the five pass criteria with no fixes by hand.
+A manual step the checklist doesn't name is a bootstrap bug. The copy is deleted afterwards, with the person's OK.
+
+## Out of scope
+
+- **Publishing a Generated App:** its own Auth0 tenant (by hand or with the Auth0 CLI), and renaming the role-claim namespace with its Action.
+- **Running two jobs side by side:** decided by `/workshop retro` after three jobs.
+- **The Baseline's own `pull_request_target` problem:** [Application_Factory#235](https://github.com/mpaulosky/Application_Factory/issues/235).
+
+## Implementation issues
+
+Filed with native "blocked by" links.
+
+| Issue | Who | Blocked by |
+| --- | --- | --- |
+| [Adopt the Workshop](https://github.com/mpaulosky/Blazor-Server/issues/495) | a person | this spec |
+| [Smoke test: pin the role-claim setting in the integration tests](https://github.com/mpaulosky/Blazor-Server/issues/496) | `/workshop run` | #495 |
+| [Add the preview host with fake sign-in](https://github.com/mpaulosky/Blazor-Server/issues/497) | `/workshop manual` | #495 |
+| [Add the bootstrap for Generated Apps](https://github.com/mpaulosky/Blazor-Server/issues/498) | `/workshop manual` | #496, #497 |
