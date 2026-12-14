@@ -48,6 +48,19 @@ else
   echo -e "${GREEN}✅ No expose-dnx.sh changes to test.${RESET}"
 fi
 
+# The Dependabot auto-merge workflow must run on pull_request, which GitHub
+# doesn't block (#490): the check, and its tests when it or they changed.
+if changed .github/workflows/dependabot-auto-merge.yml .github/ci/check-dependabot-trigger.sh \
+  .github/ci/tests/check-dependabot-trigger.test.sh; then
+  echo -e "${CYAN}🔁 Dependabot auto-merge trigger...${RESET}"
+  bash .github/ci/check-dependabot-trigger.sh
+  if changed .github/ci/check-dependabot-trigger.sh .github/ci/tests/check-dependabot-trigger.test.sh; then
+    bash .github/ci/tests/check-dependabot-trigger.test.sh
+  fi
+else
+  echo -e "${GREEN}✅ No Dependabot auto-merge changes to check.${RESET}"
+fi
+
 # Sandcastle's type-check and tests. .sandcastle/check.sh decides, from the
 # paths it lists, whether the change needs them.
 if [[ -x .sandcastle/check.sh ]]; then run_clean .sandcastle/check.sh "$base"; fi

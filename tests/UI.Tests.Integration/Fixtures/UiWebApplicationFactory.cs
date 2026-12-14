@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
+using UI.Components.Features.Authentication;
+
 namespace UI.Tests.Integration.Fixtures;
 
 /// <summary>
@@ -51,6 +53,10 @@ public class UiWebApplicationFactory : WebApplicationFactory<Program>
 		builder.UseSetting("Auth0:Domain", PlaceholderDomain);
 		builder.UseSetting("Auth0:ClientId", PlaceholderClientId);
 		builder.UseSetting("Auth0:ClientSecret", PlaceholderClientSecret);
+
+		// Pinned so a developer's user secrets, which the Development environment loads, can't change which role
+		// claim the Admin policy reads under the tests.
+		builder.UseSetting("Auth0:RoleClaimType", Auth0Options.DefaultRoleClaimType);
 
 		builder.ConfigureTestServices(services =>
 		{
