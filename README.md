@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.195](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.195) | 2026-12-14 | feat(preview): Add the preview host with fake sign-in | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-509-feat-preview-add-the-preview-host-with-fake-sign-in.md) |
 | [v0.0.194](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.194) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.54 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-507-chore-workshop-reapply-the-workshop-v0-2-54.md) |
 | [v0.0.193](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.193) | 2026-12-14 | test(ui): Prove the role-claim pin wins over the environment | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-504-test-ui-prove-the-role-claim-pin-wins-over-the-environment.md) |
 | [v0.0.192](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.192) | 2026-12-14 | docs(plans): Add the Workshop adoption spec | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-499-docs-plans-add-the-workshop-adoption-spec.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.188](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.188) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-29-pr-470-build-deps-upgrade-aspire-to-17-0-0.md) |
 | [v0.0.187](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.187) | 2026-11-23 | chore(deps): Remove the central package pins no project references | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-23-pr-465-chore-deps-remove-the-central-package-pins-no-project-references.md) |
 | [v0.0.186](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.186) | 2026-11-18 | chore(deps): Bump bunit and the OpenTelemetry instrumentation packages | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-18-pr-459-chore-deps-bump-bunit-and-the-opentelemetry-instrumentation-packages.md) |
-| [v0.0.185](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.185) | 2026-10-26 | docs(claude): Match the review:claude exception to PROCESS.md | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-447-docs-claude-match-the-review-claude-exception-to-process-md.md) |
 
 <!-- RELEASES_END -->
 
