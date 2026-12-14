@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Checks that the Dependabot auto-merge workflow runs on pull_request (#490).
+# GitHub blocks pull_request_target on public repositories by default, so a run
+# on it never starts, and the job's if: must name the pull_request event, or
+# every run is skipped.
+#
+#   check-dependabot-trigger.sh [<workflow>]
+#
+# The workflow defaults to .github/workflows/dependabot-auto-merge.yml. A
+# missing workflow passes, so retiring it doesn't fail the gate. There's no
+# YAML parser the gate can count on, so the checks read the file as text with
+# its comments removed; .github/ci/tests/check-dependabot-trigger.test.sh
+# covers the spellings they accept and refuse.
+set -euo pipefail
+
+workflow="${1:-.github/workflows/dependabot-auto-merge.yml}"
+
+if [[ ! -f "$workflow" ]]; then
+  echo "✅ $workflow is gone: nothing to check."
+  exit 0
+fi
+
+# YAML comments start at a # that opens the line or follows whitespace.
+content="$(sed -E 's/(^|[[:space:]])#.*$//' "$workflow")"
+
+# pull_request, optionally quoted; as a word, it isn't followed by more of a
+# name (pull_request_target, pull_request_review).
+name="[\"']?pull_request[\"']?"
+word="${name}([^[:alnum:]_\"']|\$)"
+
+if grep -nE '(^|[^[:alnum:]_])pull_request_target([^[:alnum:]_]|$)' <<< "$content"; then
+  echo "❌ $workflow names pull_request_target, which GitHub blocks on public repositories: use pull_request." >&2
+  exit 1
+fi
+
+# A trigger: a pull_request key or list item under on:, or pull_request in an
+# on: line's scalar or flow value.
+if ! grep -qE "^[[:space:]]*(-[[:space:]]*)?${name}[[:space:]]*(:|\$)|^[\"']?on[\"']?[[:space:]]*:.*(^|[[:space:][,{])${word}" <<< "$content"; then
+  echo "❌ $workflow has no pull_request trigger." >&2
+  exit 1
+fi
+
+if ! grep -qE "github\.event_name[[:space:]]*==[[:space:]]*['\"]pull_request['\"]" <<< "$content"; then
+  echo "❌ $workflow's job if: doesn't check github.event_name == 'pull_request', so every run is skipped." >&2
+  exit 1
+fi
+
+echo "✅ $workflow runs on pull_request."
