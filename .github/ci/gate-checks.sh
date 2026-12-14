@@ -48,6 +48,25 @@ else
   echo -e "${GREEN}✅ No expose-dnx.sh changes to test.${RESET}"
 fi
 
+# Dependabot auto-merge: GitHub blocks pull_request_target on public
+# repositories by default, so a run on it never starts (#490). The job's if:
+# must name the same event, or every run is skipped.
+if changed .github/workflows/dependabot-auto-merge.yml .github/ci/gate-checks.sh; then
+  echo -e "${CYAN}🔁 Dependabot auto-merge trigger...${RESET}"
+  workflow=.github/workflows/dependabot-auto-merge.yml
+  if grep -nE '^[[:space:]]*pull_request_target[[:space:]]*:' "$workflow"; then
+    echo "❌ $workflow uses pull_request_target, which GitHub blocks on public repositories." >&2
+    exit 1
+  fi
+  if ! grep -qE "github\.event_name == 'pull_request' &&" "$workflow"; then
+    echo "❌ $workflow's job if: doesn't check github.event_name == 'pull_request', so its runs are skipped." >&2
+    exit 1
+  fi
+  echo -e "${GREEN}✅ Dependabot auto-merge runs on pull_request.${RESET}"
+else
+  echo -e "${GREEN}✅ No Dependabot auto-merge changes to check.${RESET}"
+fi
+
 # Sandcastle's type-check and tests. .sandcastle/check.sh decides, from the
 # paths it lists, whether the change needs them.
 if [[ -x .sandcastle/check.sh ]]; then run_clean .sandcastle/check.sh "$base"; fi
