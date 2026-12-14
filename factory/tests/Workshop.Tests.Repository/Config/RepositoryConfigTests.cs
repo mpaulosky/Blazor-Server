@@ -97,6 +97,21 @@ public sealed class RepositoryConfigTests
 		outcome.Value!.Concurrency.Should().Be(1);
 	}
 
+	// The line rule was off from #501 until #531. It judges only the lines a branch adds, so lines already on main
+	// pass until a branch edits them. A different width is a decision, not a config edit.
+	[Fact]
+	public void Load_TheRepositorysConfig_LimitsAddedLinesTo120Columns()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.GateRules.MaxLineWidth.Should().Be(120);
+	}
+
 	// factory/docs/workshop.md: low-risk test-fix and refactor jobs write their spec on Sonnet, every other job on Opus.
 	[Fact]
 	public void Load_TheRepositorysConfig_RoutesLowRiskTestFixAndRefactorSpecsToSonnet()
