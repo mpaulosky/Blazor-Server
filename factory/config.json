@@ -142,6 +142,7 @@
 		]
 	},
 	"gate": {
+		"maxLineWidth": 0,
 		"codeFolders": [
 			"src/"
 		],
