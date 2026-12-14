@@ -41,7 +41,7 @@ Please report unwanted behavior to [Project Maintainer](mailto:matthew.paulosky@
 
 ## What should I know before I get started
 
-This project is a GitHub template for a server-rendered Blazor Web App built with .NET 10, C# 14, Tailwind CSS v4, and Auth0 authentication. See [CONTEXT.md](../CONTEXT.md) for the domain language.
+This project is a GitHub template for a server-rendered Blazor Web App built with .NET 11, C# 15, Tailwind CSS v4, and Auth0 authentication. See [CONTEXT.md](../CONTEXT.md) for the domain language.
 
 ### Code Style & Commit Messages
 
@@ -179,7 +179,7 @@ download once it's there. On Linux, Chromium also needs its system libraries; if
 missing shared library, install them once with `pnpm dlx playwright install-deps chromium` (it needs root).
 
 Set `PLAYWRIGHT_ARTIFACTS=true` to save a Playwright trace for each test under
-`tests/UI.Tests.E2E/bin/<Configuration>/net10.0/TestResults/playwright-artifacts/`. CI sets it and uploads the traces,
+`tests/UI.Tests.E2E/bin/<Configuration>/net11.0/TestResults/playwright-artifacts/`. CI sets it and uploads the traces,
 and `pnpm dlx playwright show-trace <file>.zip` opens one.
 
 Any code that is written to support a component or new functionality are required to be accompanied with unit tests at the time the pull request is submitted.

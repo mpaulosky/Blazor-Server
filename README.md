@@ -5,7 +5,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/releases/latest)
 [![License](https://img.shields.io/github/license/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/blob/main/LICENSE)
-[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/11.0)
 
 [![Open issues](https://img.shields.io/github/issues/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/issues)
 [![Closed issues](https://img.shields.io/github/issues-closed/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/issues?q=is%3Aissue+is%3Aclosed)
@@ -21,7 +21,7 @@ describes the Template; a Generated App is expected to replace it.
 
 The Template is intended to give every Generated App:
 
-- A server-rendered Blazor Web App on .NET 10.
+- A server-rendered Blazor Web App on .NET 11.
 - Tailwind CSS styling with a light/dark **Theme** and a selectable **Palette** that tints the accent color and the
   surfaces, both persisted in cookies.
 - Auth0 authentication and authorization, distinguishing a **Visitor** (unauthenticated), a **User** (authenticated)
@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.206](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206) | 2026-12-14 | fix(ui): Say .NET 11 on the Home page and in the docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) |
 | [v0.0.205](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.205) | 2026-12-14 | chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) |
 | [v0.0.204](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.204) | 2026-12-14 | chore(workshop): Run up to 3 jobs at once | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) |
 | [v0.0.203](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.203) | 2026-12-14 | chore(workshop): Limit added lines to 120 columns again | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-534-chore-workshop-limit-added-lines-to-120-columns-again.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.199](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.199) | 2026-12-14 | chore(workshop): Add the ci section to factory/config.json | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-523-chore-workshop-add-the-ci-section-to-factory-config-json.md) |
 | [v0.0.198](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.198) | 2026-12-14 | chore(workshop): Send the preview host and its guard tests to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md) |
 | [v0.0.197](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.197) | 2026-12-14 | fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md) |
-| [v0.0.196](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.196) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.57 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-513-chore-workshop-reapply-the-workshop-v0-2-57.md) |
 
 <!-- RELEASES_END -->
 
@@ -79,7 +79,7 @@ Blue, the default, renders no attribute.
 
 2. Install the prerequisites:
 
-   - The .NET SDK `11.0.100`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 11.0 feature bands are accepted). The app targets .NET 10.
+   - The .NET SDK `11.0.100`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 11.0 feature bands are accepted). The app targets .NET 11.
    - Node.js and pnpm (`corepack enable`), used by the Tailwind CSS build and the lint tools. The repo refuses `npm install`.
    - yamllint, actionlint, zizmor, shellcheck and shfmt, which `factory/checks.sh` runs (it stops with a clear message
      when one is missing).
