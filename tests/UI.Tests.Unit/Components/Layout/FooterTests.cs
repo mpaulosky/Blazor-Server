@@ -170,6 +170,32 @@ public class FooterTests : BunitContext
 		commitLink.GetAttribute("href").Should().Be($"{RepositoryUrl}/commit/{Commit}");
 	}
 
+	// Refs #515: both footer links show the app's accent focus ring, so a keyboard Visitor can see where focus is, and
+	// the Palette tints the ring in both Themes.
+	[Theory]
+	[InlineData("v0.0.152")]
+	[InlineData("5cc1da2")]
+	public void Render_LinkShown_CarriesAccentFocusRing(string linkText)
+	{
+		// Arrange
+		Services.AddSingleton<TimeProvider>(new FixedTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+		Services.AddSingleton(new BuildInfo("v0.0.152-0-g5cc1da2", Commit, RepositoryUrl));
+
+		// Act
+		IRenderedComponent<Footer> cut = Render<Footer>();
+
+		// Assert
+		IElement link = cut.FindAll("a").Single(a => a.TextContent.Trim() == linkText);
+		link.ClassList.Should().BeEquivalentTo(
+			"text-accent-700",
+			"hover:underline",
+			"dark:text-accent-300",
+			"focus-visible:outline-2",
+			"focus-visible:outline-offset-2",
+			"focus-visible:outline-accent-500",
+			"dark:focus-visible:outline-accent-300");
+	}
+
 	private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
 	{
 		public override DateTimeOffset GetUtcNow() => now;
