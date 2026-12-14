@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.193](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.193) | 2026-12-14 | test(ui): Prove the role-claim pin wins over the environment | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-504-test-ui-prove-the-role-claim-pin-wins-over-the-environment.md) |
 | [v0.0.192](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.192) | 2026-12-14 | docs(plans): Add the Workshop adoption spec | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-499-docs-plans-add-the-workshop-adoption-spec.md) |
 | [v0.0.191](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.191) | 2026-12-14 | chore: Adopt the Workshop in place of the Baseline | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-501-chore-adopt-the-workshop-in-place-of-the-baseline.md) |
 | [v0.0.190](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.190) | 2026-12-14 | fix(ci): Finish the Aspire 17 dnx setup | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-472-fix-ci-finish-the-aspire-17-dnx-setup.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.186](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.186) | 2026-11-18 | chore(deps): Bump bunit and the OpenTelemetry instrumentation packages | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-18-pr-459-chore-deps-bump-bunit-and-the-opentelemetry-instrumentation-packages.md) |
 | [v0.0.185](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.185) | 2026-10-26 | docs(claude): Match the review:claude exception to PROCESS.md | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-447-docs-claude-match-the-review-claude-exception-to-process-md.md) |
 | [v0.0.184](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.184) | 2026-10-26 | fix(sandcastle): Pin the structured-output roles and scope the review:claude rule | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-445-fix-sandcastle-pin-the-structured-output-roles-and-scope-the-review-claude-rule.md) |
-| [v0.0.183](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.183) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-443-chore-re-apply-the-repo-ci-baseline-template.md) |
 
 <!-- RELEASES_END -->
 
