@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for .github/ci/check-dependabot-trigger.sh, which the gate runs on the Dependabot auto-merge workflow (#490).
+# Tests for .github/ci/check-dependabot-trigger.sh, which the Checks run on the Dependabot auto-merge workflow (#490).
 # Each case writes a workflow fixture and checks the script's exit status and message.
 # Usage: .github/ci/tests/check-dependabot-trigger.test.sh
 set -uo pipefail
@@ -81,6 +81,8 @@ check "a quoted pull_request key passes" 0 "runs on pull_request" \
 	"$(workflow quoted-trigger $'"on":\n  "pull_request":\n    branches: [main]' "$valid_if")"
 check "a flow list spread over lines passes" 0 "runs on pull_request" \
 	"$(workflow multiline-flow $'"on": [\n  pull_request,\n  workflow_dispatch,\n]' "$valid_if")"
+check "a flow list spread over lines holding pull_request_review isn't a pull_request trigger" 1 "no pull_request trigger" \
+	"$(workflow multiline-review $'"on": [\n  pull_request_review,\n  workflow_dispatch,\n]' "$valid_if")"
 check "a pull_request_review key isn't a pull_request trigger" 1 "no pull_request trigger" \
 	"$(workflow review-key $'"on":\n  pull_request_review:\n    types: [submitted]' "$valid_if")"
 check "a pull_request_review flow trigger isn't a pull_request trigger" 1 "no pull_request trigger" \
@@ -92,7 +94,8 @@ check "the actor clause only in a comment fails" 1 "dependabot[bot]" \
 check "the actor clause may use double quotes and no spaces" 0 "runs on pull_request" \
 	"$(workflow actor-quotes "$valid_on" "github.event.pull_request.user.login==\"dependabot[bot]\" && github.event_name == 'pull_request'")"
 # The comment stripper doesn't track quotes, so a # inside a quoted string ends
-# the line there: the check fails loudly rather than passing a broken workflow.
+# the line there and the rest isn't checked. Here the rest holds the event
+# clause, so the check fails for want of it.
 check "a # inside a quoted string before the event clause fails loudly" 1 "github.event_name" \
 	"$(workflow hash-in-quotes "$valid_on" "github.event.pull_request.user.login == 'dependabot[bot]' && github.head_ref != 'x #y' && github.event_name == 'pull_request'")"
 check "a deleted workflow has nothing to check" 0 "nothing to check" "$WORK/missing.yml"
