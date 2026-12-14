@@ -69,9 +69,10 @@ public sealed class RepositoryConfigTests
 		outcome.Value!.Labels.ExcludedLabels.Should().Contain("manual-run");
 	}
 
-	// factory/docs/workshop.md records this number as a decision, and the /workshop skill's steps are written for it.
+	// One job at a time until /workshop retro has looked at the first three jobs, so a failure has one cause
+	// (mpaulosky/Blazor-Server#487). Raising it is a decision for the retro, not a config edit.
 	[Fact]
-	public void Load_TheRepositorysConfig_AllowsTwoJobsAtOnce()
+	public void Load_TheRepositorysConfig_AllowsOneJobAtATime()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -80,7 +81,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Concurrency.Should().Be(2);
+		outcome.Value!.Concurrency.Should().Be(1);
 	}
 
 	// factory/docs/workshop.md: low-risk test-fix and refactor jobs write their spec on Sonnet, every other job on Opus.
