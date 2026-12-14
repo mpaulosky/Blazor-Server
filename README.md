@@ -56,6 +56,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.190](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.190) | 2026-12-14 | fix(ci): Finish the Aspire 17 dnx setup | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-472-fix-ci-finish-the-aspire-17-dnx-setup.md) |
 | [v0.0.189](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.189) | 2026-12-14 | fix(ci): Run Dependabot auto-merge on pull_request | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-492-fix-ci-run-dependabot-auto-merge-on-pull-request.md) |
 | [v0.0.188](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.188) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-29-pr-470-build-deps-upgrade-aspire-to-17-0-0.md) |
 | [v0.0.187](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.187) | 2026-11-23 | chore(deps): Remove the central package pins no project references | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-23-pr-465-chore-deps-remove-the-central-package-pins-no-project-references.md) |
@@ -65,7 +66,6 @@ Blue, the default, renders no attribute.
 | [v0.0.183](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.183) | 2026-10-26 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-443-chore-re-apply-the-repo-ci-baseline-template.md) |
 | [v0.0.182](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.182) | 2026-10-26 | chore: Migrate Sandcastle to the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-441-chore-migrate-sandcastle-to-the-repo-ci-baseline-template.md) |
 | [v0.0.181](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.181) | 2026-10-26 | ci(sandcastle): Start a follow-up pass when Claude Review completes | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-26-pr-431-ci-sandcastle-start-a-follow-up-pass-when-claude-review-completes.md) |
-| [v0.0.180](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.180) | 2026-10-20 | chore: Re-apply the repo-ci-baseline Template | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-10-20-pr-434-chore-re-apply-the-repo-ci-baseline-template.md) |
 
 <!-- RELEASES_END -->
 
