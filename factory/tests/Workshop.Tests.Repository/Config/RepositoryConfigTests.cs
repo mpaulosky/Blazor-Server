@@ -7,6 +7,8 @@
 // Project Name :  Workshop.Tests.Repository
 // =============================================
 
+using System.Diagnostics;
+
 using Workshop.Config;
 using Workshop.Costs;
 using Workshop.Gates;
@@ -24,12 +26,7 @@ public sealed class RepositoryConfigTests
 	{
 		// Arrange
 		string root = RepositoryRoot.Find();
-		string[] files =
-		[
-			.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-				.Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
-				.Where(file => !file.StartsWith(".git/", StringComparison.Ordinal) && !file.Contains("node_modules/", StringComparison.Ordinal)),
-		];
+		string[] files = TrackedFiles(root);
 
 		// Act
 		WorkshopConfig config = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!;
@@ -39,6 +36,21 @@ public sealed class RepositoryConfigTests
 		{
 			ProtectedPaths.Touched([pattern], files).Should().NotBeEmpty($"{pattern} should match a file");
 		}
+	}
+
+	// Only the files git tracks count, so a build output or an ignored file never stands in for a tracked file that's gone.
+	private static string[] TrackedFiles(string root)
+	{
+		ProcessStartInfo start = new("git", ["ls-files", "-z"])
+		{
+			WorkingDirectory = root,
+			RedirectStandardOutput = true,
+		};
+		using Process git = Process.Start(start) ?? throw new InvalidOperationException("git didn't start.");
+		string output = git.StandardOutput.ReadToEnd();
+		git.WaitForExit();
+		git.ExitCode.Should().Be(0, "git ls-files lists the tracked files");
+		return output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
 	}
 
 	[Fact]
