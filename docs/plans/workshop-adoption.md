@@ -164,17 +164,20 @@ Done by the person while the PR is open, since the old ruleset would block it:
 1. Record the test baseline on a clean `main` (`gate.cs -- --baseline`).
 1. Delete the retired labels: `review:claude`, `Sandcastle`, `Sandcastle:dev`, `Sandcastle:local`, `sandcastle:ready`, `sandcastle:building`, `sandcastle:needs-info`, `sandcastle:needs-human`.
 1. Close [#491](https://github.com/mpaulosky/Blazor-Server/issues/491)'s findings about deleted files as not planned.
-1. Revoke the Sandcastle token at its issuer and remove the `SANDCASTLE_GH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` secrets. Rotate the `ANTHROPIC_API_KEY` that was in
-   `.sandcastle/.env`, unless it's the key the release workflow's optional AI Summary uses.
-1. File an issue to set `gate.maxLineWidth` back to 120, blocked on the Workshop issue that makes the rule skip Owned files.
+1. Revoke at their issuers every credential `.sandcastle/.env` held: the GitHub token behind `GH_TOKEN` and `SANDCASTLE_GH_TOKEN`, and the Claude OAuth token from
+   `claude setup-token`. Then remove the `SANDCASTLE_GH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` secrets. Removing a secret doesn't revoke the token it held.
+1. Rotate the `ANTHROPIC_API_KEY` that was in `.sandcastle/.env`. When the repository secret of that name holds the same key, update it with the new one, so the
+   release workflow's AI Summary keeps working.
+1. File an issue on `mpaulosky/workshop` asking the line-width rule to skip Owned files, then one here to set `gate.maxLineWidth` back to 120, blocked on it.
 
 ### Acceptance of the adoption
 
 - `factory/checks.sh --merge` passes locally and in CI.
 - `doctor` reports nothing to fix.
 - `git grep -i -E 'sandcastle|scripts/gate\.sh|review:claude|repo-ci-baseline'` finds nothing outside `docs/adr/`, `docs/blogs/`, `docs/plans/` (the plans keep their history),
-  the Releases table rows in `README.md` and `docs/README.md`, the Releases rows and latest-post cards in `docs/index.html`, which quote old PR titles, and the Workshop's
-  Owned files (`.github/scripts/`, `factory/src/`, `factory/tests/Workshop.Tests.Unit/`), which use `Sandcastle` as an example label.
+  the Releases table rows in `README.md` and `docs/README.md`, the Releases rows and latest-post cards in `docs/index.html`, which quote old PR titles, and two of the Workshop's
+  Owned files' uses: `factory/tests/Workshop.Tests.Unit/`, which uses `Sandcastle` as an example label, and `.github/scripts/ReleasePost.cs`, which names the
+  `.sandcastle/` area.
 - The first Release is cut and its blog post written.
 
 ## 2. The smoke test
