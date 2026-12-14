@@ -2,8 +2,11 @@
 name: CI
 
 # One job runs factory/checks.sh --merge, the checks the pre-push hook runs plus the slow tier, so CI
-# and a local run can't drift apart. Seeded by mpaulosky/workshop's apply.sh, and this repository's to
-# edit: its secrets, tools and services. Keep the job's name, Checks: the ruleset on main requires it.
+# and a local run can't drift apart. Owned by mpaulosky/workshop: apply.sh copies it from templates/ and
+# overwrites it on each apply, so it's the same in every repository. What this repository's CI needs beyond
+# it goes into the ci section of factory/config.json: env (variables every later step gets), setup (commands
+# run before the checks) and prePull (Docker images pulled in their own, timed-out step). Keep the job's
+# name, Checks: the ruleset on main requires it.
 
 "on":
   push:
@@ -24,10 +27,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-  # The AppHost tests start the UI over http, which Aspire refuses without this.
-  ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"
-  # corepack would otherwise stop to ask before it downloads the pinned pnpm.
-  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
   SHFMT_VERSION: "3.14.1"
   SHFMT_SHA256: 76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
   ACTIONLINT_VERSION: "1.7.12"
@@ -38,8 +37,8 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Holds the test secrets (TEST_ENV). Create it with branch rules allowing main and
-    # refs/pull/*/merge, or delete this line and the Load test secrets step when the tests need none.
+    # Holds the test secrets (TEST_ENV). GitHub creates it on the first run; give it branch rules allowing
+    # main and refs/pull/*/merge. Without TEST_ENV, the Load test secrets step exports nothing.
     environment: ci
     steps:
       - name: Checkout code
@@ -124,10 +123,29 @@ jobs:
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Building the AppHost needs the Aspire CLI's bundle, through `dnx` in the SDK's folder, which setup-dotnet
-      # doesn't put on PATH. The script adds that folder to $GITHUB_PATH, and refuses one inside the workspace.
-      - name: Put dnx on PATH
-        run: bash .github/ci/expose-dnx.sh
+      # The ci section of factory/config.json: its env goes to $GITHUB_ENV, its setup commands to a script for the
+      # next step, and its images, each tag read from the file it names, to the pull step after that.
+      - name: Read the CI config
+        id: ci
+        if: steps.scope.outputs.docs_only != 'true'
+        run: >-
+          dotnet run factory/bin/ci.cs --
+          --env "$GITHUB_ENV" --output "$GITHUB_OUTPUT" --setup "$RUNNER_TEMP/workshop-ci-setup.sh"
+
+      - name: Set up for this repository
+        if: steps.ci.outputs.setup == 'true'
+        run: bash "$RUNNER_TEMP/workshop-ci-setup.sh"
+
+      # Pulled here, with their own timeout, so a stuck registry fails this step and not a test's fixture.
+      - name: Pull images
+        if: steps.ci.outputs.images != ''
+        timeout-minutes: ${{ fromJSON(steps.ci.outputs.pull_timeout || '10') }}
+        env:
+          IMAGES: ${{ steps.ci.outputs.images }}
+        run: |
+          for image in $IMAGES; do
+            docker pull --quiet "$image"
+          done
 
       - name: Run checks
         env:
