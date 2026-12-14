@@ -125,7 +125,7 @@ public sealed class RepositoryConfigTests
 
 		// Assert
 		config.Browser.Preview.Should().Be(new PreviewSettings("preview/UI.Preview", "src/UI/", "src/UI/Components/Features/"));
-		config.Browser.Preview!.Alerts.Should().BeEmpty();
+		config.Browser.Preview!.AlertPages.Should().BeEmpty();
 		config.Browser.Palettes.Should().Equal("blue", "rose");
 		config.GateRules.Code.Should().Contain(["preview/", "src/"]);
 	}
