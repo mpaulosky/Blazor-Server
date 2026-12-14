@@ -38,10 +38,10 @@ public sealed class RepositoryConfigTests
 		}
 	}
 
-	// Only the files git tracks count, so a build output or an ignored file never stands in for a tracked file that's gone.
+	// The files checks.sh sees: tracked or new, never ignored, so build output never stands in for a tracked file that's gone.
 	private static string[] TrackedFiles(string root)
 	{
-		ProcessStartInfo start = new("git", ["ls-files", "-z"])
+		ProcessStartInfo start = new("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
 		{
 			WorkingDirectory = root,
 			RedirectStandardOutput = true,

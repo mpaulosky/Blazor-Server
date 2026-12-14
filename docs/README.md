@@ -1,6 +1,6 @@
 # Blazor Server Template
 
-[![Build and Test Suite](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
+[![CI](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml)
 
 [![Latest release](https://img.shields.io/github/v/release/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/releases/latest)
