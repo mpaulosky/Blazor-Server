@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person](2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) | release,automation |
 | 2026-12-14 | [fix(ui): Say .NET 11 on the Home page and in the docs](2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) | release,automation |
 | 2026-12-14 | [chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list](2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Run up to 3 jobs at once](2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) | release,automation |
