@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [chore(workshop): Run up to 3 jobs at once](2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Limit added lines to 120 columns again](2026-12-14-pr-534-chore-workshop-limit-added-lines-to-120-columns-again.md) | release,automation |
 | 2026-12-14 | [chore(deps): Target .NET 11 and its 11.x packages](2026-12-14-pr-532-chore-deps-target-net-11-and-its-11-x-packages.md) | release,automation |
 | 2026-12-14 | [fix(ui): Show the focus ring on the footer's Release and Last Commit links](2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md) | release,automation |
