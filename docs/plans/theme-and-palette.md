@@ -4,7 +4,7 @@ This is the spec for the **Theme** control and cookie and the **Palette** menu: 
 nav, and the choice survives every page and reload.
 
 It was charted on the map [Map: Theme toggle and cookie, and the Palette picker](https://github.com/mpaulosky/Blazor-Server/issues/353). Each section links the ticket that holds
-the reasoning; this document says *what* to build, and the tickets say *why*. The work is split into the `Sandcastle` issues in [Implementation issues](#implementation-issues).
+the reasoning; this document says *what* to build, and the tickets say *why*. The work is split into the issues in [Implementation issues](#implementation-issues).
 It builds on the tokens the restyle added ([UI Restyle](ui-restyle.md#tokens)): the `dark` variant that follows `data-theme`, and the `--color-accent-*` token.
 
 ## Principles
