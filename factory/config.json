@@ -33,7 +33,9 @@
 		"pnpm-workspace.yaml",
 		"**/.editorconfig",
 		"docs/CODING_STANDARDS.md",
-		"CONTEXT.md"
+		"CONTEXT.md",
+		".config/dotnet-tools.json",
+		"**/dotnet-tools.json"
 	],
 	"humanPaths": [
 		"src/UI/Components/Features/Authentication/**",
@@ -46,6 +48,7 @@
 		"tests/UI.Tests.Integration/Components/Features/Profile/**",
 		"tests/UI.Tests.Integration/Components/Features/Authentication/**",
 		"tests/UI.Tests.Integration/Preview/**",
+		"tests/Architecture.Tests/PreviewTests.cs",
 		"tests/UI.Tests.Unit/Components/Features/Authentication/**",
 		"tests/UI.Tests.Unit/Security/**"
 	],

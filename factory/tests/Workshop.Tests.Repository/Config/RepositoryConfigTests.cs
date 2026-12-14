@@ -147,7 +147,8 @@ public sealed class RepositoryConfigTests
 	}
 
 	// The preview host signs anyone in as Admin, so a change to its Development-only or loopback guards, or to the tests
-	// that pin them, is a person's decision (mpaulosky/Blazor-Server#511).
+	// that pin them, is a person's decision. The guard tests include PreviewTests.cs, which keeps the preview host from
+	// being packed or published; the other Architecture tests stay with the builder (mpaulosky/Blazor-Server#511).
 	[Fact]
 	public void Load_TheRepositorysConfig_SendsThePreviewHostAndItsGuardTestsToAPerson()
 	{
@@ -160,6 +161,8 @@ public sealed class RepositoryConfigTests
 			"preview/UI.Preview/UI.Preview.csproj",
 			"tests/UI.Tests.Integration/Preview/PreviewHostTests.cs",
 			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs",
+			"tests/Architecture.Tests/PreviewTests.cs",
+			"tests/Architecture.Tests/UiTests.cs",
 		];
 
 		// Act
@@ -167,13 +170,34 @@ public sealed class RepositoryConfigTests
 		IReadOnlyList<string> touched = ProtectedPaths.Touched(config.HumanPaths, paths);
 
 		// Assert
-		config.HumanPaths.Should().Contain(["preview/**", "tests/UI.Tests.Integration/Preview/**"]);
+		config.HumanPaths.Should().Contain(
+			["preview/**", "tests/UI.Tests.Integration/Preview/**", "tests/Architecture.Tests/PreviewTests.cs"]);
 		touched.Should().Equal(
 			"preview/UI.Preview/PreviewHost.cs",
 			"preview/UI.Preview/PreviewSignInStartupFilter.cs",
 			"preview/UI.Preview/UI.Preview.csproj",
 			"tests/UI.Tests.Integration/Preview/PreviewHostTests.cs",
-			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs");
+			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs",
+			"tests/Architecture.Tests/PreviewTests.cs");
+	}
+
+	// A Job that swapped or added a .NET tool manifest could swap the coverage tool the Gate reads, so every manifest is
+	// a person's to change: the one in .config/, and one at the root or in any folder (mpaulosky/Blazor-Server#516).
+	[Theory]
+	[InlineData(".config/dotnet-tools.json")]
+	[InlineData("dotnet-tools.json")]
+	[InlineData("src/UI/dotnet-tools.json")]
+	public void Load_TheRepositorysConfig_ProtectsEveryDotnetToolManifest(string manifest)
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		WorkshopConfig config = WorkshopConfig.Load(path).Value!;
+		IReadOnlyList<string> touched = ProtectedPaths.Touched(config.ProtectedPaths, [manifest]);
+
+		// Assert
+		touched.Should().Equal(manifest);
 	}
 
 	// checks.sh runs its merged coverage step, which the Gate's coverage rule reads, only when the tool manifest lists
