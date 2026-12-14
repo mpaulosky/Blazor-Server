@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [chore(workshop): Send the preview host and its guard tests to a person](2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md) | release,automation |
 | 2026-12-14 | [fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage](2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Reapply the Workshop v0.2.57](2026-12-14-pr-513-chore-workshop-reapply-the-workshop-v0-2-57.md) | release,automation |
 | 2026-12-14 | [feat(preview): Add the preview host with fake sign-in](2026-12-14-pr-509-feat-preview-add-the-preview-host-with-fake-sign-in.md) | release,automation |
