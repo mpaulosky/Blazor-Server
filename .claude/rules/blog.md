@@ -1,13 +1,15 @@
 ---
 paths:
   - "docs/blogs/**/*.md"
-  - ".github/scripts/release_post.py"
-  - ".github/scripts/backfill_blog_posts.py"
+  - ".github/scripts/ReleasePost.cs"
+  - ".github/scripts/release_post.cs"
+  - ".github/scripts/BackfillBlogPosts.cs"
+  - ".github/scripts/backfill_blog_posts.cs"
 ---
 
 # Blog Post Rules
 
-The release workflow generates every post with `.github/scripts/release_post.py`, so change the generator rather than
+The release workflow generates every post with `.github/scripts/ReleasePost.cs`, so change the generator rather than
 editing posts by hand. Posts follow `markdown.md`. In addition, every post starts with YAML front matter containing:
 
 - `post_title`: the post's title.

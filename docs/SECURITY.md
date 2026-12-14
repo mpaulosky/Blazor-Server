@@ -17,7 +17,7 @@ The repository itself is protected as follows:
 
 - **Secrets stay out of source control.** `.env` files are git-ignored at any depth. Local secrets belong in user
   secrets or `.env`.
-- **Keep Claude Code out of `.env` files.** The repo ships no Claude Code settings, since permissions are set per user
+- **Keep Claude Code out of `.env` files.** The repo ships no Claude Code settings, since permissions are set per user.
   Add these rules to your own `~/.claude/settings.json`, so Claude Code's file tools can't read or edit a `.env` under
   the project a session runs in:
 

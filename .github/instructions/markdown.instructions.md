@@ -5,7 +5,7 @@ applyTo: '**/*.md'
 
 # Markdown Instructions
 
-`markdownlint-cli2` enforces these rules in CI and in the pre-commit and pre-push hooks, using `.markdownlint-cli2.jsonc`.
+`markdownlint-cli2` enforces these rules through `factory/checks.sh`, in CI and in the pre-push hook, using `.markdownlint-cli2.jsonc`.
 Its `ignores` list skips build output and the release blog posts in `docs/blogs/`, which the release workflow generates from PR bodies.
 
 ## Structure

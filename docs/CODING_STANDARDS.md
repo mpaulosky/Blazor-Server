@@ -156,7 +156,8 @@ The repo uses [Central Package Management](https://learn.microsoft.com/nuget/con
 - In integration tests, replace external services (Auth0, HTTP APIs) through `WebApplicationFactory.WithWebHostBuilder` and `ConfigureTestServices`.
   Use a test authentication handler instead of calling Auth0.
 - Test both paths of every `Result`-returning handler: the success value and each expected error code.
-- The Workshop's Gate fails a job whose changed files are under 80% line coverage. Still treat untested new behavior as a review finding, whatever the percentage.
+- The Workshop's Gate fails a job whose changed files are under 80% line coverage. Still treat untested new behavior as
+  a review finding, whatever the percentage.
 
 ### Example
 

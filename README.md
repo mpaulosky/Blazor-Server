@@ -1,6 +1,6 @@
 # Blazor Server Template
 
-[![Build and Test Suite](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
+[![CI](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml)
 
 [![Latest release](https://img.shields.io/github/v/release/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/releases/latest)
@@ -79,7 +79,7 @@ Blue, the default, renders no attribute.
 
 2. Install the prerequisites:
 
-   - The .NET SDK `10.0.401`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 10.0 feature bands are accepted).
+   - The .NET SDK `11.0.100`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 11.0 feature bands are accepted). The app targets .NET 10.
    - Node.js and pnpm (`corepack enable`), used by the Tailwind CSS build and the lint tools. The repo refuses `npm install`.
    - yamllint, actionlint, zizmor, shellcheck and shfmt, which `factory/checks.sh` runs (it stops with a clear message
      when one is missing).

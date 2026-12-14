@@ -5,7 +5,8 @@ paths:
 
 # Markdown Rules
 
-`markdownlint-cli2` enforces these rules through `factory/checks.sh`, in CI and the pre-push hook, using `.markdownlint-cli2.jsonc`.
+`markdownlint-cli2` enforces these rules through `factory/checks.sh`, in CI and the pre-push hook, using
+`.markdownlint-cli2.jsonc`.
 Its `ignores` list skips the release blog posts in `docs/blogs/`, which the release workflow generates from PR bodies.
 
 ## Structure
