@@ -229,6 +229,12 @@
             </thead>
             <tbody>
               <tr>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.207">v0.0.207</a></td>
+                <td>2026-12-14</td>
+                <td>chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person</td>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md">Post</a></td>
+              </tr>
+              <tr>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206">v0.0.206</a></td>
                 <td>2026-12-14</td>
                 <td>fix(ui): Say .NET 11 on the Home page and in the docs</td>
@@ -282,12 +288,6 @@
                 <td>chore(workshop): Send the preview host and its guard tests to a person</td>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md">Post</a></td>
               </tr>
-              <tr>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.197">v0.0.197</a></td>
-                <td>2026-12-14</td>
-                <td>fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage</td>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md">Post</a></td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -298,6 +298,14 @@
         <h2>Blog posts</h2>
         <!-- BLOGS_HTML_START -->
         <ul class="post-grid">
+          <li class="post-card">
+            <article>
+              <p class="post-meta"><time datetime="2026-12-14">14 Dec 2026</time><span class="post-tag">v0.0.207</span></p>
+              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md">chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person</a></h3>
+              <p class="post-excerpt">Two follow-ups from the security reviews of #511 and #516, both in factory/config.json.</p>
+              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/548">PR #548</a></p>
+            </article>
+          </li>
           <li class="post-card">
             <article>
               <p class="post-meta"><time datetime="2026-12-14">14 Dec 2026</time><span class="post-tag">v0.0.206</span></p>
@@ -368,14 +376,6 @@
               <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md">chore(workshop): Send the preview host and its guard tests to a person</a></h3>
               <p class="post-excerpt">The preview host signs anyone in as Admin, and only its Development-only and loopback guards keep it off the network. A Job could loosen those guards, or the tests that pin them, and merge on the…</p>
               <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/518">PR #518</a></p>
-            </article>
-          </li>
-          <li class="post-card">
-            <article>
-              <p class="post-meta"><time datetime="2026-12-14">14 Dec 2026</time><span class="post-tag">v0.0.197</span></p>
-              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md">fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage</a></h3>
-              <p class="post-excerpt">checks.sh runs its &quot;Coverage (merged)&quot; step, which writes the Cobertura.xml the Gate&#x27;s coverage rule reads, only when a tool manifest lists ReportGenerator. The Template had no manifest, so every…</p>
-              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/517">PR #517</a></p>
             </article>
           </li>
         </ul>
