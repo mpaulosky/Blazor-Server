@@ -8,6 +8,7 @@
 // =============================================
 
 using System.Diagnostics;
+using System.Text.Json;
 
 using Workshop.Config;
 using Workshop.Costs;
@@ -15,8 +16,8 @@ using Workshop.Gates;
 
 namespace Workshop.Tests.Repository.Config;
 
-// This repository's own factory/config.json: what it must say here, which another repository running the Workshop
-// sets for itself.
+// This repository's own config files, factory/config.json and the tool manifest: what they must say here, which another
+// repository running the Workshop sets for itself.
 public sealed class RepositoryConfigTests
 {
 	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently. A pattern that
@@ -158,6 +159,25 @@ public sealed class RepositoryConfigTests
 			"preview/UI.Preview/UI.Preview.csproj",
 			"tests/UI.Tests.Integration/Preview/PreviewHostTests.cs",
 			"tests/UI.Tests.Integration/Preview/PreviewHostFixture.cs");
+	}
+
+	// checks.sh runs its merged coverage step, which the Gate's coverage rule reads, only when the tool manifest lists
+	// ReportGenerator, and then calls it as `dotnet tool run reportgenerator`. Without it every job that changes code
+	// fails with Gate.NoCoverage (mpaulosky/Blazor-Server#516).
+	[Fact]
+	public void ToolManifest_TheRepositorysManifest_ListsReportGeneratorWithItsCommand()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), ".config", "dotnet-tools.json");
+		File.Exists(path).Should().BeTrue("the tool manifest lists ReportGenerator");
+
+		// Act
+		using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(path));
+
+		// Assert
+		manifest.RootElement.GetProperty("tools").TryGetProperty("dotnet-reportgenerator-globaltool", out JsonElement tool)
+			.Should().BeTrue("the manifest lists dotnet-reportgenerator-globaltool");
+		tool.GetProperty("commands").EnumerateArray().Select(command => command.GetString()).Should().Equal("reportgenerator");
 	}
 
 	[Fact]
