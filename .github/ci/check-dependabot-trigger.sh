@@ -7,13 +7,14 @@
 #   check-dependabot-trigger.sh [<workflow>]
 #
 # The workflow defaults to .github/workflows/dependabot-auto-merge.yml. A
-# missing workflow passes, so retiring it doesn't fail the gate. The job runs
+# missing workflow passes, so retiring it doesn't fail the Checks. The job runs
 # with a write token, so its if: must also keep it to Dependabot's PRs.
 #
-# There's no YAML parser the gate can count on, so the checks read the file as
+# There's no YAML parser the Checks can count on, so the checks read the file as
 # text with its comments removed. They're an approximation: a pull_request key
-# counts wherever it sits, and a # inside a quoted string is read as a comment,
-# which fails the check loudly rather than passing it.
+# counts wherever it sits, and the if: clauses are matched anywhere in the file.
+# A # inside a quoted string is read as a comment, so the text after it isn't
+# checked: the check fails only when that text held a clause it needs.
 # .github/ci/tests/check-dependabot-trigger.test.sh covers the spellings they
 # accept and refuse.
 set -euo pipefail
