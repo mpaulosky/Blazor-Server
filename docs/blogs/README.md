@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [test(ui): Prove the role-claim pin wins over the environment](2026-12-14-pr-504-test-ui-prove-the-role-claim-pin-wins-over-the-environment.md) | release,automation |
 | 2026-12-14 | [docs(plans): Add the Workshop adoption spec](2026-12-14-pr-499-docs-plans-add-the-workshop-adoption-spec.md) | release,automation |
 | 2026-12-14 | [chore: Adopt the Workshop in place of the Baseline](2026-12-14-pr-501-chore-adopt-the-workshop-in-place-of-the-baseline.md) | release,automation |
 | 2026-12-14 | [fix(ci): Finish the Aspire 17 dnx setup](2026-12-14-pr-472-fix-ci-finish-the-aspire-17-dnx-setup.md) | release,automation |
