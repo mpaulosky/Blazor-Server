@@ -73,6 +73,28 @@ check "a workflow without a pull_request trigger fails" 1 "no pull_request trigg
   "$(workflow no-trigger $'"on":\n  workflow_dispatch:' "$valid_if")"
 check "a flow-style pull_request trigger passes" 0 "runs on pull_request" \
   "$(workflow flow-trigger $'on: [pull_request, workflow_dispatch]' "$valid_if")"
+check "a scalar pull_request trigger passes" 0 "runs on pull_request" \
+  "$(workflow scalar-trigger 'on: pull_request' "$valid_if")"
+check "a pull_request list item under on: passes" 0 "runs on pull_request" \
+  "$(workflow list-trigger $'"on":\n  - pull_request\n  - workflow_dispatch' "$valid_if")"
+check "a quoted pull_request key passes" 0 "runs on pull_request" \
+  "$(workflow quoted-trigger $'"on":\n  "pull_request":\n    branches: [main]' "$valid_if")"
+check "a flow list spread over lines passes" 0 "runs on pull_request" \
+  "$(workflow multiline-flow $'"on": [\n  pull_request,\n  workflow_dispatch,\n]' "$valid_if")"
+check "a pull_request_review key isn't a pull_request trigger" 1 "no pull_request trigger" \
+  "$(workflow review-key $'"on":\n  pull_request_review:\n    types: [submitted]' "$valid_if")"
+check "a pull_request_review flow trigger isn't a pull_request trigger" 1 "no pull_request trigger" \
+  "$(workflow review-flow 'on: [pull_request_review]' "$valid_if")"
+check "an if: without the Dependabot actor clause fails" 1 "dependabot[bot]" \
+  "$(workflow no-actor "$valid_on" "github.event_name == 'pull_request'")"
+check "the actor clause only in a comment fails" 1 "dependabot[bot]" \
+  "$(workflow actor-comment "$valid_on" "github.event_name == 'pull_request' # github.event.pull_request.user.login == 'dependabot[bot]'")"
+check "the actor clause may use double quotes and no spaces" 0 "runs on pull_request" \
+  "$(workflow actor-quotes "$valid_on" "github.event.pull_request.user.login==\"dependabot[bot]\" && github.event_name == 'pull_request'")"
+# The comment stripper doesn't track quotes, so a # inside a quoted string ends
+# the line there: the check fails loudly rather than passing a broken workflow.
+check "a # inside a quoted string before the event clause fails loudly" 1 "github.event_name" \
+  "$(workflow hash-in-quotes "$valid_on" "github.event.pull_request.user.login == 'dependabot[bot]' && github.head_ref != 'x #y' && github.event_name == 'pull_request'")"
 check "a deleted workflow has nothing to check" 0 "nothing to check" "$WORK/missing.yml"
 
 echo

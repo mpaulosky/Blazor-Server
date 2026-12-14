@@ -7,10 +7,15 @@
 #   check-dependabot-trigger.sh [<workflow>]
 #
 # The workflow defaults to .github/workflows/dependabot-auto-merge.yml. A
-# missing workflow passes, so retiring it doesn't fail the gate. There's no
-# YAML parser the gate can count on, so the checks read the file as text with
-# its comments removed; .github/ci/tests/check-dependabot-trigger.test.sh
-# covers the spellings they accept and refuse.
+# missing workflow passes, so retiring it doesn't fail the gate. The job runs
+# with a write token, so its if: must also keep it to Dependabot's PRs.
+#
+# There's no YAML parser the gate can count on, so the checks read the file as
+# text with its comments removed. They're an approximation: a pull_request key
+# counts wherever it sits, and a # inside a quoted string is read as a comment,
+# which fails the check loudly rather than passing it.
+# .github/ci/tests/check-dependabot-trigger.test.sh covers the spellings they
+# accept and refuse.
 set -euo pipefail
 
 workflow="${1:-.github/workflows/dependabot-auto-merge.yml}"
@@ -33,15 +38,21 @@ if grep -nE '(^|[^[:alnum:]_])pull_request_target([^[:alnum:]_]|$)' <<< "$conten
   exit 1
 fi
 
-# A trigger: a pull_request key or list item under on:, or pull_request in an
-# on: line's scalar or flow value.
-if ! grep -qE "^[[:space:]]*(-[[:space:]]*)?${name}[[:space:]]*(:|\$)|^[\"']?on[\"']?[[:space:]]*:.*(^|[[:space:][,{])${word}" <<< "$content"; then
+# A trigger: a pull_request key or list item on a line of its own (anywhere in
+# the file, not only under on:), a pull_request item of a flow list spread over
+# lines, or pull_request in the value of an on: line.
+if ! grep -qE "^[[:space:]]*(-[[:space:]]*)?${name}[[:space:]]*(:|\$)|^[[:space:]]*${name}[[:space:]]*[],}]|^[\"']?on[\"']?[[:space:]]*:.*(^|[[:space:][,{])${word}" <<< "$content"; then
   echo "❌ $workflow has no pull_request trigger." >&2
   exit 1
 fi
 
 if ! grep -qE "github\.event_name[[:space:]]*==[[:space:]]*['\"]pull_request['\"]" <<< "$content"; then
   echo "❌ $workflow's job if: doesn't check github.event_name == 'pull_request', so every run is skipped." >&2
+  exit 1
+fi
+
+if ! grep -qE "github\.event\.pull_request\.user\.login[[:space:]]*==[[:space:]]*['\"]dependabot\[bot\]['\"]" <<< "$content"; then
+  echo "❌ $workflow's job if: doesn't check github.event.pull_request.user.login == 'dependabot[bot]', so its write token would enable auto-merge on any PR." >&2
   exit 1
 fi
 
