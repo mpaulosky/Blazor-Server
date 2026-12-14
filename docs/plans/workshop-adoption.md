@@ -38,7 +38,8 @@ Run the Workshop's `apply.sh` against this repo, then make the changes below in 
   `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers `prepare.sh`, since the UI build runs `pnpm install --frozen-lockfile` itself.
 - **Two `.github/ci/` scripts stay, with their tests:** `expose-dnx.sh` (ci.yml runs it before `checks.sh`, to put the SDK folder on `PATH` for the AppHost build)
   and `check-dependabot-trigger.sh` (it guards `dependabot-auto-merge.yml`'s trigger and both of its `if:` conditions, which `zizmor` doesn't).
-  `factory/checks.sh` runs `check-dependabot-trigger.sh` and both scripts' tests in `.github/ci/tests/` in its fast tier. The rest of `.github/ci/` goes, `gate-checks.sh` included.
+  `factory/checks.sh` is Owned by the Workshop, so a repo-owned test class, `factory/tests/Workshop.Tests.Repository/Ci/CiScriptsTests.cs`, runs `check-dependabot-trigger.sh`
+  on the real workflow and both scripts' tests in `.github/ci/tests/`, in the fast tier. The rest of `.github/ci/` goes, `gate-checks.sh` included.
 - **Deleted workflows:** `codeql-analysis.yml` (the owned `codeql.yml` replaces it), `claude-review`, `code-metrics`, `copilot-review-sync`, `lint-actions`, `lint-markdown`, `lint-yaml`,
   `pr-automerge`, `pr-review-submitted`, `pr-title` and `sandcastle`.
 - **Kept:** `dependabot-auto-merge.yml`, on its `pull_request` trigger. Check that it relies on nothing this PR deletes.
@@ -94,7 +95,10 @@ From [ticket #482](https://github.com/mpaulosky/Blazor-Server/issues/482):
 - **`labels.exclusive`:** `manual-run`, `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`.
 - **Ports:** `dashboard.port` 5092; `browser.portBase` 5300 with `portStride` 10.
 - **No `browser.preview` yet,** so the UX review is skipped until [the preview host](#3-the-preview-host).
-- **`concurrency` 1** until `/workshop retro` has seen three jobs ([ticket #487](https://github.com/mpaulosky/Blazor-Server/issues/487)).
+- **`concurrency` 1** until `/workshop retro` has seen three jobs ([ticket #487](https://github.com/mpaulosky/Blazor-Server/issues/487)). `factory/docs/workshop.md` is Owned, so
+  the decision is recorded in `Config/RepositoryConfigTests.cs`, which pins 1, and in a line of `CLAUDE.md`'s Workshop section.
+- **`gate.maxLineWidth` 0** (the rule off), as in Articles: the rule judges the Workshop's own Owned files, about 900 of whose lines are over 120, so adoption and every
+  `workshop-update` PR would fail. A Workshop issue asks the rule to skip Owned files; turn it back on at 120 once a Workshop Release does.
 
 ### Review and triage rules
 
