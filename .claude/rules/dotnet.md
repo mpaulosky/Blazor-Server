@@ -16,7 +16,7 @@ paths:
 
 ### Framework and Language Versions
 
-- Policy target is **.NET 10** and **C# 14**.
+- Policy target is **.NET 11** and **C# 15**.
 - Source of truth for versioning is, in order:
   1. `Directory.Build.props`
   2. `global.json` (if present)

@@ -7,7 +7,7 @@ paths:
 
 # Blazor Rules
 
-This is a server-rendered Blazor Web App on .NET 10 and C# 14. `docs/CODING_STANDARDS.md` is the full standard. If this file and that one disagree, `CODING_STANDARDS.md` wins.
+This is a server-rendered Blazor Web App on .NET 11 and C# 15. `docs/CODING_STANDARDS.md` is the full standard. If this file and that one disagree, `CODING_STANDARDS.md` wins.
 
 ## Structure
 

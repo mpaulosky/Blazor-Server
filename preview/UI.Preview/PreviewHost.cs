@@ -78,7 +78,8 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 			PreviewHost host = Start(environment);
 			await using (host.ConfigureAwait(false))
 			{
-				await output.WriteLineAsync($"preview: serving {host.ClientOptions.BaseAddress}").ConfigureAwait(false);
+				await output.WriteLineAsync($"preview: serving {host.ClientOptions.BaseAddress}", CancellationToken.None)
+					.ConfigureAwait(false);
 				using CancellationTokenSource stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken,
 					host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
 				await Task.Delay(Timeout.Infinite, stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -88,7 +89,7 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 		}
 		catch (InvalidOperationException refused)
 		{
-			await error.WriteLineAsync($"preview: {refused.Message}").ConfigureAwait(false);
+			await error.WriteLineAsync($"preview: {refused.Message}", CancellationToken.None).ConfigureAwait(false);
 			return 1;
 		}
 	}
