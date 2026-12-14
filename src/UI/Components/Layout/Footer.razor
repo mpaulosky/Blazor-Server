@@ -25,9 +25,10 @@
 </footer>
 
 @code {
+	// Split so that the light and dark rings share one literal, which UiRestyleTests checks pair by pair.
 	private const string LinkClass = "text-accent-700 hover:underline dark:text-accent-300 "
-		+ "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 "
-		+ "dark:focus-visible:outline-accent-300";
+		+ "focus-visible:outline-2 focus-visible:outline-offset-2 "
+		+ "focus-visible:outline-accent-500 dark:focus-visible:outline-accent-300";
 
 	private int Year => TimeProvider.GetUtcNow().Year;
 
