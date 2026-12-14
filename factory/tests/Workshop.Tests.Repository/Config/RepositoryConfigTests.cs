@@ -82,10 +82,10 @@ public sealed class RepositoryConfigTests
 		outcome.Value!.Labels.ExcludedLabels.Should().Contain("manual-run");
 	}
 
-	// One job at a time until /workshop retro has looked at the first three jobs, so a failure has one cause
-	// (mpaulosky/Blazor-Server#487). Raising it is a decision for the retro, not a config edit.
+	// /workshop retro over jobs #496 to #531 raised the limit from 1 to 3 (mpaulosky/Blazor-Server#537). Changing it
+	// is a retro's decision, not a config edit.
 	[Fact]
-	public void Load_TheRepositorysConfig_AllowsOneJobAtATime()
+	public void Load_TheRepositorysConfig_AllowsThreeJobsAtOnce()
 	{
 		// Arrange
 		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
@@ -94,7 +94,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Concurrency.Should().Be(1);
+		outcome.Value!.Concurrency.Should().Be(3);
 	}
 
 	// The line rule was off from #501 until #531. It judges only the lines a branch adds, so lines already on main
