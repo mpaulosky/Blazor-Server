@@ -35,13 +35,15 @@ Run the Workshop's `apply.sh` against this repo, then make the changes below in 
 - **Overwritten by `apply.sh`:** `release.yml`, `backfill-blog-posts.yml`, `.github/hooks/pre-push`, `.github/scripts/` (mirrored; delete the untracked `__pycache__/` by hand).
 - **`ci.yml`** is rewritten from the seed: one `Checks` job running `factory/checks.sh --merge` (`--docs` for release-docs-only PRs), with `environment: ci` and `TEST_ENV`,
   a Playwright deps step if Chromium needs one, and `ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"`. It also takes over what the deleted `.github/ci/` did: the seed's
-  `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers `prepare.sh`, since the UI build runs `pnpm install --frozen-lockfile` itself; and a step ported
-  from `expose-dnx.sh` puts the SDK folder on `PATH` for the AppHost build, keeping its rules: nothing when `aspire` or `dnx` is already on `PATH`, and only an absolute, single-line folder
-  outside the workspace goes into `GITHUB_PATH`. The Dependabot trigger check and `gate-checks.sh` are dropped: the Workshop's `zizmor` and the Checks job take their place.
+  `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers `prepare.sh`, since the UI build runs `pnpm install --frozen-lockfile` itself.
+- **Two `.github/ci/` scripts stay, with their tests:** `expose-dnx.sh` (ci.yml runs it before `checks.sh`, to put the SDK folder on `PATH` for the AppHost build)
+  and `check-dependabot-trigger.sh` (it guards `dependabot-auto-merge.yml`'s trigger and both of its `if:` conditions, which `zizmor` doesn't).
+  `factory/checks.sh` runs `check-dependabot-trigger.sh` and both scripts' tests in `.github/ci/tests/` in its fast tier. The rest of `.github/ci/` goes, `gate-checks.sh` included.
 - **Deleted workflows:** `codeql-analysis.yml` (the owned `codeql.yml` replaces it), `claude-review`, `code-metrics`, `copilot-review-sync`, `lint-actions`, `lint-markdown`, `lint-yaml`,
   `pr-automerge`, `pr-review-submitted`, `pr-title` and `sandcastle`.
 - **Kept:** `dependabot-auto-merge.yml`, on its `pull_request` trigger. Check that it relies on nothing this PR deletes.
-- **Deleted tooling:** `.github/hooks/pre-commit`, `post-checkout` and `.github/hooks/tests/` (the Workshop's `pre-push` has its own tests); `.github/ci/`; `scripts/`; `.sandcastle/`
+- **Deleted tooling:** `.github/hooks/pre-commit`, `post-checkout` and `.github/hooks/tests/` (the Workshop's `pre-push` has its own tests); `.github/ci/` but the two scripts above;
+  `scripts/`; `.sandcastle/`
   (**delete `.sandcastle/.env` from disk**: the root `.gitignore` keeps it untracked, but it holds live secrets. Its `ANTHROPIC_API_KEY` and Sandcastle token aren't needed again);
   `.claude/skills/pre-push-review/`, `.claude/agents/pre-push-reviewer.md`, `.claude/skills/code-review/`, `.github/copilot-instructions.md`, `scripts/sync-copilot-review.sh`;
   `.claude/rules/baseline.md` and `sandcastle.md`; `codecov.yml`, `GitVersion.yml`, `CODE_METRICS.md`, `docs/plans/sandcastle-workflow.md`,
@@ -192,7 +194,8 @@ From [ticket #486](https://github.com/mpaulosky/Blazor-Server/issues/486) and th
 
 - **One project, `preview/UI.Preview`:** an Exe, not packable or publishable, in the `.slnx`, with no `.Tests` in its name.
   `UiWebApplicationFactory`'s Auth0 placeholder settings and static OIDC configuration move into it, with the smoke test's `Auth0:RoleClaimType` pin
-  (its test stays in `tests/UI.Tests.Integration`), and `tests/UI.Tests.Integration` references it. `Directory.Build.props` treats it as production code (XML docs, warnings as errors, versions in `Directory.Packages.props`).
+  (its test stays in `tests/UI.Tests.Integration`), and `tests/UI.Tests.Integration` references it.
+  `Directory.Build.props` treats it as production code (XML docs, warnings as errors, versions in `Directory.Packages.props`).
 - **`tests/Architecture.Tests`** scans `preview/` as well as `src/` for Central Package Management and project references.
 - **A `WebApplicationFactory<Program>`** on a loopback Kestrel that refuses any URL that isn't loopback `http`. Outside Development it refuses to start.
 - **Fake sign-in,** taking over `/authentication/login` and `/authentication/logout`:
