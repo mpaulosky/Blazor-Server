@@ -45,6 +45,24 @@ public partial class CentralPackageManagementTests
 	}
 
 	[Fact]
+	public void PreviewProjectFiles_PackageReferences_HaveNoVersionAttribute()
+	{
+		// Arrange
+		string previewDirectory = Path.Combine(ProjectReferenceRule.FindRepositoryRoot(), "preview");
+		string[] projectFiles = Directory.GetFiles(previewDirectory, "*.csproj", SearchOption.AllDirectories);
+
+		// Act
+		string[] projectFilesWithVersionedReferences = projectFiles
+			.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path)))
+			.ToArray();
+
+		// Assert
+		projectFiles.Should().NotBeEmpty("preview/ holds the preview host's project; none found would pass this rule vacuously");
+		projectFilesWithVersionedReferences.Should().BeEmpty(
+			"Central Package Management keeps every package version in Directory.Packages.props, preview/ included");
+	}
+
+	[Fact]
 	public void DirectoryPackagesProps_PackageVersions_ExcludeResilienceAndServiceDiscovery()
 	{
 		// Arrange

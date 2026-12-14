@@ -46,4 +46,17 @@ public class ProjectReferenceRuleTests
 		// Assert
 		result.Should().BeEmpty();
 	}
+
+	[Fact]
+	public void FindProjectAssemblyNames_RepositoryRoot_IncludesProjectsUnderSrcAndPreview()
+	{
+		// Arrange
+		string[] expected = ["Domain", "UI", "UI.Preview"];
+
+		// Act
+		HashSet<string> result = ProjectReferenceRule.FindProjectAssemblyNames();
+
+		// Assert
+		result.Should().Contain(expected);
+	}
 }

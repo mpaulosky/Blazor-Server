@@ -112,6 +112,24 @@ public sealed class RepositoryConfigTests
 			[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "sonnet")]));
 	}
 
+	// The preview host (mpaulosky/Blazor-Server#497) runs the app with fake sign-in, so shoot.cs and the UX review see
+	// its pages in two Palettes. Its code is held to the Gate's test-first and coverage rules like src/.
+	[Fact]
+	public void Load_TheRepositorysConfig_PreviewsTheUiInBlueAndRose()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		WorkshopConfig config = WorkshopConfig.Load(path).Value!;
+
+		// Assert
+		config.Browser.Preview.Should().Be(new PreviewSettings("preview/UI.Preview", "src/UI/", "src/UI/Components/Features/"));
+		config.Browser.Preview!.Alerts.Should().BeEmpty();
+		config.Browser.Palettes.Should().Equal("blue", "rose");
+		config.GateRules.Code.Should().Contain(["preview/", "src/"]);
+	}
+
 	[Fact]
 	public void Load_TheRepositorysConfig_HasAPriceForEveryModelTheAgentsUse()
 	{

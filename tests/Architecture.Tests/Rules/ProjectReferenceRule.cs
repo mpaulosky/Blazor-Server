@@ -13,6 +13,9 @@ namespace Architecture.Tests.Rules;
 
 internal static class ProjectReferenceRule
 {
+	// The folders holding the app's projects: src/ for the app, preview/ for the preview host (ADR 0010).
+	internal static readonly string[] ProjectFolders = ["src", "preview"];
+
 	public static IReadOnlyList<string> FindForbiddenProjectReferences(Assembly assembly, IReadOnlySet<string> allowed)
 	{
 		HashSet<string> projectAssemblyNames = FindProjectAssemblyNames();
@@ -25,11 +28,14 @@ internal static class ProjectReferenceRule
 			.ToArray();
 	}
 
-	private static HashSet<string> FindProjectAssemblyNames()
+	internal static HashSet<string> FindProjectAssemblyNames()
 	{
-		string sourceDirectory = Path.Combine(FindRepositoryRoot(), "src");
+		string root = FindRepositoryRoot();
 
-		return Directory.EnumerateFiles(sourceDirectory, "*.csproj", SearchOption.AllDirectories)
+		return ProjectFolders
+			.Select(folder => Path.Combine(root, folder))
+			.Where(Directory.Exists)
+			.SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj", SearchOption.AllDirectories))
 			.Select(path => Path.GetFileNameWithoutExtension(path))
 			.Where(name => name.Length > 0)
 			.ToHashSet(StringComparer.Ordinal);

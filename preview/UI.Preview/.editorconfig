@@ -1,0 +1,6 @@
+# Analyzer settings for the preview host only, on top of the root .editorconfig.
+
+[*.cs]
+# CA1515 (make public types internal) doesn't fit here: UI.Tests.Integration's public fixtures hand PreviewHost and
+# Auth0StandIns to public test classes, which CS0053 refuses for internal types.
+dotnet_diagnostic.CA1515.severity = none

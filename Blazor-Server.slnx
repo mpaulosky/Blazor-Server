@@ -5,6 +5,9 @@
 		<Project Path="src/ServiceDefaults/ServiceDefaults.csproj" />
 		<Project Path="src/UI/UI.csproj" />
 	</Folder>
+	<Folder Name="/preview/">
+		<Project Path="preview/UI.Preview/UI.Preview.csproj" />
+	</Folder>
 	<Folder Name="/tests/">
 		<Project Path="tests/AppHost.Tests.Integration/AppHost.Tests.Integration.csproj" />
 		<Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />

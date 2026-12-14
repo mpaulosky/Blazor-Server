@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The app with made-up people signed in, for the Workshop's screenshot and UX reviews (ADR 0010). It signs in
+	     whoever asks, so it listens only on loopback HTTP, runs only in Development, calls no Auth0 tenant, and nothing
+	     packs or publishes it. Its name has no ".Tests", so Directory.Build.props treats it as code, not a test. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<IsPackable>false</IsPackable>
+		<IsPublishable>false</IsPublishable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- OpenIdConnectOptions and OpenIdConnectConfiguration, which the Auth0 stand-ins set, aren't in the shared
+		     framework; UI gets this package only through the Auth0 SDK. -->
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+		<!-- WebApplicationFactory hosts the app's own Program with services swapped, so the app holds no preview code. -->
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The tests add configuration through an internal Start, to prove the bound-address guard. -->
+		<InternalsVisibleTo Include="UI.Tests.Integration" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../../src/UI/UI.csproj" />
+	</ItemGroup>
+
+</Project>
