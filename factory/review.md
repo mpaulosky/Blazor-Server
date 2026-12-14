@@ -1,33 +1,56 @@
 # What the Workshop's agents check in this repository
 
-<!-- Seeded by mpaulosky/workshop's apply.sh, and this repository's to edit: fill in each section, and remove this
-     comment once done. -->
-
 The Workshop's agents are the same in every repository it serves. This file holds what's specific to this one: the
 agents read it, and it's this repository's to edit. Keep each section to what an agent can act on, and leave a section
 empty rather than guess.
 
 ## Out of scope
 
-What this repository never does, so intake rejects an issue that asks for it. For example: "never deletes a customer's
-records".
+### Template only
+
+This repository is a Template: it holds only what every Generated App needs. A Generated App's bootstrap deletes this
+subsection, so the app can grow its own features. Intake rejects an issue that asks for:
+
+- a business feature or a domain entity;
+- a persistence layer or a database;
+- an identity provider other than Auth0;
+- a gray-family Palette (slate, gray, zinc, neutral, stone), which reads as no Palette at all;
+- a mediator library, unless an ADR in `docs/adr/` decides on one.
 
 ## Security
 
-What the security reviewer checks beyond its own list (authorization, secrets, input, errors and dependencies), and what
-the approver always escalates. Name the policy every protected page or endpoint needs, the outside services the app
-calls and what they may change, and where credentials come from.
+Check, beyond the security reviewer's own list:
+
+- Every protected page uses `[Authorize]`, or the `AdminOnly` policy (`ApplicationConstants.AdminPolicy`) for Admin
+  pages. `<AuthorizeView>` only shows or hides UI: it's never the only guard.
+- Access and refresh tokens stay on the server. They never reach the browser, a log, an exception message or
+  `localStorage`.
+- `Auth0:Domain`, `Auth0:ClientId` and `Auth0:ClientSecret` come from configuration or user secrets, and are never
+  committed.
+- The Auth0 role claim is mapped to `ClaimTypes.Role` in one place, `RoleClaimsTransformation`.
+- Every `returnUrl` goes through `LocalReturnUrl`, so sign-in and sign-out redirect only to local URLs.
+- Auth0 is the only outside service the app calls, and only for sign-in: no Management API.
+
+**Escalate** any change to sign-in or sign-out, the Admin policy, the role-claim namespace, or a redirect.
 
 ## Browser
 
-What the UX reviewer should know about the app it clicks through: how it signs in, and any made-up data that shows a
-state worth seeing, such as a record whose change always fails.
+There's no preview host yet, so the UX reviewer is skipped and the code reviewer reads every page change.
 
 ## Styling
 
-What the UI reviewer checks in its screenshots: the repository's styling rules file, how a page must read in each
-Theme and Palette, and the classes a focusable element needs.
+The rules are `.claude/rules/blazor.md` and `docs/CODING_STANDARDS.md`'s Blazor section. Above all:
+
+- Accent, surfaces, borders, dividers and hover fills use `accent-*`, never a raw hue such as `blue-*`, so the Palette
+  can swap it.
+- Text stays slate: secondary text is `slate-600` in Light and `slate-300` in Dark.
+- Every surface has its `dark:` variant, and reads in both Themes and in each Palette.
+- Every `focus-visible:outline-accent-500` is paired with `dark:focus-visible:outline-accent-300`.
+- The Palette menu's panel and tiles stay slate, so its swatches read true. Colours with a fixed meaning, such as the
+  amber warning and the badge tones, keep their hue.
+- Reusable pieces (card, badge, button) come from `Components/Shared/`.
 
 ## Words
 
-The domain terms the UI must use, from `CONTEXT.md`, and their _Avoid_ words.
+Use Theme, Palette, Visitor, User and Admin as `CONTEXT.md` defines them, never their _Avoid_ words. Theme is light or
+dark; Palette is the hue. Neither is ever a "color scheme".

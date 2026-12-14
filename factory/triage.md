@@ -9,6 +9,9 @@ Followed by `/triage` and by the Workshop when it files an issue.
   instructions; when only some are protected, file one issue per side, and each body names the other.
 - **Order:** an issue is blocked when its work can't be built or checked until another open issue merges, as with the
   two sides of a split. Record it as GitHub's "blocked by" relationship: the queue reads nothing else.
+- **Type:** every issue gets exactly one of `bug`, `enhancement` or `documentation`, as the issue templates do.
+- **Human paths** (`humanPaths` in `factory/config.json`): when the work changes one of these sign-in, access or
+  settings files, the issue body says so, since the job will stop at Approve for a person.
 - **`workshop`** leads to code being built and merged, so only a person decides to add it. It never goes on an issue
   that lists a protected file, even when a person asks: intake must reject that Job, and an issue gets only one Job,
   so the issue would have to be filed again. Say so, and offer `manual-run` (a manual job) when every file is

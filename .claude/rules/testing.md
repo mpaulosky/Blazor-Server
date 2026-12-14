@@ -6,22 +6,25 @@ paths:
 
 # Tests
 
-<!-- Seeded by mpaulosky/workshop's apply.sh, and this repository's to edit. The Workshop's builder writes tests to
-     these rules and its code reviewer grades by them. Add this repository's test folders to `paths`. -->
-
 ## Conventions
 
-<!-- The test projects and what each covers, the test framework, assertion and mocking libraries, and any setup a test
-     needs (containers, browsers, settings). -->
+`docs/CODING_STANDARDS.md`'s Testing section is the rule set: naming, Arrange/Act/Assert, one behaviour per test,
+tests first, determinism and coverage. This repository adds:
 
-- Place each test in the test project that mirrors the code it covers, in the folder and namespace that mirror the
-  code's.
-- Name tests `MethodUnderTest_Scenario_ExpectedResult`.
-- Mark every test with `// Arrange`, `// Act` and `// Assert`, even when a section is empty.
-- One behavior per test. Use a parameterized test instead of near-identical ones.
-- Write the failing test first for new behavior and bug fixes.
-- Keep tests deterministic: no sleeps, an injected clock instead of the system's, and no dependence on test order.
-- Aim for at least 80% line coverage, and treat any untested new behavior as unfinished whatever the number says.
+- **Six test projects** under `tests/`, each mirroring the code it covers:
+  - `Architecture.Tests`: the project and slice boundaries (`.claude/rules/architecture.md`).
+  - `Domain.Tests.Unit`: the Shared Kernel.
+  - `UI.Tests.Unit`: components with bUnit, and the UI's handlers, validators and `Security/` code.
+  - `UI.Tests.Integration`: endpoints, middleware, authorization policies and DI wiring, through
+    `WebApplicationFactory<Program>` with a test authentication handler in place of Auth0.
+  - `AppHost.Tests.Integration`: the AppHost and its resources, through `Aspire.Hosting.Testing`.
+  - `UI.Tests.E2E`: Playwright in headless Chromium, through the AppHost.
+- **Frameworks:** xUnit v3 on Microsoft.Testing.Platform, FluentAssertions for every assertion, NSubstitute for doubles
+  (interfaces only), bUnit for components.
+- **The two AppHost projects** (`AppHost.Tests.Integration`, `UI.Tests.E2E`) start the AppHost with
+  `--DOTNET_LAUNCH_PROFILE=http`, since the testing builder otherwise picks the `https` profile. They're the slow tier,
+  which `factory/checks.sh --merge` runs.
+- **The E2E fixture installs Chromium itself**, so a test never assumes a browser is there.
 
 ## What a test proves
 
