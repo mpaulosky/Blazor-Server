@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.201](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.201) | 2026-12-14 | fix(ui): Show the focus ring on the footer's Release and Last Commit links | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md) |
 | [v0.0.200](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.200) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.62 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-526-chore-workshop-reapply-the-workshop-v0-2-62.md) |
 | [v0.0.199](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.199) | 2026-12-14 | chore(workshop): Add the ci section to factory/config.json | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-523-chore-workshop-add-the-ci-section-to-factory-config-json.md) |
 | [v0.0.198](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.198) | 2026-12-14 | chore(workshop): Send the preview host and its guard tests to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.194](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.194) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.54 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-507-chore-workshop-reapply-the-workshop-v0-2-54.md) |
 | [v0.0.193](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.193) | 2026-12-14 | test(ui): Prove the role-claim pin wins over the environment | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-504-test-ui-prove-the-role-claim-pin-wins-over-the-environment.md) |
 | [v0.0.192](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.192) | 2026-12-14 | docs(plans): Add the Workshop adoption spec | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-499-docs-plans-add-the-workshop-adoption-spec.md) |
-| [v0.0.191](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.191) | 2026-12-14 | chore: Adopt the Workshop in place of the Baseline | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-501-chore-adopt-the-workshop-in-place-of-the-baseline.md) |
 
 <!-- RELEASES_END -->
 
