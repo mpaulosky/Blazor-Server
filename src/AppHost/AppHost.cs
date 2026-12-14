@@ -22,7 +22,7 @@ IResourceBuilder<ParameterResource> auth0ClientSecret =
 	builder.AddParameterFromConfiguration("auth0-client-secret", "Auth0:ClientSecret", secret: true);
 
 // With no launch profile named, Aspire starts the UI with its launch profile of the same name as the AppHost's: https
-// for local development, http where there's no developer certificate (CI, the Sandcastle sandbox), which the tests pick
+// for local development, http where there's no developer certificate (CI), which the tests pick
 // with DOTNET_LAUNCH_PROFILE. The health check holds WebApp back from "healthy" until it answers /health, which it
 // maps in Development. The path is relative to this project's folder: keep it in step with AppHost.csproj's
 // ProjectReference to UI, which builds UI before the AppHost.

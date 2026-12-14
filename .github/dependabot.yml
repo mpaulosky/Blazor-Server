@@ -86,7 +86,7 @@ updates:
         patterns:
           - "*"
 
-  # Maintain the pnpm workspace (root dev tooling: sandcastle, markdownlint;
+  # Maintain the pnpm workspace (root dev tooling: markdownlint, html-validate;
   # and src/UI's Tailwind CLI). directory "/" covers every workspace package.
   - package-ecosystem: "npm"
     directory: "/"

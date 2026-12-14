@@ -4,5 +4,5 @@ Claude Code loads each folder here as a skill for this repo: `<name>/SKILL.md`, 
 matter.
 
 Put a skill here only when it's about this repo: its architecture, its review standards, its release quirks. Skills that
-apply to every repo, such as `repo-ci-baseline`, live in the personal `~/.claude/skills/` instead, so there's one copy
+apply to every repo, such as `add-secrets`, live in the personal `~/.claude/skills/` instead, so there's one copy
 to keep current.

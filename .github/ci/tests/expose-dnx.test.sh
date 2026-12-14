@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for .github/ci/expose-dnx.sh, which prepare.sh runs so the AppHost's build can set up the Aspire CLI bundle.
+# Tests for .github/ci/expose-dnx.sh, which CI runs so the AppHost's build can set up the Aspire CLI bundle.
 # Each case runs the script with a PATH holding only fake tools, so the runner's own dotnet, dnx and aspire never count.
 # Usage: .github/ci/tests/expose-dnx.test.sh
 set -uo pipefail
