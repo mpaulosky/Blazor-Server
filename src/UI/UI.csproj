@@ -35,7 +35,7 @@
 	</ItemGroup>
 
 	<!-- A fresh clone or worktree has no node_modules, so a local build installs the workspace's packages from the
-	     root lockfile before the CLI runs (mpaulosky/Blazor-Server#409). CI installs them in .github/ci/prepare.sh,
+	     root lockfile before the CLI runs (mpaulosky/Blazor-Server#409). CI installs them in factory/checks.sh,
 	     and design-time builds have no pnpm, so both skip this. -->
 	<Target
 		Name="EnsurePnpmPackages"
@@ -62,7 +62,7 @@
 
 	<!-- The CLI writes into obj/<Configuration>/, so Debug and Release each keep their own up-to-date check and
 	     never skip a rebuild because the other configuration already touched wwwroot/css/app.css.
-	     Skipped in design-time builds (IDEs, the code-metrics workflow), which have no pnpm. -->
+	     Skipped in design-time builds (IDEs), which have no pnpm. -->
 	<Target
 		Name="BuildTailwindCss"
 		BeforeTargets="BeforeBuild"

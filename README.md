@@ -1,12 +1,8 @@
 # Blazor Server Template
 
-[![Build and Test Suite](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql-analysis.yml)
-[![.NET code metrics](https://github.com/mpaulosky/Blazor-Server/actions/workflows/code-metrics.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/code-metrics.yml)
-[![Lint Markdown](https://github.com/mpaulosky/Blazor-Server/actions/workflows/lint-markdown.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/lint-markdown.yml)
-[![Lint YAML](https://github.com/mpaulosky/Blazor-Server/actions/workflows/lint-yaml.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/lint-yaml.yml)
+[![CI](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml/badge.svg)](https://github.com/mpaulosky/Blazor-Server/actions/workflows/codeql.yml)
 
-[![Codecov](https://img.shields.io/codecov/c/github/mpaulosky/Blazor-Server?logo=codecov)](https://codecov.io/gh/mpaulosky/Blazor-Server)
 [![Latest release](https://img.shields.io/github/v/release/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/releases/latest)
 [![License](https://img.shields.io/github/license/mpaulosky/Blazor-Server)](https://github.com/mpaulosky/Blazor-Server/blob/main/LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com/download/dotnet/10.0)
@@ -83,9 +79,10 @@ Blue, the default, renders no attribute.
 
 2. Install the prerequisites:
 
-   - The .NET SDK `10.0.401`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 10.0 feature bands are accepted).
-   - Node.js and pnpm (`corepack enable`), used by the Tailwind CSS build, the git hooks and the lint tools. The repo refuses `npm install`.
-   - [yamllint](https://yamllint.readthedocs.io/), which the pre-push hook runs on changed YAML files.
+   - The .NET SDK `11.0.100`, as pinned in [global.json](https://github.com/mpaulosky/Blazor-Server/blob/main/global.json) (later 11.0 feature bands are accepted). The app targets .NET 10.
+   - Node.js and pnpm (`corepack enable`), used by the Tailwind CSS build and the lint tools. The repo refuses `npm install`.
+   - yamllint, actionlint, zizmor, shellcheck and shfmt, which `factory/checks.sh` runs (it stops with a clear message
+     when one is missing).
    - The [Aspire CLI](https://aspire.dev/get-started/install-cli/), or the .NET SDK's folder (which holds `dnx`) on `PATH`:
      building the AppHost needs the CLI's bundle (the dashboard and DCP), and sets it up with `dnx aspire.cli` when there's no `aspire`.
 
@@ -97,7 +94,7 @@ Blue, the default, renders no attribute.
    (for project in tests/*/*.csproj; do dotnet test --project "$project" || exit 1; done)
    ```
 
-   Run the test projects one at a time, as `scripts/gate.sh` and CI do. Under Microsoft Testing Platform,
+   Run the test projects one at a time, as `factory/checks.sh` and CI do. Under Microsoft Testing Platform,
    `dotnet test --solution` can report zero tests even when the projects pass.
 
    `pnpm install` must come first: `dotnet build` runs the Tailwind CLI to write `src/UI/wwwroot/css/app.css`, and fails
@@ -128,14 +125,13 @@ Blue, the default, renders no attribute.
 
    While editing markup, `pnpm --dir src/UI run watch:css` rebuilds the CSS as you save.
 
-4. Optionally enable the git hooks in `.github/hooks` (markdownlint on commit, and `scripts/gate.sh` on push):
+4. Turn on the pre-push hook, which runs `factory/checks.sh` (every lint, the build and the fast tests) before a push:
 
    ```bash
    git config core.hooksPath .github/hooks
    ```
 
-   `scripts/gate.sh` lints the files changed since the branch left `origin/main`, then builds and tests the solution in Release. Run it by hand to
-   check a branch before pushing.
+   Run `factory/checks.sh` by hand to check a branch, and `factory/checks.sh --merge` to add the AppHost and E2E tests.
 
 ## Auth0 setup
 
@@ -180,17 +176,13 @@ there satisfies the Admin policy.
 
 ## After generating your app
 
-- Replace this README with one that describes your Generated App.
-- Give your app its own user secrets: replace the `UserSecretsId` in both `src/UI/UI.csproj` and
-  `src/AppHost/AppHost.csproj` with one new GUID (for example from `uuidgen`). Otherwise every app made from this
-  template reads and writes the same `Auth0:*` secrets on your machine.
-- Repoint the badges at your own repository, or remove them.
-- Decide whether to keep the release automation: [release.yml](https://github.com/mpaulosky/Blazor-Server/blob/main/.github/workflows/release.yml) tags a release and
-  opens a release-notes PR for every merged PR, which also copies `README.md` to `docs/README.md`. Delete it if you don't want it.
-- The release-notes PR adds a blog post written by [release_post.py](https://github.com/mpaulosky/Blazor-Server/blob/main/.github/scripts/release_post.py).
-  Add an `ANTHROPIC_API_KEY` repository secret to open each post with a short AI summary; without it, posts skip the summary.
-  Run [backfill-blog-posts.yml](https://github.com/mpaulosky/Blazor-Server/blob/main/.github/workflows/backfill-blog-posts.yml) by hand to write posts for
-  past releases that lack one, or set `regenerate` to rewrite them all. It opens one PR and never creates tags or Releases.
+- Run `/bootstrap` in Claude Code. It renames the Template to your app, picks free ports, resets the Releases and blog
+  posts, sets up the GitHub settings, and lists the steps only you can do, in `docs/BOOTSTRAP.md`.
+- The app keeps the Template's `UserSecretsId` and its Auth0 test tenant, so it signs in with the same test settings
+  as every other app made from this Template. Don't deploy it anywhere but your machine and CI until it has its own
+  Auth0 tenant and secrets.
+- Improvements to tooling, checks and settings go into the Workshop (`mpaulosky/workshop`), and reach every app through
+  `workshop-update.yml`. The Template's own later changes don't reach apps already made from it.
 - [docs/index.html](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/index.html) is the GitHub Pages home page. Repoint its header links at your
   repository, or delete it and `docs/.nojekyll` if you don't publish Pages.
 
@@ -212,19 +204,19 @@ tests/UI.Tests.E2E/              -- End-to-end tests (Playwright, through the Ap
 docs/adr/                        -- Architecture decision records
 aspire.config.json               -- Aspire CLI settings, pointing at src/AppHost
 CONTEXT.md                       -- Domain language
-.sandcastle/                     -- Sandcastle agent setup
+factory/                         -- The Workshop: the job pipeline, its checks, config and review rules
 docs/CODING_STANDARDS.md         -- Coding standards
 CLAUDE.md, .claude/              -- Claude Code instructions, rules and skills
-.github/workflows/               -- CI, code analysis, linting and release workflows
-.github/scripts/                 -- Release blog post generator, backfill and pytest tests
-.github/copilot-instructions.md  -- Copilot PR review checklist, generated from the code-review skill
+.github/workflows/               -- CI, CodeQL, Dependabot auto-merge, release and Workshop update workflows
+.github/scripts/                 -- Release notes, blog post generator and backfill
 ```
 
 ## Contributing
 
-- Name branches `feature/{issue}-{slug}` for issue work, `fix/{issue}-{slug}` for bug fixes, `hotfix/{issue}-{slug}` for
-  urgent fixes, or `chore/{slug}` for maintenance with no issue, for example `feature/14-add-root-readme`.
-- Issues labelled `Sandcastle` are worked by Sandcastle agents, which open a pull request for review.
+- Every change starts from an issue. Name branches `feature/{issue}-{slug}` or `fix/{issue}-{slug}`, for example
+  `feature/14-add-root-readme`.
+- Issues labelled `workshop` are worked by the Workshop (`/workshop run`), which opens a pull request once its
+  reviewers and checks pass.
 - Read [CONTRIBUTING.md](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/CONTRIBUTING.md), the [Code of Conduct](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/CODE_OF_CONDUCT.md)
   and the [Security Policy](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/SECURITY.md) before contributing.
 

@@ -1,0 +1,174 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     JobCli.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop
+// =============================================
+
+using System.Globalization;
+using System.Text.Json;
+
+using Workshop.Issues;
+
+namespace Workshop.Jobs;
+
+/// <summary>
+///   The commands of <c>factory/bin/job.cs</c>: parses each one, asks the <see cref="Pipeline" />, and prints what it
+///   answers.
+/// </summary>
+/// <param name="pipeline">Where every decision about a job is made.</param>
+/// <param name="output">Where results go.</param>
+/// <param name="error">Where refusals, warnings and usage go.</param>
+public sealed class JobCli(Pipeline pipeline, TextWriter output, TextWriter error)
+{
+	private const int Succeeded = 0;
+	private const int Refused = 1;
+	private const int BadArguments = 2;
+
+	private const string Usage = """
+		usage: job new <issue> <title> [--manual]
+		       job move <issue> <stage> [--note <text>]
+		       job move <issue> build --conflict [--note <text>]
+		       job move <issue> delivered --note <text>
+		       job show <issue>
+		       job list
+		       job queue
+		       job next
+		       job merge <issue>
+		       job sync
+		""";
+
+	/// <summary>
+	///   Runs one command.
+	/// </summary>
+	/// <param name="args">The command and its arguments.</param>
+	/// <param name="cancellationToken">Cancels a call to GitHub.</param>
+	/// <returns>0 when it succeeded, 1 when it was refused, 2 when the arguments were wrong.</returns>
+	public async Task<int> RunAsync(IReadOnlyList<string> args, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(args);
+		return args switch
+		{
+			["new", string issue, string title] when TryParseIssue(issue, out int number) =>
+				Print(pipeline.Start(number, title), _ => null),
+			["new", string issue, string title, "--manual"] when TryParseIssue(issue, out int number) =>
+				Print(pipeline.Start(number, title, JobTrack.Manual), _ => null),
+			["move", string issue, string stage] when TryParseIssue(issue, out int number) =>
+				await MoveAsync(number, stage, null, cancellationToken).ConfigureAwait(false),
+			["move", string issue, string stage, "--note", string note] when TryParseIssue(issue, out int number) =>
+				await MoveAsync(number, stage, note, cancellationToken).ConfigureAwait(false),
+			["move", string issue, "build", "--conflict"] when TryParseIssue(issue, out int number) =>
+				await MoveAsync(number, "build", null, cancellationToken, conflict: true).ConfigureAwait(false),
+			["move", string issue, "build", "--conflict", "--note", string note] when TryParseIssue(issue, out int number) =>
+				await MoveAsync(number, "build", note, cancellationToken, conflict: true).ConfigureAwait(false),
+			["show", string issue] when TryParseIssue(issue, out int number) =>
+				Print(pipeline.Find(number), job => JsonSerializer.Serialize(job, WorkshopJson.Default.Job)),
+			["list"] => Print(Outcome<IReadOnlyList<Job>>.Ok(pipeline.List()), ListLines),
+			["queue"] => Print(await pipeline.QueueAsync(cancellationToken).ConfigureAwait(false), QueueLines),
+			["next"] => Print(
+				await pipeline.NextAsync(cancellationToken).ConfigureAwait(false),
+				job => job.Issue.ToString(CultureInfo.InvariantCulture)),
+			["merge", string issue] when TryParseIssue(issue, out int number) =>
+				PrintMerge(await pipeline.MergeAsync(number, cancellationToken).ConfigureAwait(false)),
+			["sync"] => PrintSync(await pipeline.SyncAsync(cancellationToken).ConfigureAwait(false)),
+			_ => PrintUsage(),
+		};
+	}
+
+	private static bool TryParseIssue(string text, out int issue)
+	{
+		return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out issue) && issue > 0;
+	}
+
+	private async Task<int> MoveAsync(
+		int issue,
+		string stageName,
+		string? note,
+		CancellationToken cancellationToken,
+		bool conflict = false)
+	{
+		// Enum.TryParse also accepts numbers, which would let "3" name a stage.
+		if (!Enum.TryParse(stageName, ignoreCase: true, out JobStage stage) || char.IsDigit(stageName[0]))
+		{
+			return Refuse("Job.UnknownStage", $"There's no stage called '{stageName}'.");
+		}
+
+		return Print(
+			await pipeline.MoveAsync(issue, stage, note, cancellationToken, conflict).ConfigureAwait(false),
+			_ => null);
+	}
+
+	private static string? ListLines(IReadOnlyList<Job> jobs)
+	{
+		return Lines(jobs.Select(job =>
+			string.Create(CultureInfo.InvariantCulture, $"{job.Issue}\t{job.Stage}\t{job.Round}\t{job.Track}\t{job.Title}")));
+	}
+
+	private static string? QueueLines(IReadOnlyList<QueueEntry> queue)
+	{
+		return Lines(queue.Select(entry =>
+		{
+			QueuedIssue issue = entry.Issue;
+			string status = entry.Job?.Stage.ToString() ?? (issue.IsBlocked ? "blocked" : "waiting");
+			return string.Create(CultureInfo.InvariantCulture, $"{issue.Number}\t{status}\t{issue.Title}");
+		}));
+	}
+
+	private static string? Lines(IEnumerable<string> lines)
+	{
+		List<string> all = [.. lines];
+		return all.Count == 0 ? null : string.Join(Environment.NewLine, all);
+	}
+
+	private int PrintMerge(Outcome<MergeResult> outcome)
+	{
+		if (outcome.Value?.Warning is string warning)
+		{
+			error.WriteLine(warning);
+		}
+
+		return Print(outcome, merge => string.Create(
+			CultureInfo.InvariantCulture,
+			$"MERGED {merge.Job.Issue} PR {merge.PullRequest.Number} at {merge.PullRequest.HeadSha}"));
+	}
+
+	// A sync that stops part-way has already ended some jobs, so those are printed before the refusal.
+	private int PrintSync(SyncResult result)
+	{
+		foreach (EndedJob ended in result.Ended)
+		{
+			output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"MERGED {ended.Job.Issue} PR {ended.PullRequest}"));
+		}
+
+		return result.ErrorCode is null ? Succeeded : Refuse(result.ErrorCode, result.Message ?? string.Empty);
+	}
+
+	private int Print<T>(Outcome<T> outcome, Func<T, string?> format)
+	{
+		if (outcome.Value is not T value)
+		{
+			return Refuse(outcome.ErrorCode ?? "Job.Unknown", outcome.Message ?? string.Empty);
+		}
+
+		if (format(value) is string text)
+		{
+			output.WriteLine(text);
+		}
+
+		return Succeeded;
+	}
+
+	private int Refuse(string errorCode, string message)
+	{
+		error.WriteLine($"{errorCode}: {message}");
+		return Refused;
+	}
+
+	private int PrintUsage()
+	{
+		error.WriteLine(Usage);
+		return BadArguments;
+	}
+}

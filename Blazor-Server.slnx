@@ -13,4 +13,9 @@
 		<Project Path="tests/UI.Tests.Integration/UI.Tests.Integration.csproj" />
 		<Project Path="tests/UI.Tests.E2E/UI.Tests.E2E.csproj" />
 	</Folder>
+	<Folder Name="/factory/">
+		<Project Path="factory/src/Workshop/Workshop.csproj" />
+		<Project Path="factory/tests/Workshop.Tests.Unit/Workshop.Tests.Unit.csproj" />
+		<Project Path="factory/tests/Workshop.Tests.Repository/Workshop.Tests.Repository.csproj" />
+	</Folder>
 </Solution>

@@ -1,5 +1,7 @@
 # Sandcastle runs unattended on a GitHub-hosted runner with a PAT that can't change workflows
 
+Superseded by [ADR 0009](0009-the-workshop-replaces-the-baseline.md): the Workshop replaced this workflow.
+
 Sandcastle, the agent pipeline in `.sandcastle/`, runs from a `sandcastle.yml` workflow on a GitHub-hosted `ubuntu-24.04` runner, triggered by label changes, Copilot reviews, CI
 completions and a 2-hourly schedule. It isn't run by a developer at a terminal. Nobody approves its plans or merges. A human steps in when it hands an issue or PR back with a
 `sandcastle:needs-*` label, or when they choose to join a PR's review: `pr-automerge.yml` merges only once every thread is resolved, so a thread the owner opens holds the merge until

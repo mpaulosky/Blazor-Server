@@ -1,0 +1,402 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     DashboardPageTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Unit
+// =============================================
+
+using Workshop.Costs;
+using Workshop.Dashboards;
+using Workshop.Jobs;
+
+namespace Workshop.Tests.Unit.Dashboards;
+
+public sealed class DashboardPageTests
+{
+	private const string Repository = "Auth0-Management";
+
+	private static readonly string[] s_pipelineOrder = ["intake.json", "spec.md", "gate.json", "gate.md", "review-code.json", "cost.json"];
+	private static readonly JobStage[] s_happyPath =
+		[JobStage.Spec, JobStage.Build, JobStage.Gate, JobStage.Review, JobStage.Approve, JobStage.Merged];
+
+	private static readonly DateTimeOffset s_start = new(2026, 12, 7, 1, 0, 0, TimeSpan.Zero);
+
+	[Fact]
+	public void Render_IssueTitle_IsEncodedBecauseSomeoneElseWroteIt()
+	{
+		// Arrange
+		Job job = Job.Start(7, """<script>alert("x")</script> & co""");
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; co").And.NotContain("<script>");
+	}
+
+	[Theory]
+	[InlineData("Articles", "Workshop · Articles")]
+	[InlineData("<a> & b", "Workshop · &lt;a&gt; &amp; b")]
+	public void Render_Repository_NamesItInTheTitleAndHeading(string repository, string named)
+	{
+		// Arrange
+		Job job = Job.Start(7, "Add User search");
+
+		// Act
+		string html = DashboardPage.Render(repository, [Dashboard(job)], s_start, live: true);
+
+		// Assert
+		html.Should().Contain($"<title>{named}</title>").And.Contain($"<h1>{named}</h1>");
+	}
+
+	[Theory]
+	[InlineData("spec", JobStage.Spec)]
+	[InlineData("intake", JobStage.NeedsInfo)]
+	[InlineData("build", JobStage.Gate)]
+	[InlineData("review", JobStage.Review)]
+	[InlineData("approve", JobStage.Approve)]
+	[InlineData("human", JobStage.Escalated)]
+	[InlineData("done", JobStage.Rejected)]
+	[InlineData("done", JobStage.Merged)]
+	public void Render_Job_LandsInItsStagesColumn(string column, JobStage stage)
+	{
+		// Arrange
+		Job job = Reached(Job.Start(42, "Add User search"), stage);
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start, live: false);
+
+		// Assert
+		Column(html, column).Should().Contain("""data-job="42" """);
+	}
+
+	[Theory]
+	[InlineData("your call", JobStage.Escalated)]
+	[InlineData("asked author", JobStage.NeedsInfo)]
+	[InlineData("rejected", JobStage.Rejected)]
+	[InlineData("in the gate", JobStage.Gate)]
+	public void Render_JobWaitingOrRejected_CarriesItsFlag(string flag, JobStage stage)
+	{
+		// Arrange
+		Job job = Reached(Job.Start(42, "Add User search"), stage);
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain($"""<span class="flag">{flag}</span>""");
+	}
+
+	[Fact]
+	public void Render_EscalatedJobWithRisks_CountsThemOnItsCardAndListsThemInItsDrawer()
+	{
+		// Arrange
+		Job job = Reached(Job.Start(42, "Add User search"), JobStage.Escalated);
+		string[] risks = ["src/A.cs: a removed Admin keeps access", "tests/B.cs: <criterion 2> unproven"];
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job, risks: risks)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("""<span class="flag">your call · 2 risks</span>""")
+			.And.Contain("<h4>Risks the approver escalated</h4>")
+			.And.Contain("<li>src/A.cs: a removed Admin keeps access</li>")
+			.And.Contain("<li>tests/B.cs: &lt;criterion 2&gt; unproven</li>");
+	}
+
+	[Fact]
+	public void Render_JobWithoutRisks_ShowsNoRisksHeading()
+	{
+		// Arrange
+		Job job = Reached(Job.Start(42, "Add User search"), JobStage.Escalated);
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start, live: false);
+
+		// Assert
+		html.Should().NotContain("Risks the approver escalated");
+	}
+
+	[Fact]
+	public void Render_DeliveredJob_IsDoneFlaggedDeliveredWithItsClockStopped()
+	{
+		// Arrange
+		Job built = Reached(Job.Start(42, "Rotate the release token", JobTrack.Manual), JobStage.Build);
+		Job job = built.MoveTo(JobStage.Delivered, 3, built.History[^1].At, "delivered by the reapply").Value!;
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start.AddDays(3), live: false);
+
+		// Assert
+		Column(html, "done").Should().Contain("""data-job="42" """)
+			.And.Contain("""<span class="flag">delivered</span>""")
+			.And.Contain("""<span data-elapsed="42">5m</span>""");
+	}
+
+	[Fact]
+	public void Render_ManualJob_TagsItsCardAsManual()
+	{
+		// Arrange
+		Job manual = Reached(Job.Start(42, "Rotate the release token", JobTrack.Manual), JobStage.Build);
+		Job workshop = Reached(Job.Start(7, "Add User search"), JobStage.Build);
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(manual), Dashboard(workshop)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("""<span class="num">#42 · round 1</span><span class="track">manual</span>""");
+		html.Split("class=\"track\"").Should().HaveCount(2, "only the manual job's card is tagged");
+	}
+
+	[Fact]
+	public void Render_Answers_ShowTheGateAndEachReviewersVerdict()
+	{
+		// Arrange
+		Job job = Moved(Job.Start(42, "Add User search"), JobStage.Spec, JobStage.Build, JobStage.Gate, JobStage.Review,
+			JobStage.Approve);
+		JobAnswer[] answers =
+		[
+			new("gate", "gate", "pass"),
+			new("review-code", "code", "pass"),
+			new("review-security", "security", "changes"),
+			new("approval", "approver", "escalate"),
+		];
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job, answers: answers)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("""<span class="chip good" data-verdict="gate">gate pass</span>""")
+			.And.Contain("""<span class="chip good" data-verdict="review-code">code pass</span>""")
+			.And.Contain("""<span class="chip warn" data-verdict="review-security">security changes</span>""")
+			.And.Contain("""<span class="chip stop" data-verdict="approval">approver escalate</span>""");
+	}
+
+	[Fact]
+	public void Render_FailedGateOrUnreadableFile_ShowsAsAStop()
+	{
+		// Arrange
+		JobAnswer[] answers =
+		[
+			new("gate", "gate", "fail"),
+			new("review-code", "code", null),
+			new("cost", "cost", null),
+		];
+
+		// Act
+		string html =
+			DashboardPage.Render(Repository, [Dashboard(Job.Start(42, "x"), answers: answers)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("""<span class="chip stop" data-verdict="gate">gate fail</span>""")
+			.And.Contain("""<span class="chip stop" data-verdict="review-code">code unreadable</span>""")
+			.And.Contain("""<span class="chip stop" data-verdict="cost">cost unreadable</span>""");
+	}
+
+	[Fact]
+	public void Render_JobWithoutAnswersYet_ShowsNoVerdicts()
+	{
+		// Arrange
+		JobFile[] files = [new("intake.json", """{ "issue": 42, "decision": "accept" }""")];
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(Job.Start(42, "x"), files: files)], s_start, live: false);
+
+		// Assert
+		html.Should().NotContain("data-verdict=");
+	}
+
+	[Fact]
+	public void Render_JobFiles_ArePanelSectionsInPipelineOrderAndEncoded()
+	{
+		// Arrange
+		JobFile[] files =
+		[
+			new("cost.json", "{}"),
+			new("gate.md", "## Checks"),
+			new("review-code.json", "{}"),
+			new("spec.md", "# Spec <b>bold</b>"),
+			new("intake.json", "{}"),
+			new("gate.json", "{}"),
+		];
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(Job.Start(42, "x"), files: files)], s_start, live: false);
+
+		// Assert
+		int[] positions =
+		[
+			.. s_pipelineOrder.Select(name => html.IndexOf($"""data-file="{name}" """, StringComparison.Ordinal)),
+		];
+		positions.Should().AllSatisfy(position => position.Should().BePositive()).And.BeInAscendingOrder();
+		html.Should().Contain("# Spec &lt;b&gt;bold&lt;/b&gt;").And.Contain("""<section class="drawer" id="job-42" """);
+	}
+
+	[Fact]
+	public void Render_JobHistory_ListsEachMoveWithItsNote()
+	{
+		// Arrange
+		Job job = Job.Start(42, "x").MoveTo(JobStage.Spec, 3, s_start, "accepted <low>").Value!;
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("Intake → Spec").And.Contain("accepted &lt;low&gt;");
+	}
+
+	[Fact]
+	public void Render_Card_ShowsRoundCostAndElapsedTime()
+	{
+		// Arrange
+		Job job = Moved(Job.Start(42, "x"), JobStage.Spec, JobStage.Build);
+		DateTimeOffset now = job.History[0].At.AddMinutes(75);
+
+		// Act
+		string html =
+			DashboardPage.Render(Repository, [Dashboard(job, Cost(42, ("workshop-builder", 1.25m)))], now, live: false);
+
+		// Assert
+		html.Should().Contain("#42 · round 1").And.Contain("""<span data-cost="42">$1.25</span>""")
+			.And.Contain("""<span data-elapsed="42">1h15m</span>""");
+	}
+
+	[Fact]
+	public void Render_FinishedJob_StopsItsClockAtTheLastMove()
+	{
+		// Arrange
+		Job job = Moved(Job.Start(42, "x"), JobStage.Rejected);
+
+		// Act
+		string html = DashboardPage.Render(Repository, [Dashboard(job)], s_start.AddDays(3), live: false);
+
+		// Assert
+		html.Should().Contain("""<span data-elapsed="42">0m</span>""");
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Render_Live_RefreshesItselfOnlyWhenServed(bool live)
+	{
+		// Arrange
+
+		// Act
+		string html = DashboardPage.Render(Repository, [], s_start, live);
+
+		// Assert
+		html.Contains("http-equiv=\"refresh\"", StringComparison.Ordinal).Should().Be(live);
+		html.Should().NotContain("<script");
+	}
+
+	[Fact]
+	public void Render_Jobs_TotalsTheirCountsAndCosts()
+	{
+		// Arrange
+		Job merged = Moved(Job.Start(1, "one"), JobStage.Spec, JobStage.Build, JobStage.Gate, JobStage.Review,
+			JobStage.Approve, JobStage.Merged);
+		Job escalated = Moved(Job.Start(2, "two"), JobStage.Spec, JobStage.Escalated);
+		Job waiting = Moved(Job.Start(3, "three"), JobStage.NeedsInfo);
+
+		// Act
+		string html = DashboardPage.Render(
+			Repository,
+			[
+				Dashboard(merged, Cost(1, ("workshop-builder", 1.5m))),
+				Dashboard(escalated, Cost(2, ("workshop-spec-writer", 0.5m))),
+				Dashboard(waiting),
+			],
+			s_start,
+			live: false);
+
+		// Assert
+		html.Should().Contain("""<dd data-total="jobs">3</dd>""")
+			.And.Contain("""<dd data-total="merged">1</dd>""")
+			.And.Contain("""<dd data-total="waiting">2</dd>""")
+			.And.Contain("""<dd data-total="cost">$2.00</dd>""")
+			.And.Contain("""<dd data-total="average">$1.50</dd>""");
+	}
+
+	[Fact]
+	public void Render_Costs_BarsEachRoleAcrossJobsLargestFirst()
+	{
+		// Arrange
+		DashboardJob[] jobs =
+		[
+			Dashboard(Job.Start(1, "one"), Cost(1, ("workshop-builder", 3m), ("workshop-reviewer-code", 0.5m))),
+			Dashboard(Job.Start(2, "two"), Cost(2, ("workshop-builder", 1m), ("workshop-spec-writer", 2m))),
+		];
+
+		// Act
+		string html = DashboardPage.Render(Repository, jobs, s_start, live: false);
+
+		// Assert
+		int builder = html.IndexOf("""data-role="builder" style="width: 100.0%" title="builder: $4.00""", StringComparison.Ordinal);
+		int specWriter = html.IndexOf("""data-role="spec-writer" style="width: 50.0%" title="spec-writer: $2.00""", StringComparison.Ordinal);
+		int reviewer = html.IndexOf("""data-role="reviewer-code" style="width: 12.5%" title="reviewer-code: $0.50""", StringComparison.Ordinal);
+		builder.Should().BePositive();
+		specWriter.Should().BeGreaterThan(builder);
+		reviewer.Should().BeGreaterThan(specWriter);
+	}
+
+	[Fact]
+	public void Render_NoJobs_SaysSo()
+	{
+		// Arrange
+
+		// Act
+		string html = DashboardPage.Render(Repository, [], s_start, live: false);
+
+		// Assert
+		html.Should().Contain("No jobs yet").And.Contain("""<dd data-total="average">—</dd>""");
+	}
+
+	private static DashboardJob Dashboard(
+		Job job, JobCost? cost = null, IReadOnlyList<JobFile>? files = null, IReadOnlyList<JobAnswer>? answers = null,
+		IReadOnlyList<string>? risks = null)
+	{
+		return new DashboardJob(job, cost, files ?? [], answers ?? [], risks ?? []);
+	}
+
+	// The column's markup, from its opening tag to the next column's.
+	private static string Column(string html, string column)
+	{
+		int start = html.IndexOf($"""data-column="{column}" """, StringComparison.Ordinal);
+		start.Should().BePositive($"the page has a {column} column");
+		int end = html.IndexOf("data-column=", start + 1, StringComparison.Ordinal);
+		return end < 0 ? html[start..] : html[start..end];
+	}
+
+	// The job moved along the usual path to the stage.
+	private static Job Reached(Job job, JobStage stage)
+	{
+		JobStage[] path = stage switch
+		{
+			JobStage.NeedsInfo or JobStage.Rejected => [stage],
+			JobStage.Spec => [JobStage.Spec],
+			JobStage.Escalated => [JobStage.Spec, JobStage.Escalated],
+			_ => [.. s_happyPath.TakeWhile(step => step != stage), stage],
+		};
+		return Moved(job, path);
+	}
+
+	private static Job Moved(Job job, params JobStage[] stages)
+	{
+		DateTimeOffset at = s_start;
+		foreach (JobStage stage in stages)
+		{
+			at = at.AddMinutes(5);
+			job = job.MoveTo(stage, 3, at, null).Value!;
+		}
+
+		return job;
+	}
+
+	private static JobCost Cost(int issue, params (string Agent, decimal Usd)[] runs)
+	{
+		AgentRunCost[] costs = [.. runs.Select(run => new AgentRunCost(run.Agent, $"#{issue} x", 0, 0, run.Usd))];
+		return new JobCost(issue, costs.Sum(run => run.Usd), costs, []);
+	}
+}

@@ -1,5 +1,7 @@
 # Claude Review, Copilot's backup, shares the review cap
 
+Superseded by [ADR 0009](0009-the-workshop-replaces-the-baseline.md): the Workshop replaced this workflow.
+
 This amends [ADR 0003](0003-copilot-review-cap.md). The repo-ci-baseline Template (mpaulosky/dotfiles#110) adds Claude Review: when Copilot's review request is dropped
 (GitHub does so once the account's Copilot code review budget is used up), the PR gets the `review:claude` label and Claude reviews its head. `pr-automerge.yml` accepts that review,
 a `github-actions[bot]` review whose body starts with `<!-- claude-review -->`, as it accepts Copilot's.

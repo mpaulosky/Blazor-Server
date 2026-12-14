@@ -1,0 +1,612 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     JobFoldersTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Unit
+// =============================================
+
+using Workshop.Costs;
+using Workshop.Gates;
+using Workshop.Jobs;
+using Workshop.Routing;
+using Workshop.Shots;
+
+namespace Workshop.Tests.Unit.Jobs;
+
+public sealed class JobFoldersTests : IDisposable
+{
+	private readonly TempDirectory _root = new();
+
+	private JobFolders Folders => new(_root.Path);
+
+	private string JobsFolder => Path.Combine(_root.Path, "factory", "jobs");
+
+	public void Dispose()
+	{
+		_root.Dispose();
+	}
+
+	[Fact]
+	public void For_Issue_KeepsItsFilesInFactoryJobsAndItsCodeInWorktrees()
+	{
+		// Arrange
+
+		// Act
+		JobFolder folder = Folders.For(42);
+
+		// Assert
+		folder.Should().BeEquivalentTo(new
+		{
+			Issue = 42,
+			Path = Path.Combine(JobsFolder, "42"),
+			Worktree = Path.Combine(_root.Path, ".worktrees", "42"),
+			ShotsFolder = Path.Combine(JobsFolder, "42", "shots"),
+			GateLogPath = Path.Combine(JobsFolder, "42", "gate.log"),
+			GateSummaryPath = Path.Combine(JobsFolder, "42", "gate.md"),
+		});
+	}
+
+	[Fact]
+	public void Folders_RepositoryRoot_KeepTheWorkshopsOwnFilesBesideTheJobs()
+	{
+		// Arrange
+
+		// Act
+		JobFolders folders = Folders;
+
+		// Assert
+		folders.Should().BeEquivalentTo(new
+		{
+			Root = JobsFolder,
+			WorktreesFolder = Path.Combine(_root.Path, ".worktrees"),
+			BaselinePath = Path.Combine(JobsFolder, "main-tests.json"),
+			DashboardPath = Path.Combine(JobsFolder, "dashboard.html"),
+		});
+	}
+
+	[Fact]
+	public void ReadJob_WrittenJob_ReturnsTheSameJob()
+	{
+		// Arrange
+		Job job = Job.Start(42, "Add User search") with
+		{
+			Stage = JobStage.Gate,
+			Round = 2,
+			History = [new JobEvent(JobStage.Build, JobStage.Gate, FixedTime.Noon, "built")],
+		};
+		Folders.For(42).WriteJob(job);
+
+		// Act
+		Outcome<Job> outcome = Folders.For(42).ReadJob();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(job);
+	}
+
+	[Fact]
+	public void WriteJob_Job_WritesJobJsonInTheIssuesFolder()
+	{
+		// Arrange
+
+		// Act
+		Folders.For(42).WriteJob(Job.Start(42, "Add User search"));
+
+		// Assert
+		File.ReadAllText(Path.Combine(JobsFolder, "42", "job.json")).Should().Contain("\"stage\": \"Intake\"");
+	}
+
+	[Fact]
+	public void WriteJob_AnotherIssuesJob_Throws()
+	{
+		// Arrange
+		JobFolder folder = Folders.For(42);
+
+		// Act
+		Action write = () => folder.WriteJob(Job.Start(7, "Fix sign-out"));
+
+		// Assert
+		write.Should().Throw<ArgumentException>();
+	}
+
+	[Fact]
+	public void ReadJob_NoJob_FailsWithJobNotFound()
+	{
+		// Arrange
+
+		// Act
+		Outcome<Job> outcome = Folders.For(7).ReadJob();
+
+		// Assert
+		outcome.ErrorCode.Should().Be("Job.NotFound");
+	}
+
+	[Fact]
+	public void ReadJob_WrittenBeforeJobsHadATrack_IsAWorkshopJob()
+	{
+		// Arrange
+		WriteFile(
+			"job.json", """{ "issue": 42, "title": "Add User search", "stage": "Build", "round": 1, "history": [] }""");
+
+		// Act
+		Outcome<Job> outcome = Folders.For(42).ReadJob();
+
+		// Assert
+		outcome.Value!.Track.Should().Be(JobTrack.Workshop);
+	}
+
+	[Fact]
+	public void ReadJob_ManualJob_KeepsItsTrack()
+	{
+		// Arrange
+		Folders.For(42).WriteJob(Job.Start(42, "Rotate the release token", JobTrack.Manual));
+
+		// Act
+		Outcome<Job> outcome = Folders.For(42).ReadJob();
+
+		// Assert
+		outcome.Value!.Track.Should().Be(JobTrack.Manual);
+		File.ReadAllText(Path.Combine(JobsFolder, "42", "job.json")).Should().Contain("\"track\": \"Manual\"");
+	}
+
+	[Fact]
+	public void ListJobs_WrittenJobs_ReturnsThemByIssueNumber()
+	{
+		// Arrange
+		Folders.For(30).WriteJob(Job.Start(30, "Later"));
+		Folders.For(4).WriteJob(Job.Start(4, "Earlier"));
+		Directory.CreateDirectory(Path.Combine(JobsFolder, "9"));
+
+		// Act
+		IReadOnlyList<Job> jobs = Folders.ListJobs();
+
+		// Assert
+		jobs.Select(job => job.Issue).Should().Equal(4, 30);
+	}
+
+	[Fact]
+	public void ListJobs_NoJobsFolderYet_ReturnsNone()
+	{
+		// Arrange
+
+		// Act
+		IReadOnlyList<Job> jobs = Folders.ListJobs();
+
+		// Assert
+		jobs.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void ReadIntake_IntakesAnswer_ReadsItsKindRiskAndSurfaces()
+	{
+		// Arrange
+		WriteFile("intake.json", """
+			{ "issue": 42, "decision": "accept", "kind": "refactor", "risk": "high", "surfaces": ["ui", "security"] }
+			""");
+
+		// Act
+		Outcome<Intake> outcome = Folders.For(42).ReadIntake();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new Intake(JobKind.Refactor, Risk.High, [Surface.Ui, Surface.Security]));
+	}
+
+	[Theory]
+	[InlineData("""{ "kind": "epic", "risk": "low", "surfaces": [] }""", "Kind")]
+	[InlineData("""{ "risk": "low", "surfaces": [] }""", "Kind")]
+	[InlineData("""{ "kind": "fix", "risk": "1", "surfaces": [] }""", "Risk")]
+	[InlineData("""{ "kind": "fix", "risk": "low,high", "surfaces": [] }""", "Risk")]
+	[InlineData("""{ "kind": "fix", "surfaces": [] }""", "Risk")]
+	[InlineData("""{ "kind": "fix", "risk": "low", "surfaces": ["ui", "securty"] }""", "Surfaces")]
+	[InlineData("""{ "kind": "fix", "risk": "low", "surfaces": ["ui", null] }""", "Surfaces")]
+	[InlineData("""{ "kind": "fix", "risk": "low" }""", "Surfaces")]
+	public void ReadIntake_FieldIntakeDidntSettle_ReadsAsNull(string json, string field)
+	{
+		// Arrange
+		WriteFile("intake.json", json);
+
+		// Act
+		Intake intake = Folders.For(42).ReadIntake().Value!;
+
+		// Assert
+		object? value = field switch
+		{
+			"Kind" => intake.Kind,
+			"Risk" => intake.Risk,
+			_ => intake.Surfaces,
+		};
+		value.Should().BeNull();
+	}
+
+	[Fact]
+	public void ReadGate_WrittenGate_ReturnsTheReportAndKeepsItsLogAndSummary()
+	{
+		// Arrange
+		GateReport report = new(42, "abc123", false, FixedTime.Noon, [new GateFailure("Gate.Coverage", "low")],
+			["src/UI/Security/LocalReturnUrl.cs"]);
+		Folders.For(42).WriteGate(report, "the log", "## Checks\n");
+
+		// Act
+		Outcome<GateReport> outcome = Folders.For(42).ReadGate();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(report);
+		File.ReadAllText(Folders.For(42).GateLogPath).Should().Be("the log");
+		File.ReadAllText(Folders.For(42).GateSummaryPath).Should().Be("## Checks\n");
+	}
+
+	[Fact]
+	public void WriteGate_TwoRuns_KeepsEachRunInItsOwnNumberedFolder()
+	{
+		// Arrange
+		GateReport failed = new(42, "abc123", false, FixedTime.Noon, [new GateFailure("Gate.ChecksFailed", "exit 1")], []);
+		GateReport passed = new(42, "def456", true, FixedTime.Noon, [], []);
+
+		// Act
+		Folders.For(42).WriteGate(failed, "the first log", "## First\n");
+		Folders.For(42).WriteGate(passed, "the second log", summary: null);
+
+		// Assert
+		string runs = Path.Combine(JobsFolder, "42", "gates");
+		File.ReadAllText(Path.Combine(runs, "1", "gate.log")).Should().Be("the first log");
+		File.ReadAllText(Path.Combine(runs, "1", "gate.md")).Should().Be("## First\n");
+		File.ReadAllText(Path.Combine(runs, "1", "gate.json")).Should().Contain("Gate.ChecksFailed");
+		File.ReadAllText(Path.Combine(runs, "2", "gate.log")).Should().Be("the second log");
+		File.Exists(Path.Combine(runs, "2", "gate.md")).Should().BeFalse();
+		Folders.For(42).ReadGate().Value!.Head.Should().Be("def456");
+	}
+
+	[Fact]
+	public void DeleteGate_EarlierRuns_KeepsThem()
+	{
+		// Arrange
+		Folders.For(42).WriteGate(new GateReport(42, "abc123", false, FixedTime.Noon, [], []), "the log", null);
+
+		// Act
+		Folders.For(42).DeleteGate();
+
+		// Assert
+		File.Exists(Path.Combine(JobsFolder, "42", "gates", "1", "gate.json")).Should().BeTrue();
+	}
+
+	[Fact]
+	public void WriteGate_NoSummary_LeavesGateMdOut()
+	{
+		// Arrange
+
+		// Act
+		Folders.For(42).WriteGate(new GateReport(42, "abc123", true, FixedTime.Noon, [], []), "the log", summary: null);
+
+		// Assert
+		File.Exists(Folders.For(42).GateSummaryPath).Should().BeFalse();
+	}
+
+	[Fact]
+	public void ReadShots_WrittenShots_ReturnsTheReportFromShotsJson()
+	{
+		// Arrange
+		ShotReport report = new(42, [new Shot("/admin/users", "dark", "blue", "admin-users-dark-blue.png")], ["/admin/users/{Id}"]);
+		Folders.For(42).WriteShots(report);
+
+		// Act
+		Outcome<ShotReport> outcome = Folders.For(42).ReadShots();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(report);
+		File.Exists(Path.Combine(JobsFolder, "42", "shots", "shots.json")).Should().BeTrue();
+	}
+
+	[Fact]
+	public void ShotPath_Shot_IsItsFileInAShotsFolderThatExists()
+	{
+		// Arrange
+		Shot shot = new("/admin/users", "dark", "blue", "admin-users-dark-blue.png");
+
+		// Act
+		string path = Folders.For(42).ShotPath(shot);
+
+		// Assert
+		path.Should().Be(Path.Combine(JobsFolder, "42", "shots", "admin-users-dark-blue.png"));
+		Directory.Exists(Folders.For(42).ShotsFolder).Should().BeTrue();
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void ClearShots_EarlierShotsOrNone_LeavesNoShotsFolder(bool earlier)
+	{
+		// Arrange
+		if (earlier)
+		{
+			Folders.For(42).WriteShots(new ShotReport(42, [], []));
+			File.WriteAllText(Path.Combine(Folders.For(42).ShotsFolder, "old.png"), "x");
+		}
+
+		// Act
+		Folders.For(42).ClearShots();
+
+		// Assert
+		Directory.Exists(Folders.For(42).ShotsFolder).Should().BeFalse();
+	}
+
+	[Fact]
+	public void DeleteGate_EarlierGate_RemovesItsReportAndSummary()
+	{
+		// Arrange
+		Folders.For(42).WriteGate(new GateReport(42, "abc123", true, FixedTime.Noon, [], []), "the log", "## Checks\n");
+
+		// Act
+		Folders.For(42).DeleteGate();
+
+		// Assert
+		Folders.For(42).ReadGate().ErrorCode.Should().Be("JobFile.Missing");
+		File.Exists(Folders.For(42).GateSummaryPath).Should().BeFalse();
+	}
+
+	[Fact]
+	public void ReadRoute_WrittenRoute_ReturnsIt()
+	{
+		// Arrange
+		JobRoute route = new(42, "opus", [new ReviewerAssignment(Reviewer.Code, "sonnet")]);
+		Folders.For(42).WriteRoute(route);
+
+		// Act
+		Outcome<JobRoute> outcome = Folders.For(42).ReadRoute();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(route);
+	}
+
+	[Fact]
+	public void ReadCost_WrittenCost_ReturnsIt()
+	{
+		// Arrange
+		JobCost cost = new(42, 1.5m, [new AgentRunCost("workshop-builder", "#42 builder round 1", 10, 20, 1.5m)], []);
+		Folders.For(42).WriteCost(cost);
+
+		// Act
+		Outcome<JobCost> outcome = Folders.For(42).ReadCost();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(cost);
+	}
+
+	[Fact]
+	public void ReadReviews_ReviewersAnswers_ReadsEachByReviewerInNameOrder()
+	{
+		// Arrange
+		WriteFile("review-security.json", """{ "issue": 42, "reviewer": "security", "verdict": "changes" }""");
+		WriteFile("review-code.json", """{ "issue": 42, "reviewer": "code", "verdict": "pass", "findings": [] }""");
+		WriteFile("review-ux.json", "not json");
+		WriteFile("review-ui.json", """{ "issue": 42, "reviewer": "ui" }""");
+		WriteFile("review.diff", "diff --git");
+
+		// Act
+		IReadOnlyList<ReviewAnswer> reviews = Folders.For(42).ReadReviews();
+
+		// Assert
+		reviews.Select(review => (review.Reviewer, review.Review.Value?.Verdict, review.Review.ErrorCode)).Should().Equal(
+			("code", "pass", null),
+			("security", "changes", null),
+			("ui", null, "JobFile.Unreadable"),
+			("ux", null, "JobFile.Unreadable"));
+	}
+
+	[Fact]
+	public void RoundFolder_Round_IsItsFolderUnderRounds()
+	{
+		// Arrange
+
+		// Act
+		string folder = Folders.For(42).RoundFolder(2);
+
+		// Assert
+		folder.Should().Be(Path.Combine(JobsFolder, "42", "rounds", "2"));
+	}
+
+	[Fact]
+	public void ArchiveRound_ReviewsAndApproval_MovesThemIntoTheRoundsFolderAndLeavesTheRest()
+	{
+		// Arrange
+		WriteFile("review-code.json", """{ "issue": 42, "reviewer": "code", "verdict": "changes" }""");
+		WriteFile("review-security.json", """{ "issue": 42, "reviewer": "security", "verdict": "pass" }""");
+		WriteFile("approval.json", """{ "issue": 42, "decision": "changes", "mustFix": [] }""");
+		WriteFile("review.diff", "diff --git");
+		WriteFile("build.md", "# Build");
+
+		// Act
+		Folders.For(42).ArchiveRound(1);
+
+		// Assert
+		string round = Path.Combine(JobsFolder, "42", "rounds", "1");
+		Directory.EnumerateFiles(round).Select(Path.GetFileName).Order(StringComparer.Ordinal).Should()
+			.Equal("approval.json", "review-code.json", "review-security.json");
+		File.ReadAllText(Path.Combine(round, "review-code.json")).Should()
+			.Be("""{ "issue": 42, "reviewer": "code", "verdict": "changes" }""");
+		Directory.EnumerateFiles(Path.Combine(JobsFolder, "42")).Select(Path.GetFileName).Order(StringComparer.Ordinal)
+			.Should().Equal("build.md", "review.diff");
+	}
+
+	[Fact]
+	public void ArchiveRound_RoundAlreadyFiled_ReplacesItsCopies()
+	{
+		// Arrange
+		WriteFile("rounds/1/review-code.json", "old");
+		WriteFile("review-code.json", "new");
+
+		// Act
+		Folders.For(42).ArchiveRound(1);
+
+		// Assert
+		File.ReadAllText(Path.Combine(JobsFolder, "42", "rounds", "1", "review-code.json")).Should().Be("new");
+	}
+
+	[Fact]
+	public void ArchiveRound_NothingToFile_CreatesNoRoundsFolder()
+	{
+		// Arrange
+		WriteFile("build.md", "# Build");
+
+		// Act
+		Folders.For(42).ArchiveRound(1);
+
+		// Assert
+		Directory.Exists(Path.Combine(JobsFolder, "42", "rounds")).Should().BeFalse();
+	}
+
+	[Fact]
+	public void ReadApproval_ApproversAnswer_ReadsItsDecision()
+	{
+		// Arrange
+		WriteFile("approval.json", """{ "decision": "escalate", "risks": ["src/A.cs: keeps access", null] }""");
+
+		// Act
+		Outcome<Approval> outcome = Folders.For(42).ReadApproval();
+
+		// Assert
+		outcome.Value.Should().BeEquivalentTo(new Approval("escalate", ["src/A.cs: keeps access"]));
+	}
+
+	[Fact]
+	public void ReadApproval_AnswerWithoutRisks_ReadsThemAsEmpty()
+	{
+		// Arrange
+		WriteFile("approval.json", """{ "issue": 42, "decision": "approve", "mustFix": [] }""");
+
+		// Act
+		Outcome<Approval> outcome = Folders.For(42).ReadApproval();
+
+		// Assert
+		outcome.Value!.Risks.Should().BeEmpty();
+	}
+
+	[Fact]
+	public void ReadApproval_NoDecision_FailsWithUnreadable()
+	{
+		// Arrange
+		WriteFile("approval.json", """{ "issue": 42 }""");
+
+		// Act
+		Outcome<Approval> outcome = Folders.For(42).ReadApproval();
+
+		// Assert
+		outcome.ErrorCode.Should().Be("JobFile.Unreadable");
+	}
+
+	[Fact]
+	public void ReadBaseline_WrittenBaseline_ReturnsIt()
+	{
+		// Arrange
+		Folders.WriteBaseline(new TestBaseline("abc123", 1529));
+
+		// Act
+		Outcome<TestBaseline> outcome = Folders.ReadBaseline();
+
+		// Assert
+		outcome.Value.Should().Be(new TestBaseline("abc123", 1529));
+	}
+
+	[Theory]
+	[InlineData("job.json")]
+	[InlineData("intake.json")]
+	[InlineData("gate.json")]
+	[InlineData("route.json")]
+	[InlineData("approval.json")]
+	[InlineData("cost.json")]
+	[InlineData("shots/shots.json")]
+	[InlineData("main-tests.json")]
+	public void Read_FileThatIsntItsJson_FailsWithUnreadableNamingIt(string name)
+	{
+		// Arrange
+		if (name == "main-tests.json")
+		{
+			Directory.CreateDirectory(JobsFolder);
+			File.WriteAllText(Path.Combine(JobsFolder, name), "{ not json");
+		}
+		else
+		{
+			WriteFile(name, "{ not json");
+		}
+
+		// Act
+		(string? code, string? message) = Read(name);
+
+		// Assert
+		code.Should().Be("JobFile.Unreadable");
+		message.Should().Contain(name);
+	}
+
+	[Theory]
+	[InlineData("intake.json")]
+	[InlineData("gate.json")]
+	[InlineData("route.json")]
+	[InlineData("approval.json")]
+	[InlineData("cost.json")]
+	[InlineData("shots/shots.json")]
+	[InlineData("main-tests.json")]
+	public void Read_NoFile_FailsWithMissingNamingIt(string name)
+	{
+		// Arrange
+
+		// Act
+		(string? code, string? message) = Read(name);
+
+		// Assert
+		code.Should().Be("JobFile.Missing");
+		message.Should().Contain(name);
+	}
+
+	[Fact]
+	public void ReadTextFiles_JobsFolder_ReadsItsMarkdownAndJsonButNotJobJsonOrSubfolders()
+	{
+		// Arrange
+		Folders.For(42).WriteJob(Job.Start(42, "Add User search"));
+		WriteFile("spec.md", "# Spec");
+		WriteFile("approval.json", "{}");
+		WriteFile("review.diff", "diff");
+		WriteFile("gate.log", "log");
+		WriteFile("shots/shots.json", "{}");
+
+		// Act
+		IReadOnlyList<JobFile> files = Folders.For(42).ReadTextFiles();
+
+		// Assert
+		files.Should().Equal(new JobFile("approval.json", "{}"), new JobFile("spec.md", "# Spec"));
+	}
+
+	[Fact]
+	public void ReadReviews_NoFolder_ReturnsNone()
+	{
+		// Arrange
+
+		// Act
+		IReadOnlyList<ReviewAnswer> reviews = Folders.For(42).ReadReviews();
+
+		// Assert
+		reviews.Should().BeEmpty();
+	}
+
+	private (string? Code, string? Message) Read(string name)
+	{
+		JobFolder folder = Folders.For(42);
+		return name switch
+		{
+			"job.json" => (folder.ReadJob().ErrorCode, folder.ReadJob().Message),
+			"intake.json" => (folder.ReadIntake().ErrorCode, folder.ReadIntake().Message),
+			"gate.json" => (folder.ReadGate().ErrorCode, folder.ReadGate().Message),
+			"route.json" => (folder.ReadRoute().ErrorCode, folder.ReadRoute().Message),
+			"approval.json" => (folder.ReadApproval().ErrorCode, folder.ReadApproval().Message),
+			"cost.json" => (folder.ReadCost().ErrorCode, folder.ReadCost().Message),
+			"shots/shots.json" => (folder.ReadShots().ErrorCode, folder.ReadShots().Message),
+			_ => (Folders.ReadBaseline().ErrorCode, Folders.ReadBaseline().Message),
+		};
+	}
+
+	private void WriteFile(string name, string text)
+	{
+		string path = Path.Combine(JobsFolder, "42", name);
+		Directory.CreateDirectory(Path.GetDirectoryName(path)!); // Every name is a file under the job's folder.
+		File.WriteAllText(path, text);
+	}
+}

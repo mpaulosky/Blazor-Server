@@ -1,0 +1,128 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     RepositoryConfigTests.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop.Tests.Repository
+// =============================================
+
+using System.Diagnostics;
+
+using Workshop.Config;
+using Workshop.Costs;
+using Workshop.Gates;
+
+namespace Workshop.Tests.Repository.Config;
+
+// This repository's own factory/config.json: what it must say here, which another repository running the Workshop
+// sets for itself.
+public sealed class RepositoryConfigTests
+{
+	// A pattern that matches no file protects nothing, which a typo or a moved folder would do silently. A pattern that
+	// starts with **/ guards files a job might add anywhere, so it needn't match one yet.
+	[Fact]
+	public void Load_TheRepositorysConfig_EveryProtectedAndHumanPathMatchesAFile()
+	{
+		// Arrange
+		string root = RepositoryRoot.Find();
+		string[] files = TrackedFiles(root);
+
+		// Act
+		WorkshopConfig config = WorkshopConfig.Load(Path.Combine(root, "factory", "config.json")).Value!;
+
+		// Assert
+		foreach (string pattern in config.ProtectedPaths.Concat(config.HumanPaths).Where(pattern => !pattern.StartsWith("**/", StringComparison.Ordinal)))
+		{
+			ProtectedPaths.Touched([pattern], files).Should().NotBeEmpty($"{pattern} should match a file");
+		}
+	}
+
+	// The files checks.sh sees: tracked or new, never ignored, so build output never stands in for a tracked file that's gone.
+	private static string[] TrackedFiles(string root)
+	{
+		ProcessStartInfo start = new("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+		{
+			WorkingDirectory = root,
+			RedirectStandardOutput = true,
+		};
+		using Process git = Process.Start(start) ?? throw new InvalidOperationException("git didn't start.");
+		string output = git.StandardOutput.ReadToEnd();
+		git.WaitForExit();
+		git.ExitCode.Should().Be(0, "git ls-files lists the tracked files");
+		return output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+	}
+
+	[Fact]
+	public void Load_TheRepositorysConfig_IsValid()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.ErrorCode.Should().BeNull();
+	}
+
+	// A manual-run issue is a person's to start with /workshop manual. Excluding its label keeps /workshop run from
+	// claiming it when it also carries the queue label, which would send the builder at protected paths.
+	[Fact]
+	public void Load_TheRepositorysConfig_KeepsManualRunIssuesOutOfTheQueue()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.Labels.ExcludedLabels.Should().Contain("manual-run");
+	}
+
+	// One job at a time until /workshop retro has looked at the first three jobs, so a failure has one cause
+	// (mpaulosky/Blazor-Server#487). Raising it is a decision for the retro, not a config edit.
+	[Fact]
+	public void Load_TheRepositorysConfig_AllowsOneJobAtATime()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.Concurrency.Should().Be(1);
+	}
+
+	// factory/docs/workshop.md: low-risk test-fix and refactor jobs write their spec on Sonnet, every other job on Opus.
+	[Fact]
+	public void Load_TheRepositorysConfig_RoutesLowRiskTestFixAndRefactorSpecsToSonnet()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
+
+		// Assert
+		outcome.Value!.Routing.Spec.Should().BeEquivalentTo(new SpecRouting(
+			"opus",
+			[new SpecOverride("test-fix", "low", "sonnet"), new SpecOverride("refactor", "low", "sonnet")]));
+	}
+
+	[Fact]
+	public void Load_TheRepositorysConfig_HasAPriceForEveryModelTheAgentsUse()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		PriceList prices = PriceList.Load(path).Value!;
+
+		// Assert
+		string[] models = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+		models.Should().AllSatisfy(model => prices.CostOf(new TokenUsage(model, 1, 1, 1, 1, 1)).Should().BePositive());
+	}
+}

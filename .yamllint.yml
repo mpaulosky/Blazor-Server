@@ -1,5 +1,5 @@
 ---
-# yamllint config shared by the Lint YAML workflow and scripts/gate.sh.
+# yamllint config, used by factory/checks.sh in CI and the pre-push hook.
 extends: default
 
 ignore: |

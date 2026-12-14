@@ -1,0 +1,497 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     JobFolder.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop
+// =============================================
+
+using System.Globalization;
+
+using Workshop.Ci;
+using Workshop.Costs;
+using Workshop.Gates;
+using Workshop.Routing;
+using Workshop.Shots;
+
+namespace Workshop.Jobs;
+
+/// <summary>
+///   One job's folder, <c>factory/jobs/&lt;issue&gt;/</c>, and its worktree. It knows each file's name and schema: a file
+///   the scripts read back is read typed, and comes back as <c>JobFile.Missing</c> or <c>JobFile.Unreadable</c>, naming
+///   it, when it isn't there or isn't what it should be. <c>spec.md</c>, the logs and the shots are paths only.
+/// </summary>
+public sealed class JobFolder
+{
+	private const string ReviewPrefix = "review-";
+
+	internal JobFolder(int issue, string jobsFolder, string worktreesFolder)
+	{
+		string name = issue.ToString(CultureInfo.InvariantCulture);
+		Issue = issue;
+		Path = System.IO.Path.Combine(jobsFolder, name);
+		Worktree = System.IO.Path.Combine(worktreesFolder, name);
+	}
+
+	/// <summary>
+	///   Gets the job's issue number.
+	/// </summary>
+	public int Issue { get; }
+
+	/// <summary>
+	///   Gets the folder, <c>factory/jobs/&lt;issue&gt;</c>.
+	/// </summary>
+	public string Path { get; }
+
+	/// <summary>
+	///   Gets the job's worktree, <c>.worktrees/&lt;issue&gt;</c>, where the builder commits.
+	/// </summary>
+	public string Worktree { get; }
+
+	/// <summary>
+	///   Gets the folder <c>shoot.cs</c> fills for the UI reviewer.
+	/// </summary>
+	public string ShotsFolder => System.IO.Path.Combine(Path, "shots");
+
+	/// <summary>
+	///   Gets the gate's log of its last run.
+	/// </summary>
+	public string GateLogPath => System.IO.Path.Combine(Path, "gate.log");
+
+	/// <summary>
+	///   Gets the gate's copy of the checks' own summary of its last run.
+	/// </summary>
+	public string GateSummaryPath => System.IO.Path.Combine(Path, "gate.md");
+
+	private string JobPath => System.IO.Path.Combine(Path, "job.json");
+
+	private string IntakePath => System.IO.Path.Combine(Path, "intake.json");
+
+	private string GatePath => System.IO.Path.Combine(Path, "gate.json");
+
+	/// <summary>
+	///   <c>factory/jobs/&lt;issue&gt;/gates/</c>: a copy of every gate run, each in a folder numbered from 1, so a later
+	///   run never hides why an earlier one failed.
+	/// </summary>
+	public string GateRunsFolder => System.IO.Path.Combine(Path, "gates");
+
+	private string RoutePath => System.IO.Path.Combine(Path, "route.json");
+
+	private string ApprovalPath => System.IO.Path.Combine(Path, "approval.json");
+
+	private string CostPath => System.IO.Path.Combine(Path, "cost.json");
+
+	private string ShotsPath => System.IO.Path.Combine(ShotsFolder, "shots.json");
+
+	/// <summary>
+	///   Reads the job.
+	/// </summary>
+	/// <returns>The job, <c>Job.NotFound</c> before <c>job.cs new</c>, or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<Job> ReadJob()
+	{
+		return File.Exists(JobPath)
+			? JobJson.Read(JobPath, WorkshopJson.Default.Job)
+			: Outcome<Job>.Fail("Job.NotFound", $"There's no job for issue {Issue}.");
+	}
+
+	/// <summary>
+	///   Writes the job, replacing <c>job.json</c> whole so a reader never sees half of it.
+	/// </summary>
+	/// <param name="job">The job, which must be this folder's.</param>
+	/// <exception cref="ArgumentException">The job is another issue's.</exception>
+	public void WriteJob(Job job)
+	{
+		ArgumentNullException.ThrowIfNull(job);
+		if (job.Issue != Issue)
+		{
+			throw new ArgumentException($"Job {job.Issue} doesn't belong in the folder of issue {Issue}.", nameof(job));
+		}
+
+		JobJson.Write(JobPath, job, WorkshopJson.Default.Job);
+	}
+
+	/// <summary>
+	///   Reads what intake decided. A value intake didn't settle (no kind, a risk or surface it doesn't name) reads as
+	///   <see langword="null" />, so each caller decides what an unsettled value means; a list with any such surface reads
+	///   as no list, since a misspelled surface must never drop the review it asks for.
+	/// </summary>
+	/// <returns>The intake, or <c>JobFile.Missing</c> or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<Intake> ReadIntake()
+	{
+		Outcome<IntakeFile> read = JobJson.Read(IntakePath, WorkshopJson.Default.IntakeFile);
+		if (read.Value is not IntakeFile file)
+		{
+			return Outcome<Intake>.Fail(read.ErrorCode!, read.Message!); // A failed outcome always has both.
+		}
+
+		List<Surface>? surfaces = file.Surfaces is null ? null : [];
+		foreach (string? name in file.Surfaces ?? [])
+		{
+			if (!TryParse(name, out Surface surface))
+			{
+				surfaces = null;
+				break;
+			}
+
+			surfaces!.Add(surface); // Set above whenever the file lists surfaces.
+		}
+
+		return Outcome<Intake>.Ok(new Intake(
+			JobKinds.Parse(file.Kind), TryParse(file.Risk, out Risk risk) ? risk : null, surfaces));
+	}
+
+	/// <summary>
+	///   Reads the gate's last verdict.
+	/// </summary>
+	/// <returns>The report, or <c>JobFile.Missing</c> or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<GateReport> ReadGate()
+	{
+		return JobJson.Read(GatePath, WorkshopJson.Default.GateReport);
+	}
+
+	/// <summary>
+	///   Records a gate run: its log, the checks' summary when they wrote one, and last its report, so a report is never
+	///   seen beside an older run's log. It keeps a copy of all three in the next numbered folder under
+	///   <see cref="GateRunsFolder" />.
+	/// </summary>
+	/// <param name="report">The verdict.</param>
+	/// <param name="log">The run's output.</param>
+	/// <param name="summary">The checks' <c>summary.md</c>, or <see langword="null" /> when they wrote none.</param>
+	public void WriteGate(GateReport report, string log, string? summary)
+	{
+		Directory.CreateDirectory(Path);
+		File.WriteAllText(GateLogPath, log);
+		if (summary is not null)
+		{
+			File.WriteAllText(GateSummaryPath, summary);
+		}
+
+		JobJson.Write(GatePath, report, WorkshopJson.Default.GateReport);
+		KeepGateRun(summary is not null);
+	}
+
+	private void KeepGateRun(bool withSummary)
+	{
+		int run = Directory.Exists(GateRunsFolder)
+			? Directory.EnumerateDirectories(GateRunsFolder)
+				.Select(System.IO.Path.GetFileName)
+				.Select(name => int.TryParse(name, out int number) ? number : 0)
+				.DefaultIfEmpty(0)
+				.Max() + 1
+			: 1;
+		string folder = System.IO.Path.Combine(GateRunsFolder, run.ToString(CultureInfo.InvariantCulture));
+		Directory.CreateDirectory(folder);
+		string[] files = withSummary ? [GateLogPath, GateSummaryPath, GatePath] : [GateLogPath, GatePath];
+		foreach (string file in files)
+		{
+			File.Copy(file, System.IO.Path.Combine(folder, System.IO.Path.GetFileName(file)));
+		}
+	}
+
+	/// <summary>
+	///   Reads the summary the checks wrote in the job's worktree, <c>TestResults/summary.md</c>.
+	/// </summary>
+	/// <returns>The summary, or <see langword="null" /> when the checks wrote none.</returns>
+	public string? ReadChecksSummary()
+	{
+		string summary = System.IO.Path.Combine(Worktree, "TestResults", "summary.md");
+		return File.Exists(summary) ? File.ReadAllText(summary) : null;
+	}
+
+	/// <summary>
+	///   Reads the tests the checks reran and saw pass in the job's worktree, <c>TestResults/flaky.tsv</c>.
+	/// </summary>
+	/// <returns>Each flaky test as <c>Project: Class.Method</c>, or none when the checks listed none.</returns>
+	public IReadOnlyList<string> ReadFlakyTests()
+	{
+		return FlakyTests.Read(System.IO.Path.Combine(Worktree, "TestResults"))
+			.Select(test => $"{test.Project}: {test.Method}")
+			.ToList();
+	}
+
+	/// <summary>
+	///   Removes the last gate run's report and summary, so neither outlives a run that couldn't judge the job. The
+	///   copies under <see cref="GateRunsFolder" /> stay.
+	/// </summary>
+	public void DeleteGate()
+	{
+		if (!Directory.Exists(Path))
+		{
+			return;
+		}
+
+		File.Delete(GatePath);
+		File.Delete(GateSummaryPath);
+	}
+
+	/// <summary>
+	///   Reads the job's reviewers.
+	/// </summary>
+	/// <returns>The route, or <c>JobFile.Missing</c> or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<JobRoute> ReadRoute()
+	{
+		return JobJson.Read(RoutePath, WorkshopJson.Default.JobRoute);
+	}
+
+	/// <summary>
+	///   Records the job's reviewers.
+	/// </summary>
+	/// <param name="route">The reviewers and their models.</param>
+	public void WriteRoute(JobRoute route)
+	{
+		JobJson.Write(RoutePath, route, WorkshopJson.Default.JobRoute);
+	}
+
+	/// <summary>
+	///   Reads each reviewer's saved answer, <c>review-&lt;reviewer&gt;.json</c>.
+	/// </summary>
+	/// <returns>The answers in reviewer-name order; none before the first review.</returns>
+	public IReadOnlyList<ReviewAnswer> ReadReviews()
+	{
+		if (!Directory.Exists(Path))
+		{
+			return [];
+		}
+
+		return
+		[
+			.. Directory.EnumerateFiles(Path, $"{ReviewPrefix}*.json")
+				.Order(StringComparer.Ordinal)
+				.Select(path =>
+				{
+					string name = System.IO.Path.GetFileNameWithoutExtension(path);
+					return new ReviewAnswer(name[ReviewPrefix.Length..], ReadReview(path));
+				}),
+		];
+	}
+
+	/// <summary>
+	///   Gives the folder that keeps a finished round's reviews and approval, <c>rounds/&lt;round&gt;</c>.
+	/// </summary>
+	/// <param name="round">The build round.</param>
+	/// <returns>Its folder, whether or not it exists yet.</returns>
+	public string RoundFolder(int round)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(round);
+		return System.IO.Path.Combine(Path, "rounds", round.ToString(System.Globalization.CultureInfo.InvariantCulture));
+	}
+
+	/// <summary>
+	///   Moves a round's <c>review-&lt;reviewer&gt;.json</c> and <c>approval.json</c> into its <see cref="RoundFolder" />,
+	///   replacing any earlier copies, so the next round's answers start fresh and what sent the job back is kept.
+	/// </summary>
+	/// <param name="round">The round that's ending.</param>
+	public void ArchiveRound(int round)
+	{
+		string folder = RoundFolder(round);
+		if (!Directory.Exists(Path))
+		{
+			return;
+		}
+
+		string[] answers =
+		[
+			.. Directory.EnumerateFiles(Path, $"{ReviewPrefix}*.json"),
+			.. File.Exists(ApprovalPath) ? [ApprovalPath] : Array.Empty<string>(),
+		];
+		if (answers.Length == 0)
+		{
+			return;
+		}
+
+		Directory.CreateDirectory(folder);
+		foreach (string answer in answers)
+		{
+			File.Move(answer, System.IO.Path.Combine(folder, System.IO.Path.GetFileName(answer)), overwrite: true);
+		}
+	}
+
+	/// <summary>
+	///   Reads every Round's reviews and approval: the ones in <see cref="RoundFolder" />s and the current ones beside
+	///   them. An answer that can't be read is listed, not counted.
+	/// </summary>
+	/// <param name="currentRound">The Round the top-level answers belong to: the job's round.</param>
+	/// <returns>The answers; none before the first review.</returns>
+	public JobAnswers ReadAnswers(int currentRound)
+	{
+		SortedSet<string> reviewers = new(StringComparer.Ordinal);
+		List<ReviewFinding> findings = [];
+		List<RoundApproval> approvals = [];
+		List<string> unreadable = [];
+		List<(int Round, string Folder)> rounds = [];
+		string roundsFolder = System.IO.Path.Combine(Path, "rounds");
+		if (Directory.Exists(roundsFolder))
+		{
+			foreach (string folder in Directory.EnumerateDirectories(roundsFolder))
+			{
+				if (int.TryParse(System.IO.Path.GetFileName(folder), NumberStyles.None, CultureInfo.InvariantCulture,
+						out int round) && round > 0)
+				{
+					rounds.Add((round, folder));
+				}
+			}
+		}
+
+		if (Directory.Exists(Path))
+		{
+			rounds.Add((currentRound, Path));
+		}
+
+		foreach ((int round, string folder) in rounds.OrderBy(entry => entry.Round))
+		{
+			foreach (string path in Directory.EnumerateFiles(folder, $"{ReviewPrefix}*.json").Order(StringComparer.Ordinal))
+			{
+				string reviewer = System.IO.Path.GetFileNameWithoutExtension(path)[ReviewPrefix.Length..];
+				reviewers.Add(reviewer);
+				if (JobJson.Read(path, WorkshopJson.Default.ReviewFile).Value is not ReviewFile review)
+				{
+					unreadable.Add(System.IO.Path.GetRelativePath(Path, path));
+					continue;
+				}
+
+				foreach (FindingFile? finding in review.Findings ?? [])
+				{
+					if (finding is { Severity: string severity, Problem: string problem })
+					{
+						findings.Add(new ReviewFinding(round, reviewer, severity, finding.Axis, finding.File, problem));
+					}
+				}
+			}
+
+			string approvalPath = System.IO.Path.Combine(folder, "approval.json");
+			if (!File.Exists(approvalPath))
+			{
+				continue;
+			}
+
+			if (JobJson.Read(approvalPath, WorkshopJson.Default.ApprovalFile).Value is { Decision: string decision } approval)
+			{
+				approvals.Add(new RoundApproval(round, decision, Texts(approval.FollowUps), Texts(approval.Risks)));
+			}
+			else
+			{
+				unreadable.Add(System.IO.Path.GetRelativePath(Path, approvalPath));
+			}
+		}
+
+		return new JobAnswers([.. reviewers], findings, approvals, unreadable);
+	}
+
+	/// <summary>
+	///   Reads the approver's saved answer.
+	/// </summary>
+	/// <returns>The decision, or <c>JobFile.Missing</c>, or <c>JobFile.Unreadable</c> when it names none.</returns>
+	public Outcome<Approval> ReadApproval()
+	{
+		Outcome<ApprovalFile> read = JobJson.Read(ApprovalPath, WorkshopJson.Default.ApprovalFile);
+		return read.Value switch
+		{
+			{ Decision: string decision } file => Outcome<Approval>.Ok(new Approval(decision, Texts(file.Risks))),
+			null => Outcome<Approval>.Fail(read.ErrorCode!, read.Message!), // A failed outcome always has both.
+			_ => JobJson.Fail<Approval>(ApprovalPath, "it has no decision"),
+		};
+	}
+
+	/// <summary>
+	///   Reads what the job's agents cost.
+	/// </summary>
+	/// <returns>The cost, or <c>JobFile.Missing</c> before <c>cost.cs</c> runs, or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<JobCost> ReadCost()
+	{
+		return JobJson.Read(CostPath, WorkshopJson.Default.JobCost);
+	}
+
+	/// <summary>
+	///   Records what the job's agents cost.
+	/// </summary>
+	/// <param name="cost">The priced runs.</param>
+	public void WriteCost(JobCost cost)
+	{
+		JobJson.Write(CostPath, cost, WorkshopJson.Default.JobCost);
+	}
+
+	/// <summary>
+	///   Reads the job's Markdown and JSON files other than <c>job.json</c>, in name order: what a person reads of the job.
+	///   The diff, the gate's log and the shots aren't among them.
+	/// </summary>
+	/// <returns>Each file's name and text.</returns>
+	public IReadOnlyList<JobFile> ReadTextFiles()
+	{
+		return Directory.Exists(Path)
+			? Directory.EnumerateFiles(Path)
+				.Select(System.IO.Path.GetFileName)
+				.OfType<string>()
+				.Where(name => name != "job.json" && System.IO.Path.GetExtension(name) is ".json" or ".md")
+				.Order(StringComparer.Ordinal)
+				.Select(name => new JobFile(name, File.ReadAllText(System.IO.Path.Combine(Path, name))))
+				.ToList()
+			: [];
+	}
+
+	/// <summary>
+	///   Deletes the shots of an earlier run and their list, so the UI reviewer never sees shots of another head.
+	/// </summary>
+	public void ClearShots()
+	{
+		if (Directory.Exists(ShotsFolder))
+		{
+			Directory.Delete(ShotsFolder, recursive: true);
+		}
+	}
+
+	/// <summary>
+	///   Gives where a screenshot goes, creating the shots folder.
+	/// </summary>
+	/// <param name="shot">The screenshot.</param>
+	/// <returns>Its file in the shots folder.</returns>
+	public string ShotPath(Shot shot)
+	{
+		ArgumentNullException.ThrowIfNull(shot);
+		Directory.CreateDirectory(ShotsFolder);
+		return System.IO.Path.Combine(ShotsFolder, shot.File);
+	}
+
+	/// <summary>
+	///   Reads <c>shots/shots.json</c>, the list of what <c>shoot.cs</c> captured.
+	/// </summary>
+	/// <returns>The list, or <c>JobFile.Missing</c> or <c>JobFile.Unreadable</c>.</returns>
+	public Outcome<ShotReport> ReadShots()
+	{
+		return JobJson.Read(ShotsPath, WorkshopJson.Default.ShotReport);
+	}
+
+	/// <summary>
+	///   Writes <c>shots/shots.json</c> beside the screenshots it lists.
+	/// </summary>
+	/// <param name="report">What was captured.</param>
+	public void WriteShots(ShotReport report)
+	{
+		JobJson.Write(ShotsPath, report, WorkshopJson.Default.ShotReport);
+	}
+
+	private static Outcome<Review> ReadReview(string path)
+	{
+		Outcome<ReviewFile> read = JobJson.Read(path, WorkshopJson.Default.ReviewFile);
+		return read.Value switch
+		{
+			{ Verdict: string verdict } => Outcome<Review>.Ok(new Review(verdict)),
+			null => Outcome<Review>.Fail(read.ErrorCode!, read.Message!), // A failed outcome always has both.
+			_ => JobJson.Fail<Review>(path, "it has no verdict"),
+		};
+	}
+
+	// A list the answer left out reads as empty, and an entry that isn't text is dropped.
+	private static string[] Texts(IReadOnlyList<string?>? texts)
+	{
+		return [.. (texts ?? []).OfType<string>()];
+	}
+
+	// Enum.TryParse also takes numbers and comma lists, so only a plain name is let through to it.
+	private static bool TryParse<TEnum>(string? name, out TEnum value)
+		where TEnum : struct, Enum
+	{
+		value = default;
+		return name is { Length: > 0 } && name.All(char.IsAsciiLetter) && Enum.TryParse(name, ignoreCase: true, out value);
+	}
+}
