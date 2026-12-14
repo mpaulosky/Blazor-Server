@@ -4,6 +4,8 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-14 | [docs(plans): Add the Workshop adoption spec](2026-12-14-pr-499-docs-plans-add-the-workshop-adoption-spec.md) | release,automation |
+| 2026-12-14 | [chore: Adopt the Workshop in place of the Baseline](2026-12-14-pr-501-chore-adopt-the-workshop-in-place-of-the-baseline.md) | release,automation |
 | 2026-12-14 | [fix(ci): Finish the Aspire 17 dnx setup](2026-12-14-pr-472-fix-ci-finish-the-aspire-17-dnx-setup.md) | release,automation |
 | 2026-12-14 | [fix(ci): Run Dependabot auto-merge on pull_request](2026-12-14-pr-492-fix-ci-run-dependabot-auto-merge-on-pull-request.md) | release,automation |
 | 2026-11-29 | [build(deps): Upgrade Aspire to 17.0.0](2026-11-29-pr-470-build-deps-upgrade-aspire-to-17-0-0.md) | release,automation |
