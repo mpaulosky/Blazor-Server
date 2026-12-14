@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -112,8 +113,8 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 		host.UseKestrel(options => Listen(options, urls));
 		host.StartServer();
 
-		// Kestrel also binds endpoints from the app's Kestrel configuration section (appsettings, environment variables,
-		// user secrets), which ASPNETCORE_URLS doesn't name, so what it actually listens on is checked too.
+		// A backstop for Listen's guard: should anything else ever add an endpoint, what Kestrel actually listens on is
+		// checked too.
 		IServerAddressesFeature? bound = host.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>();
 		string? exposed = bound is null
 			? "an address the server didn't report"
@@ -123,7 +124,7 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 			host.Dispose();
 			throw new InvalidOperationException(
 				$"The preview signs anyone in, so it listens only on loopback HTTP (127.0.0.1, [::1] or localhost); " +
-				$"refused {exposed}, which the app's Kestrel configuration added.");
+				$"refused {exposed}.");
 		}
 
 		return host;
@@ -184,6 +185,11 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 
 	private static void Listen(KestrelServerOptions options, IReadOnlyList<Uri> urls)
 	{
+		// The app's Kestrel configuration section (appsettings, environment variables, user secrets) would add endpoints
+		// ASPNETCORE_URLS doesn't name, bound before anything could check them. An empty configuration replaces its
+		// loader, so only the URLs checked above are bound.
+		options.Configure(new ConfigurationBuilder().Build());
+
 		foreach (Uri url in urls)
 		{
 			if (string.Equals(url.Host, "localhost", StringComparison.OrdinalIgnoreCase))
