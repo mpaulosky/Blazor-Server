@@ -195,6 +195,7 @@ src/ServiceDefaults/             -- Aspire service defaults: OpenTelemetry and h
 src/UI/                          -- Blazor Web App (server-rendered)
 src/UI/Components/Features/      -- One folder per feature slice (e.g. Home)
 src/UI/Styles/                   -- Tailwind CSS v4 source
+preview/UI.Preview/              -- The app with made-up people signed in, for the Workshop's reviewers (ADR 0010)
 tests/AppHost.Tests.Integration/ -- AppHost integration tests (Aspire.Hosting.Testing)
 tests/Architecture.Tests/        -- Architecture rules (Domain's dependencies, UI's references, slice boundaries)
 tests/Domain.Tests.Unit/         -- Shared Kernel unit tests

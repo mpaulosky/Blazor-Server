@@ -35,7 +35,20 @@ Check, beyond the security reviewer's own list:
 
 ## Browser
 
-There's no preview host yet, so the UX reviewer is skipped and the code reviewer reads every page change.
+The preview host, `preview/UI.Preview` ([ADR 0010](../docs/adr/0010-a-preview-host-with-fake-sign-in-ships-in-every-app.md)),
+runs the app on loopback HTTP in Development with Auth0 stood in for. Its sign-in path signs in a made-up person, with no
+Auth0 page:
+
+| Sign-in | Signed in as | What it shows |
+| --- | --- | --- |
+| `/authentication/login` | Ada Admin, with the Admin role | Every page, the Admin page included |
+| `/authentication/login?as=user` | Uma User, with no role | Profile, and "Access denied" on the Admin page |
+| `/authentication/login?as=long` | Philippa Wilhelmina Featherstonehaugh-Wolfeschlegelsteinhausenbergerdorff, with no role | How a long name and email wrap in the menu and on Profile |
+| `/authentication/login?as=noname` | No name, only `nadia.noname@example.com` | The greeting falling back to the email |
+
+Add `returnUrl=<local path>` to land on a page after signing in. Opening the Admin or Profile page as a Visitor signs in
+as Ada Admin on the way. Log out from the menu, as in the app. Any other `as` value gets 400. These people exist in no
+Auth0 tenant, so screenshots never show a real User.
 
 ## Styling
 

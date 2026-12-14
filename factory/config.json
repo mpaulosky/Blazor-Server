@@ -89,8 +89,14 @@
 		"portBase": 5300,
 		"portStride": 10,
 		"palettes": [
-			"blue"
-		]
+			"blue",
+			"rose"
+		],
+		"preview": {
+			"project": "preview/UI.Preview",
+			"pagesFolder": "src/UI/",
+			"featuresFolder": "src/UI/Components/Features/"
+		}
 	},
 	"dashboard": {
 		"port": 5092
@@ -144,6 +150,7 @@
 	"gate": {
 		"maxLineWidth": 0,
 		"codeFolders": [
+			"preview/",
 			"src/"
 		],
 		"testFolders": [
