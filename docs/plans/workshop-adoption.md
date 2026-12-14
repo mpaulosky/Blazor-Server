@@ -36,7 +36,8 @@ Run the Workshop's `apply.sh` against this repo, then make the changes below in 
 - **`ci.yml`** is rewritten from the seed: one `Checks` job running `factory/checks.sh --merge` (`--docs` for release-docs-only PRs), with `environment: ci` and `TEST_ENV`,
   a Playwright deps step if Chromium needs one, and `ASPIRE_ALLOW_UNSECURED_TRANSPORT: "true"`. It also takes over what the deleted `prepare.sh` did: the seed's
   `corepack enable pnpm` (with `COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"`) covers it, since the UI build runs `pnpm install --frozen-lockfile` itself.
-- **Two `.github/ci/` scripts stay, with their tests:** `expose-dnx.sh` (ci.yml runs it before `checks.sh`, to put the SDK folder on `PATH` for the AppHost build)
+- **Two `.github/ci/` scripts stay, with their tests:** `expose-dnx.sh` (ci.yml runs it before `checks.sh`; `checks.sh` puts the SDK folder on `PATH` too,
+  but only this script refuses a `dnx` found inside the checkout, so a PR can't plant one)
   and `check-dependabot-trigger.sh` (it guards `dependabot-auto-merge.yml`'s trigger and the event and Dependabot-author terms of its `if:`, which `zizmor` doesn't).
   `factory/checks.sh` is Owned by the Workshop, so a repo-owned test class, `factory/tests/Workshop.Tests.Repository/Ci/CiScriptsTests.cs`, runs `check-dependabot-trigger.sh`
   on the real workflow and both scripts' tests in `.github/ci/tests/`, in the fast tier. The rest of `.github/ci/` goes: `prepare.sh` with its test `tests/prepare.test.sh`,
