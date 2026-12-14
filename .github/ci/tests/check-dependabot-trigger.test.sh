@@ -93,9 +93,10 @@ check "the actor clause only in a comment fails" 1 "dependabot[bot]" \
 	"$(workflow actor-comment "$valid_on" "github.event_name == 'pull_request' # github.event.pull_request.user.login == 'dependabot[bot]'")"
 check "the actor clause may use double quotes and no spaces" 0 "runs on pull_request" \
 	"$(workflow actor-quotes "$valid_on" "github.event.pull_request.user.login==\"dependabot[bot]\" && github.event_name == 'pull_request'")"
-# The comment stripper doesn't track quotes, so a # inside a quoted string ends
-# the line there and the rest isn't checked. Here the rest holds the event
-# clause, so the check fails for want of it.
+# The if: clauses are matched anywhere in the file. The comment stripper
+# doesn't track quotes, so a # inside a quoted string ends the line there and
+# the rest isn't checked. Here the rest holds the event clause, so the check
+# fails for want of it.
 check "a # inside a quoted string before the event clause fails loudly" 1 "github.event_name" \
 	"$(workflow hash-in-quotes "$valid_on" "github.event.pull_request.user.login == 'dependabot[bot]' && github.head_ref != 'x #y' && github.event_name == 'pull_request'")"
 check "a deleted workflow has nothing to check" 0 "nothing to check" "$WORK/missing.yml"
