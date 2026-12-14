@@ -1,7 +1,7 @@
-## Why
+## Summary
 
-## What changed
+## Evidence
 
-## Verification
+## Merge Danger
 
-Fixes #
+Closes #

@@ -67,7 +67,7 @@ Generated\ Files/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
-# Test results from the retired scripts/gate.sh, left in older clones.
+# Test results from the retired gate script, left in older clones.
 .tmp-test-results/
 
 # NUnit

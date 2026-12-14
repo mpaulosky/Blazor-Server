@@ -33,8 +33,9 @@ Please report unwanted behavior to [Project Maintainer](mailto:matthew.paulosky@
 ## Quick Start
 
 1. Fork the repository and clone your fork.
-2. Follow [PROCESS.md](PROCESS.md): the one-time hook setup, a branch named to the standard in its own worktree,
-   commit and PR title format, the PR description, and how checks, review, merging and releases work.
+2. Follow the "Git workflow" in [CLAUDE.md](../CLAUDE.md): the one-time hook setup
+   (`git config core.hooksPath .github/hooks`), a branch named to the standard in its own worktree, the commit and PR
+   title format, the PR description, and how checks, merging and releases work.
 3. Make your changes, following the code style and guidelines below, with tests.
 4. Push your branch and open a Pull Request to `main` using the template.
 
@@ -46,7 +47,7 @@ This project is a GitHub template for a server-rendered Blazor Web App built wit
 
 - Follow the coding standards in [CODING_STANDARDS.md](CODING_STANDARDS.md) and the formatting rules in `.editorconfig`.
 - Commits and PR titles follow [git-commit-instructions.md](../.github/instructions/git-commit-instructions.md)
-  (`<type>(<scope>): <Summary>`); see [PROCESS.md](PROCESS.md#commits-and-pr-titles).
+  (`<type>(<scope>): <Summary>`); see [CLAUDE.md](../CLAUDE.md#git-workflow).
 - Add comments to explain *why* for complex logic.
 
 ### Project Folder Structure
@@ -80,6 +81,8 @@ src/                                    -- Source code
     wwwroot/                            -- Static web assets (CSS, JS, etc.)
     appsettings.json                    -- UI configuration
     appsettings.Development.json        -- UI development config
+
+factory/                                -- The Workshop: job pipeline, checks, config and review rules
 
 tests/                                  -- Test projects (<Project>.Tests.<Kind>)
   AppHost.Tests.Integration/            -- AppHost integration tests (Aspire.Hosting.Testing)
@@ -148,9 +151,8 @@ Please provide as much detail as possible, including steps to reproduce, expecte
 
 [Fork the Repository to your account](https://github.com/mpaulosky/Blazor-Server/fork).
 
-1. Leave an issue labelled `sandcastle:building` alone: Sandcastle is building it right now, and two people or agents editing the same files would race to publish.
-   The label clears when the build ends.
-1. Create a branch in its own worktree, named for the existing Issue number (`feature/{issue}-{slug}` or `fix/{issue}-{slug}`); see [PROCESS.md](PROCESS.md#branches-and-worktrees).
+1. Leave an issue alone while the Workshop is building it: `dotnet run factory/bin/job.cs -- list` shows its jobs.
+1. Create a branch in its own worktree, named for the existing Issue number (`feature/{issue}-{slug}` or `fix/{issue}-{slug}`); see [CLAUDE.md](../CLAUDE.md#git-workflow).
 1. Work on the issue.
 1. Create Unit, Integration tests for any code that require them. We use xUnit v3, FluentAssertions, NSubstitute, bUnit, and Playwright to test our code and components.
 1. When you are done, create a Pull Request from your branch to `main`.
@@ -184,9 +186,9 @@ Pull requests without unit tests will be delayed and asked for unit tests to pro
 
 ### Review Process
 
-Every PR is reviewed by Copilot on each push, and merges once its required checks pass and every review thread is
-resolved: a same-repo PR merges on its own, and the maintainer merges a fork's. The details are in
-[PROCESS.md](PROCESS.md#checks-review-and-merging).
+The Workshop's reviewer agents read every change before its pull request opens, and a PR merges once the `Checks` job
+passes on a branch that is up to date with `main`. The maintainer merges a fork's PR. The details are in
+[factory/docs/workshop.md](../factory/docs/workshop.md).
 
 ### Write code
 
