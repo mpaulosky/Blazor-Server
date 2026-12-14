@@ -8,6 +8,7 @@
 // =============================================
 
 using System.Reflection;
+using System.Xml.Linq;
 
 using Architecture.Tests.Rules;
 
@@ -31,6 +32,27 @@ public class UiTests
 		// Assert
 		forbiddenReferences.Should().BeEmpty(
 			"UI references only the Shared Kernel (see ADR-0005) and ServiceDefaults (see ADR-0005's amendment, ADR-0006, and issue #246); any other project reference must be allowed deliberately");
+	}
+
+	// The preview host signs anyone in without Auth0, so it must never ship inside the app (ADR 0010).
+	[Fact]
+	public void UiProject_ProjectReferences_ExcludeUiPreview()
+	{
+		// Arrange
+		string uiProjectPath = Path.Combine(ProjectReferenceRule.FindRepositoryRoot(), "src", "UI", "UI.csproj");
+		Assembly uiAssembly = typeof(App).Assembly;
+
+		// Act
+		string[] previewReferences = XDocument.Load(uiProjectPath)
+			.Descendants("ProjectReference")
+			.Select(reference => (string?)reference.Attribute("Include") ?? string.Empty)
+			.Where(include => include.Replace('\\', '/').EndsWith("UI.Preview.csproj", StringComparison.OrdinalIgnoreCase))
+			.ToArray();
+		string[] referencedAssemblies = uiAssembly.GetReferencedAssemblies().Select(name => name.Name ?? string.Empty).ToArray();
+
+		// Assert
+		previewReferences.Should().BeEmpty("the fake sign-in must never be part of the app (ADR 0010)");
+		referencedAssemblies.Should().NotContain("UI.Preview");
 	}
 
 	[Fact]

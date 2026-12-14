@@ -8,14 +8,12 @@
 // =============================================
 
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
-using UI.Components.Features.Authentication;
+using UI.Preview;
 
 namespace UI.Tests.Integration.Fixtures;
 
@@ -27,36 +25,27 @@ namespace UI.Tests.Integration.Fixtures;
 public class UiWebApplicationFactory : WebApplicationFactory<Program>
 {
 	/// <summary>
-	///   The placeholder Auth0 domain. The <c>.invalid</c> TLD never resolves, so no test can reach a real tenant
-	///   by accident.
+	///   The placeholder Auth0 domain, from <see cref="Auth0StandIns" />.
 	/// </summary>
-	public const string PlaceholderDomain = "auth0.placeholder.invalid";
+	public const string PlaceholderDomain = Auth0StandIns.Domain;
 
 	/// <summary>
-	///   The placeholder Auth0 client ID.
+	///   The placeholder Auth0 client ID, from <see cref="Auth0StandIns" />.
 	/// </summary>
-	public const string PlaceholderClientId = "placeholder-client-id";
+	public const string PlaceholderClientId = Auth0StandIns.ClientId;
 
 	/// <summary>
-	///   The placeholder Auth0 client secret.
+	///   The placeholder Auth0 client secret, from <see cref="Auth0StandIns" />.
 	/// </summary>
-	public const string PlaceholderClientSecret = "placeholder-client-secret";
+	public const string PlaceholderClientSecret = Auth0StandIns.ClientSecret;
 
 	/// <inheritdoc />
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
 		ArgumentNullException.ThrowIfNull(builder);
 
-		// UseSetting feeds Program as a command-line argument, available while services are registered. Auth0's
-		// SDK reads its options at registration time, so ConfigureAppConfiguration (applied only at Build()) would
-		// be too late.
-		builder.UseSetting("Auth0:Domain", PlaceholderDomain);
-		builder.UseSetting("Auth0:ClientId", PlaceholderClientId);
-		builder.UseSetting("Auth0:ClientSecret", PlaceholderClientSecret);
-
-		// Pinned so a developer's user secrets, which the Development environment loads, can't change which role
-		// claim the Admin policy reads under the tests.
-		builder.UseSetting("Auth0:RoleClaimType", Auth0Options.DefaultRoleClaimType);
+		// The same stand-ins the preview host runs on, so the tests and the preview can't drift apart.
+		builder.UseAuth0StandIns();
 
 		builder.ConfigureTestServices(services =>
 		{
@@ -67,16 +56,6 @@ public class UiWebApplicationFactory : WebApplicationFactory<Program>
 			// scheme-specific defaults, so the default scheme is forced here instead.
 			services.Configure<AuthenticationOptions>(options =>
 				options.DefaultAuthenticateScheme = TestAuthHandler.SchemeName);
-
-			// Configure (not PostConfigure) runs before OpenIdConnect's own post-configure turns Configuration
-			// into a static configuration manager, so the handler never fetches the discovery document.
-			services.Configure<OpenIdConnectOptions>("Auth0", options =>
-				options.Configuration = new OpenIdConnectConfiguration
-				{
-					AuthorizationEndpoint = $"https://{PlaceholderDomain}/authorize",
-					EndSessionEndpoint = $"https://{PlaceholderDomain}/v2/logout",
-					Issuer = $"https://{PlaceholderDomain}/",
-				});
 		});
 	}
 }

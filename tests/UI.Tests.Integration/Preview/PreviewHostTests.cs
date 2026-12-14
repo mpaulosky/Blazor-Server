@@ -1,0 +1,300 @@
+// ============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     PreviewHostTests.cs
+// Company :       mpaulosky
+// Author :        Teqslamer
+// Solution Name : Blazor-Server
+// Project Name :  UI.Tests.Integration
+// =============================================
+
+using System.Net;
+using System.Text.RegularExpressions;
+
+using UI.Components.Features.Authentication;
+using UI.Preview;
+
+namespace UI.Tests.Integration.Preview;
+
+public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
+{
+	private const string RoleClaimType = "https://blazor-server-template/roles";
+
+	private readonly PreviewHost _host;
+
+	public PreviewHostTests(PreviewHostFixture fixture)
+	{
+		ArgumentNullException.ThrowIfNull(fixture);
+
+		_host = fixture.Host;
+	}
+
+	[GeneratedRegex("<bdi>(.*?)</bdi>", RegexOptions.Singleline)]
+	private static partial Regex GreetingPattern();
+
+	[GeneratedRegex("href=\"(authentication/login[^\"]*)\"")]
+	private static partial Regex LoginLinkPattern();
+
+	[GeneratedRegex("<link rel=\"stylesheet\" href=\"(css/app[^\"]*)\"")]
+	private static partial Regex StylesheetPattern();
+
+	[GeneratedRegex("<tr[^>]*>\\s*<td[^>]*>(?<type>[^<]*)</td>\\s*<td[^>]*>(?<value>[^<]*)</td>\\s*</tr>",
+		RegexOptions.Singleline)]
+	private static partial Regex ClaimRowPattern();
+
+	[Fact]
+	public async Task GetAdmin_VisitorFollowsSignIn_SignsInAsAdmin()
+	{
+		// Arrange
+		using HttpClient client = _host.CreateClient();
+
+		// Act
+		HttpResponseMessage response =
+			await client.GetAsync(new Uri("/admin", UriKind.Relative), TestContext.Current.CancellationToken);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		response.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/admin");
+		html.Should().Contain("Only an Admin can see this page.");
+		Greeting(html).Should().Be("Ada Admin");
+	}
+
+	[Fact]
+	public async Task GetHome_NoCookie_StaysAVisitor()
+	{
+		// Arrange
+		using HttpClient client = _host.CreateClient();
+
+		// Act
+		HttpResponseMessage response =
+			await client.GetAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		LoginLinkPattern().Match(html).Groups[1].Value.Should().Be("authentication/login?returnUrl=%2F");
+		html.Should().NotContain("Log out");
+	}
+
+	[Fact]
+	public async Task Login_AsUser_SeesProfileButNotAdmin()
+	{
+		// Arrange
+		using HttpClient client = _host.CreateClient();
+
+		// Act
+		HttpResponseMessage profile = await client.GetAsync(
+			new Uri("/authentication/login?as=user&returnUrl=%2Fprofile", UriKind.Relative),
+			TestContext.Current.CancellationToken);
+		HttpResponseMessage admin =
+			await client.GetAsync(new Uri("/admin", UriKind.Relative), TestContext.Current.CancellationToken);
+		string adminHtml = await admin.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+		// Assert
+		profile.StatusCode.Should().Be(HttpStatusCode.OK);
+		profile.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/profile");
+		admin.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+		adminHtml.Should().Contain("Access denied");
+	}
+
+	[Theory]
+	[InlineData(null, "Ada Admin", "ada.admin@example.com", true)]
+	[InlineData("user", "Uma User", "uma.user@example.com", false)]
+	[InlineData("long", "Philippa Wilhelmina Featherstonehaugh-Wolfeschlegelsteinhausenbergerdorff",
+		"philippa.wilhelmina.featherstonehaugh-wolfeschlegelsteinhausenbergerdorff@example.com", false)]
+	[InlineData("noname", "nadia.noname@example.com", "nadia.noname@example.com", false)]
+	public async Task GetProfile_SignedInAs_ShowsThatPersonsClaims(string? signInAs, string greeting, string email,
+		bool isAdmin)
+	{
+		// Arrange
+		using HttpClient client = _host.CreateClient();
+		string query = signInAs is null ? string.Empty : $"as={signInAs}&";
+
+		// Act
+		HttpResponseMessage response = await client.GetAsync(
+			new Uri($"/authentication/login?{query}returnUrl=%2Fprofile", UriKind.Relative),
+			TestContext.Current.CancellationToken);
+		string html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+		ILookup<string, string> claims = ClaimRows(html);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		response.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/profile");
+		Greeting(html).Should().Be(greeting);
+		claims["email"].Should().Equal(email);
+		if (isAdmin)
+		{
+			claims[RoleClaimType].Should().Equal("Admin");
+		}
+		else
+		{
+			claims[RoleClaimType].Should().BeEmpty();
+		}
+	}
+
+	[Theory]
+	[InlineData("admin")]
+	[InlineData("User")]
+	[InlineData("root")]
+	[InlineData("user ")]
+	public async Task Login_UnknownAs_Returns400AndSignsNobodyIn(string signInAs)
+	{
+		// Arrange
+		using HttpClient client = NoRedirectClient();
+
+		// Act
+		HttpResponseMessage login = await client.GetAsync(
+			new Uri($"/authentication/login?as={Uri.EscapeDataString(signInAs)}", UriKind.Relative),
+			TestContext.Current.CancellationToken);
+		HttpResponseMessage profile =
+			await client.GetAsync(new Uri("/profile", UriKind.Relative), TestContext.Current.CancellationToken);
+
+		// Assert
+		login.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		profile.StatusCode.Should().Be(HttpStatusCode.Found);
+		profile.Headers.Location!.OriginalString.Should().StartWith(AuthenticationEndpoints.LoginPath);
+	}
+
+	[Theory]
+	[InlineData("/profile", "/profile")]
+	[InlineData("https://evil.example/", "/")]
+	[InlineData("//evil.example", "/")]
+	[InlineData(null, "/")]
+	public async Task Login_ReturnUrl_RedirectsOnlyToALocalPath(string? returnUrl, string expected)
+	{
+		// Arrange
+		using HttpClient client = NoRedirectClient();
+
+		// Act
+		HttpResponseMessage response = await client.GetAsync(
+			new Uri($"/authentication/login{ReturnUrlQuery(returnUrl)}", UriKind.Relative),
+			TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.Found);
+		response.Headers.Location!.OriginalString.Should().Be(expected);
+	}
+
+	[Theory]
+	[InlineData("/profile", "/profile")]
+	[InlineData("https://evil.example/", "/")]
+	[InlineData("//evil.example", "/")]
+	[InlineData(null, "/")]
+	public async Task Logout_ReturnUrl_SignsOutAndRedirectsOnlyToALocalPath(string? returnUrl, string expected)
+	{
+		// Arrange
+		using HttpClient client = NoRedirectClient();
+		HttpResponseMessage login = await client.GetAsync(new Uri("/authentication/login?as=user", UriKind.Relative),
+			TestContext.Current.CancellationToken);
+		login.StatusCode.Should().Be(HttpStatusCode.Found);
+
+		// Act
+		HttpResponseMessage logout = await client.PostAsync(
+			new Uri($"/authentication/logout{ReturnUrlQuery(returnUrl)}", UriKind.Relative), content: null,
+			TestContext.Current.CancellationToken);
+		HttpResponseMessage profile =
+			await client.GetAsync(new Uri("/profile", UriKind.Relative), TestContext.Current.CancellationToken);
+
+		// Assert
+		logout.StatusCode.Should().Be(HttpStatusCode.Found);
+		logout.Headers.Location!.OriginalString.Should().Be(expected);
+		profile.StatusCode.Should().Be(HttpStatusCode.Found);
+		profile.Headers.Location!.OriginalString.Should().StartWith(AuthenticationEndpoints.LoginPath);
+	}
+
+	[Theory]
+	[InlineData("https://127.0.0.1:5300", "https://127.0.0.1:5300")]
+	[InlineData("http://0.0.0.0:5300", "http://0.0.0.0:5300")]
+	[InlineData("http://[::]:5300", "http://[::]:5300")]
+	[InlineData("http://*:5300", "http://*:5300")]
+	[InlineData("http://+:5300", "http://+:5300")]
+	[InlineData("http://192.168.1.10:5300", "http://192.168.1.10:5300")]
+	[InlineData("http://localhost.example.com:5300", "http://localhost.example.com:5300")]
+	[InlineData("http://127.0.0.1:5300;http://0.0.0.0:5301", "http://0.0.0.0:5301")]
+	[InlineData("", PreviewHost.UrlsVariable)]
+	public void Start_UrlNotLoopbackHttp_IsRefused(string urls, string named)
+	{
+		// Arrange
+		Dictionary<string, string?> environment = new()
+		{
+			[PreviewHost.EnvironmentVariable] = "Development",
+			[PreviewHost.UrlsVariable] = urls,
+		};
+
+		// Act
+		Action start = () => PreviewHost.Start(environment).Dispose();
+
+		// Assert
+		start.Should().Throw<InvalidOperationException>().WithMessage($"*{named}*");
+	}
+
+	[Theory]
+	[InlineData("Production", "Production")]
+	[InlineData("Staging", "Staging")]
+	[InlineData(null, "unset")]
+	public void Start_EnvironmentNotDevelopment_IsRefused(string? environmentName, string named)
+	{
+		// Arrange
+		Dictionary<string, string?> environment = new()
+		{
+			[PreviewHost.EnvironmentVariable] = environmentName,
+			[PreviewHost.UrlsVariable] = "http://127.0.0.1:0",
+		};
+
+		// Act
+		Action start = () => PreviewHost.Start(environment).Dispose();
+
+		// Assert
+		start.Should().Throw<InvalidOperationException>().WithMessage($"*{named}*");
+	}
+
+	[Fact]
+	public async Task GetStylesheet_FromHomePage_ServesAppCss()
+	{
+		// Arrange
+		using HttpClient client = _host.CreateClient();
+		string home = await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken);
+		string stylesheet = StylesheetPattern().Match(home).Groups[1].Value;
+
+		// Act
+		HttpResponseMessage response =
+			await client.GetAsync(new Uri($"/{stylesheet}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+		// Assert
+		stylesheet.Should().StartWith("css/app");
+		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		response.Content.Headers.ContentType!.MediaType.Should().Be("text/css");
+	}
+
+	// The factory's clients follow redirects on a real Kestrel server whatever AllowAutoRedirect says, so a test that
+	// reads a redirect uses a plain client on the host's address, with a cookie jar of its own.
+	private HttpClient NoRedirectClient()
+	{
+#pragma warning disable CA2000 // The client disposes the handler.
+		HttpClientHandler handler = new()
+		{
+			AllowAutoRedirect = false,
+			CheckCertificateRevocationList = true,
+			CookieContainer = new CookieContainer(),
+		};
+#pragma warning restore CA2000
+		return new HttpClient(handler, disposeHandler: true) { BaseAddress = _host.ClientOptions.BaseAddress };
+	}
+
+	private static string ReturnUrlQuery(string? returnUrl)
+	{
+		return returnUrl is null ? string.Empty : $"?returnUrl={Uri.EscapeDataString(returnUrl)}";
+	}
+
+	private static string Greeting(string html)
+	{
+		return WebUtility.HtmlDecode(GreetingPattern().Match(html).Groups[1].Value);
+	}
+
+	private static ILookup<string, string> ClaimRows(string html)
+	{
+		return ClaimRowPattern().Matches(html)
+			.ToLookup(row => WebUtility.HtmlDecode(row.Groups["type"].Value.Trim()),
+				row => WebUtility.HtmlDecode(row.Groups["value"].Value.Trim()), StringComparer.Ordinal);
+	}
+}
