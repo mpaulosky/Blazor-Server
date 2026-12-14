@@ -18,6 +18,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- The tests add configuration through an internal Start, to prove the bound-address guard. -->
+		<InternalsVisibleTo Include="UI.Tests.Integration" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="../../src/UI/UI.csproj" />
 	</ItemGroup>
 

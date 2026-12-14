@@ -10,45 +10,20 @@
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
 namespace UI.Preview;
 
 // A class rather than top-level statements, whose global Program would clash with the app's.
-[ExcludeFromCodeCoverage(Justification = "The process entry point: PreviewHost.Start, which it calls, is what the tests cover.")]
+[ExcludeFromCodeCoverage(Justification = "The process entry point hands the process's environment and streams to PreviewHost.RunAsync, which the tests cover.")]
 internal static class PreviewProgram
 {
-	public static async Task<int> Main()
+	public static Task<int> Main()
 	{
-		Dictionary<string, string?> environment = new(StringComparer.Ordinal);
-		foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
-		{
-			environment[(string)entry.Key] = (string?)entry.Value;
-		}
-
 		// WebApplicationFactory looks for the manifest naming the app's content root in the current folder. A test run
 		// starts there; dotnet run doesn't.
 		Directory.SetCurrentDirectory(AppContext.BaseDirectory);
-
-		// Start refuses anything but Development on loopback HTTP; any other failure while serving is reported the same
-		// way, as the process's one line of output and a non-zero exit.
-		try
-		{
-			PreviewHost host = PreviewHost.Start(environment);
-			await using (host.ConfigureAwait(false))
-			{
-				await Console.Out.WriteLineAsync($"preview: serving {host.ClientOptions.BaseAddress}").ConfigureAwait(false);
-				CancellationToken stopping = host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
-				await Task.Delay(Timeout.Infinite, stopping).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-			}
-
-			return 0;
-		}
-		catch (InvalidOperationException refused)
-		{
-			await Console.Error.WriteLineAsync($"preview: {refused.Message}").ConfigureAwait(false);
-			return 1;
-		}
+		return PreviewHost.RunAsync(
+			Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
+				.ToDictionary(entry => (string)entry.Key, entry => (string?)entry.Value, StringComparer.Ordinal),
+			Console.Out, Console.Error, CancellationToken.None);
 	}
 }
