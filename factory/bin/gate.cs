@@ -1,0 +1,55 @@
+#:project ../src/Workshop/Workshop.csproj
+#:property RestorePackagesWithLockFile=false
+
+// The Workshop's gate: dotnet run factory/bin/gate.cs -- <issue>. The checks live in Workshop.Gates, where the tests
+// cover them; this file only finds the repository and wires them up. checks.sh runs its other form,
+// gate.cs -- --long-lines <tree>, from its own repository, so the width is that repository's gate.maxLineWidth; with no
+// factory/config.json above, as in the Workshop's own repository, that form judges by the Gate's default width.
+using Workshop;
+using Workshop.Config;
+using Workshop.Gates;
+using Workshop.Issues;
+using Workshop.Jobs;
+
+DirectoryInfo? root = new(Environment.CurrentDirectory);
+while (root is not null && !File.Exists(Path.Combine(root.FullName, "factory", "config.json")))
+{
+	root = root.Parent;
+}
+
+bool longLines = args is ["--long-lines", ..];
+if (root is null && !longLines)
+{
+	await Console.Error.WriteLineAsync("gate: run this inside the repository; no factory/config.json was found above here.")
+		.ConfigureAwait(false);
+	return 1;
+}
+
+string rootPath = root?.FullName ?? Environment.CurrentDirectory;
+WorkshopConfig? settings = null;
+if (root is not null)
+{
+	Outcome<WorkshopConfig> config = WorkshopConfig.Load(Path.Combine(rootPath, "factory", "config.json"));
+	if (config.Value is null)
+	{
+		await Console.Error.WriteLineAsync($"{config.ErrorCode}: {config.Message}").ConfigureAwait(false);
+		return 1;
+	}
+
+	settings = config.Value;
+}
+
+// The checks come from this checkout, never from the job's worktree.
+ProcessCommandRunner git = new("git");
+Gate gate = new(
+	git,
+	new GitBranchChanges(git),
+	new ProcessCommandRunner(Path.Combine(rootPath, "factory", "checks.sh")),
+	settings?.ProtectedPaths ?? [],
+	settings?.HumanPaths ?? [],
+	new JobFolders(rootPath),
+	TimeProvider.System,
+	settings?.GateRules,
+	settings?.UiPathRules);
+return await new GateCli(gate, Console.Out, Console.Error)
+	.RunAsync(args, CancellationToken.None).ConfigureAwait(false);

@@ -1,0 +1,405 @@
+# Plan: the Workshop
+
+The Workshop is the software factory in `factory/` that builds the Auth0 Management App from GitHub issues. This plan
+records what it does, the decisions behind it, and the order to build it in. Status: approved direction, nothing built yet.
+
+## Where the design comes from
+
+The pipeline is modelled on the design of ZazenCodes'
+[software-factory-claude-code-v2](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2),
+reviewed on 2026-12-06. That code is GPLv3. To keep this repository MIT, the Workshop reuses the ideas only: every
+script, prompt and config file here is written from scratch, and none of its files are copied or closely paraphrased.
+
+## The pipeline
+
+1. **Queue.** Open GitHub issues labelled `workshop`. Only people with triage or write access can add a label, so the
+   label is the trust boundary. Starting a job swaps it for `workshop:in-progress`, which `workshop:needs-info` or
+   `workshop:needs-human` replaces while the job waits on someone; a merged, rejected or delivered job drops it. Job
+   state lives in `factory/jobs/`, not in the labels, so if that folder is lost, add `workshop` again to requeue an
+   issue. An issue gets one job, ever: one whose job was rejected isn't picked up again, so it's filed anew. An issue
+   that an open issue blocks, by GitHub's "blocked by" relationship, stays queued until the blocker closes; text such as
+   "Blocked by #12" doesn't count.
+2. **Intake** (Opus). Decides ACCEPT, NEEDS-INFO or REJECT, rescopes an issue too big for one small PR, and rates risk
+   (`low`, `medium`, `high`), surfaces (`ui`, `security`) and the job's kind (see "Tests follow the code"). It reads the
+   issue as quoted data and has no shell.
+3. **Route** (script). Picks the reviewers and their models from `factory/config.json`.
+4. **Spec** (Opus). Writes `spec.md` with acceptance criteria. For each it names the test that proves it, and the
+   change to the code that test must fail for (`Fails if:`).
+5. **Build** (Opus). Works test-first in its own worktree on `feature/{issue}-{slug}` or `fix/{issue}-{slug}`, and
+   commits locally. It doesn't push yet.
+6. **Gate** (script). Runs `factory/checks.sh` (lints and tests) on the local commits. A failing gate goes straight back
+   to the builder; no reviewer runs and nothing is pushed.
+7. **Push.** Only after the gate passes: the branch is pushed and a draft PR that closes the issue is opened (or
+   updated).
+8. **Review** (routed, in parallel). Code always; security when intake flags `security`; UX and UI when it flags `ui`.
+9. **Approve** (Opus). APPROVE merges `main` into the branch locally, runs the merge gate (fast and slow tiers) before
+   pushing it, waits for CI and squash-merges; ESCALATE marks the PR ready and labels the issue `workshop:needs-human`.
+
+A job gets three build rounds, counting the first: after the third, a failed gate, review or approval escalates it
+instead of sending it back. Each time a person sends an escalated job back, it gets one more round. A job sent back
+because its branch conflicts with `main` (`job.cs move <n> build --conflict`) keeps its round: its work wasn't wrong,
+`main` moved under it. Those send-backs have their own cap, as many as the rounds, after which `job.cs` refuses with
+`Job.ConflictsExhausted` and the job escalates. State lives in `factory/jobs/<job-id>/` (gitignored), so
+a new session resumes every job from its stage. `/workshop run` drains the queue; `/workshop manual <n>` takes a job a
+person builds through the same stages (see "The manual track"); `/workshop <anything>` answers questions, passes
+feedback to an escalated job, or files a new issue.
+
+## Pieces
+
+| Piece | Path | Notes |
+| --- | --- | --- |
+| Orchestrator skill | `.claude/skills/workshop/SKILL.md` | Spawns agents, calls the scripts, never edits code or state itself |
+| Agents | `.claude/agents/workshop-*.md` | intake, spec-writer, builder, reviewer-code, reviewer-security, reviewer-ux, reviewer-ui, approver |
+| Job state | `factory/bin/job.cs` | C# file-based app; the only writer of `job.json`; refuses illegal moves; squash-merges through `gh api`, pinned to the checked head; `sync` ends a job a person merged |
+| Gate | `factory/bin/gate.cs` | Runs `checks.sh` from the main checkout in the job's worktree; `--merge` adds the slow tier |
+| Route | `factory/bin/route.cs` | Risk and surfaces to reviewers and models |
+| Cleanup | `factory/bin/clean.cs` | Deletes merged branches and their worktrees, at a run's start, after each merge and at its end |
+| Doctor | `factory/bin/doctor.cs` | Checks what a repository needs beyond its files (config, unfilled seeds, hook, baseline, labels, merge settings, `main`'s rules, CodeQL, secrets); `--fix` makes what it can, only adding |
+| Screenshots | `factory/bin/shoot.cs` | Playwright for .NET; see "Browser" |
+| Checks | `factory/checks.sh` | The repo's checks; the only stack-specific script |
+| Config | `factory/config.json` | Concurrency, rounds, labels, routing, protected paths, human paths, ports, prices |
+| Tests | `factory/tests/Workshop.Tests.Unit/` | xUnit v3 tests for the scripts, the same in every repository |
+| Repository tests | `factory/tests/Workshop.Tests.Repository/` | This repository's config, agents, skills and hooks |
+
+The scripts are C# file-based apps (`dotnet run factory/bin/job.cs -- <args>`), so the Workshop needs only the .NET SDK,
+`gh` and pnpm, which the app needs anyway.
+
+## Models and routing
+
+| Risk or surface | Code review | Security | UX | UI |
+| --- | --- | --- | --- | --- |
+| low, medium, high | Sonnet | | | |
+| `security` | | Opus | | |
+| `ui` | | | Sonnet | Haiku |
+
+Code review left Haiku for low risk after one repository's 98 Jobs: Haiku found nothing in 41% of its reviews, against
+11% for Sonnet, and gave the only answer without the required `json` block, so that Job escalated with no review.
+
+Intake and approver run on Opus. The builder runs on Fable for a high-risk job, where most rework Rounds and review
+send-backs happen, and on Opus for every other job. The spec-writer runs on Sonnet for a low-risk test-fix or refactor
+job, whose spec names tests that already exist or code whose behavior doesn't change, and on Opus for every other job.
+
+The table lives in `factory/config.json` under `routing`, as model aliases (`haiku`, `sonnet`, `opus`, `fable`); the
+spec-writer's models are under `routing.spec`, a `default` and `overrides` by kind and risk, the first match winning,
+and the builder's under `routing.builder`, by risk. Without `routing.builder` the builder runs on the model its agent
+file names. `route.cs <issue>` reads intake's `kind`, `risk` and `surfaces` from `factory/jobs/<issue>/intake.json` and
+writes the spec-writer's model (`specWriter`), the builder's (`builder`) and the reviewers to `route.json` beside it.
+At Review it runs again on the Gate's `gate.json`, so routing follows what the branch touched as well as what intake
+expected: a protected path or a `humanPaths` file adds the security reviewer, and a file matching `uiPaths` (the
+components, layouts and styles a person sees) adds the UX and UI reviewers.
+
+Prices for the per-job cost figure (USD per million tokens, checked 2026-12-06 and again 2026-12-07 against
+[Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing)). They live under `prices` in
+`factory/config.json`, keyed by model ID; a dated model ID (`claude-opus-5-5-20261101`) takes its model's price:
+
+| Model ID | Input | Output | 5m cache write | 1h cache write | Cache read |
+| --- | --- | --- | --- | --- | --- |
+| `claude-fable-5-2` | 8 | 40 | 10 | 16 | 0.20 |
+| `claude-opus-5-5` | 4 | 20 | 5 | 8 | 0.20 |
+| `claude-sonnet-5-5` | 2 | 10 | 2.50 | 4 | 0.10 |
+| `claude-haiku-5-5` (prompts up to 100K) | 0.10 | 0.50 | 0.125 | 0.20 | 0.01 |
+| `claude-haiku-5-5` (prompts over 100K) | 0.50 | 2.50 | 0.625 | 1 | 0.05 |
+
+A model with no price logs a warning and counts as zero; it never stops a job.
+
+A routing change is a trial: `/quality-review <step> since <issue>` reviews the step again once enough jobs have run
+on it, against the same measures, and so does every other change to a step's agent. The skill measures one step across
+the jobs, finds what it gets wrong and why, replays a changed agent on past jobs before proposing it, and makes the fix
+once a person approves.
+
+## Checks
+
+The aim is that nothing reaches GitHub that GitHub would reject: every lint and test CI runs, the Workshop runs first,
+on this machine.
+
+**Fast tier, every round** (`checks.sh`):
+
+```bash
+set -euo pipefail
+pnpm install --frozen-lockfile
+
+# Lint: Markdown, HTML, YAML, workflows, shell scripts
+pnpm exec markdownlint-cli2 "**/*.md"
+pnpm exec html-validate $(git ls-files '*.html')
+yamllint -c .yamllint.yml .
+actionlint
+zizmor --offline --min-severity medium .github/
+shellcheck $(git ls-files '*.sh')
+shfmt -d $(git ls-files '*.sh')
+
+# C#: restore, build with analyzers as errors, formatting and style
+dotnet restore Auth0Management.slnx --locked-mode
+dotnet build Auth0Management.slnx -c Release --no-restore -warnaserror -p:UseSharedCompilation=false
+dotnet format Auth0Management.slnx --verify-no-changes --no-restore
+
+# Tests, one project at a time, with coverage
+for p in Architecture.Tests Domain.Tests.Unit UI.Tests.Unit UI.Tests.Integration; do
+  dotnet test --project "tests/$p/$p.csproj" -c Release --no-build --coverage
+done
+
+# Line width: C# and Razor lines the branch adds over gate.maxLineWidth, as the Gate's Gate.LongLine
+dotnet run factory/bin/gate.cs -- --long-lines .
+```
+
+- markdownlint-cli2 and html-validate are root devDependencies, so their versions are pinned in `pnpm-lock.yaml`.
+  html-validate checks that pages are valid HTML, not their style, so a generated release entry can't fail on taste.
+  yamllint, actionlint, zizmor, shellcheck and shfmt are installed on the machine; `checks.sh` stops with a clear
+  message naming any that's missing.
+- The linters skip what doesn't exist yet: no workflows means no actionlint run.
+- The line-width step runs last, so a long line never hides a failed build or test. It judges the commits from
+  `origin/main`, and is skipped where that doesn't resolve, as in CI's shallow checkout, or where the branch shares no
+  commit with it, as in that checkout once a build step fetches `origin`.
+- The same configs (`.markdownlint-cli2.jsonc`, `.htmlvalidate.json`, `.yamllint.yml`, `.editorconfig`) drive the local
+  run and CI, so a pass here is a pass there.
+
+**Slow tier, before merge only** (`gate --merge`): `AppHost.Tests.Integration` and `UI.Tests.E2E`, including the
+visual snapshots.
+
+- Run test projects one at a time; never `dotnet test --solution`.
+- `UseSharedCompilation=false` keeps parallel worktrees from sharing a compiler server.
+- `--locked-mode` needs `RestorePackagesWithLockFile` in `Directory.Build.props`.
+- The E2E tests' browser runs in Playwright's Docker image, so no machine installs browsers.
+- The gate fails when the number of tests that ran drops below `main`'s.
+- A test project whose tests fail reruns only those tests, once, without coverage. A test that passes then is flaky:
+  `checks.sh` names it, lists it in `TestResults/flaky.tsv` and the summary, and doesn't fail over it, so a flaky test
+  doesn't cost a job a Round. The gate lists it in `gate.json` as `flakyTests`, for a person to fix. A test that fails
+  again fails the checks as before.
+- `checks.sh` never rewrites files: no `--fix`, no snapshot accept.
+- `checks.sh` records each step's outcome and time and each test project's TRX report, and as it exits writes
+  `TestResults/summary.md` with `factory/bin/summary.cs`, whatever the outcome and without changing its exit code. CI
+  shows that summary on the run's page, so CI stays one job running `checks.sh` and still shows each step's result.
+- A repository `pre-push` hook runs `checks.sh` for pushes made by hand, so people are held to the gate's bar. It
+  refuses the push when the checks changed the repository's config, branches, tags or worktrees: a check that runs git
+  in a temp folder with the hook's `GIT_DIR` still set changes the repository instead of that folder. `gate.cs --push`
+  skips the hook (`--no-verify`): it has just run the main checkout's `checks.sh` on the same commit, and with two jobs
+  at once the other job's builder commits during the hook's run, which the hook would take for its checks changing
+  the repository.
+
+## Test-first
+
+Every job is built test-first, and the gate and reviewers check that it was.
+
+1. The spec names, for each acceptance criterion, the test that proves it (project, class and method name).
+2. The builder writes those tests first and commits them on their own (`test(<scope>): ...`), runs them, and records in
+   `build.md` that they fail, with the failure output. Then it writes the code that makes them pass.
+3. The gate checks the commit order: in a `feature`, `change` or `fix` job, a first code change with no test commit
+   before it fails the gate.
+4. The gate fails when line coverage of the files the job changed is under 80%.
+5. The code reviewer checks that each criterion has a test that would catch a regression, that no test was weakened,
+   skipped or special-cased to pass, and that tests follow `.claude/rules/testing.md`.
+6. A bug fix starts with a test that reproduces the bug.
+7. A `refactor` job writes no new tests: the existing ones must pass unchanged.
+
+### Tests follow the code, never the reverse
+
+Inside a job's test-first loop, the job's new tests drive its code. Once code is merged, the existing tests are the
+record of what the app does, and they change only when the issue says so. Code is never bent to turn a test green: no
+special cases, no test-only branches.
+
+Every job has a **kind**. Intake sets it, the spec repeats it, and it decides what the job may change:
+
+| Kind | For | Existing tests | `src/` |
+| --- | --- | --- | --- |
+| `feature` | New behavior | Unchanged; new tests only | May change |
+| `change` | Changing shipped behavior | Only those the spec names | May change |
+| `fix` | A bug in shipped code | Only those the spec names | May change |
+| `refactor` | Cleaner code, same behavior | Unchanged | May change |
+| `test-fix` | A test that's wrong, flaky or redundant | Only those the spec names | Unchanged |
+
+1. **Changing behavior** is a `change` job. The spec lists the existing tests that describe the old behavior; the
+   builder updates those first so they fail, then changes the code to pass them.
+2. **A bug** is a `fix` job. It starts with a test that reproduces the bug, then fixes the code.
+3. **A wrong test** is a `test-fix` job. The test is corrected to match what the code does, and no app code changes.
+4. **Any other existing test that fails** during a job is a regression the job caused: the builder fixes its own code and
+   leaves the test alone. If it can't tell, it stops with `STATUS: BLOCKED` and asks a human.
+5. **The gate enforces the table.** It compares the job's changed test files and `src/` files with the kind and the
+   spec's list, and fails any change the kind doesn't allow.
+
+### No redundant tests
+
+More tests aren't better tests. Each test must prove a behavior no other test proves.
+
+1. **The spec sets the list.** A test the spec doesn't name needs a one-line reason in `build.md` (an edge case found
+   while building, say). An unexplained extra test is a review finding.
+2. **The gate flags duplicates.** `gate.cs` normalizes the bodies of new and changed test methods (names, literals and
+   whitespace stripped) and fails on two that match each other or an existing test. Near-identical cases belong in one
+   `[Theory]` with `[InlineData]`.
+3. **The gate flags empty tests.** A test with no assertion, or whose only assertion is that a result isn't null, fails
+   the gate.
+4. **The code reviewer checks overlap.** For each new test it looks for an existing test of the same method and scenario,
+   at any level: a behavior proven by a unit test doesn't also need its own integration or E2E test unless the wiring is
+   what's being proven.
+5. **Tests that test the framework go.** No tests of records' equality, auto-properties, DI registering what it was told
+   to, or a library doing what its own tests prove.
+
+## Protected paths
+
+A job fails the gate if it modifies or deletes any of: `factory/**`, `.claude/**`, `.github/**`, `global.json`,
+`.editorconfig`, `Directory.Build.props` and `NuGet.config`. A person makes those changes, on the manual track.
+
+`Directory.Packages.props` stays open, but the approver escalates any new package.
+
+## The manual track
+
+Work only a person may do, such as a change to protected paths, still goes through the pipeline, so it gets a spec,
+the checks, the reviewers and a pull request like any job. Its issue is labelled `manual-run`, not `workshop`, so the
+queue never picks it up: a person starts it. The seeded config lists `manual-run` in `labels.exclusive`, so
+`job.cs next`, and with it `/workshop run`, skips it even when both labels are on it. `next` also skips a `workshop`
+issue whose title or body names a protected path, in prose, a code span or a fenced block, and names it with those
+paths when the queue comes up empty, so a person moves it to `manual-run` before intake would reject it and spend its
+one job. Intake still judges every other issue. `/workshop retro` lists the ones closed without a job.
+
+A reapply of the Workshop is the exception: a person works it outside the manual track, on a branch
+`chore/<issue>-reapply-workshop` whose pull request closes its issue. It replaces the engine, the agents and the Gate,
+so a job would be checked by the version it's replacing (`gate.cs` runs the main checkout's `checks.sh`). The new
+version was reviewed in the Workshop's own repository before its Release; the reapply's review is its diff and the
+checks. `workshop-update.yml` opens the issue and the pull request for each newer Release with auto-merge armed, so it
+merges itself once `Checks` passes; closing the pull request and its issue declines that Release. The pull request
+also closes each open `manual-run` issue that tracks the Workshop's issues (`<source>#<n>` in its body) when the tag
+delivers every one: closed as completed by a pull request whose merge commit the tag has.
+
+1. **Hand in.** `/workshop manual <n>` starts the job on the manual track (`job.cs new <n> <title> --manual`) and runs
+   Intake and Spec as for any job. The orchestrator tells intake and the spec-writer it's a manual job, outside the
+   issue text, so they accept and spec protected paths they'd otherwise refuse; the issue can't say so for itself. The
+   job then parks at Build, the orchestrator creates its worktree at `.worktrees/<n>` on the usual branch, and reports
+   the spec's criteria. The builder never runs.
+2. **Build.** The person works test-first in that worktree and commits, without pushing. The Workshop doesn't write a
+   manual job's change, but the person can ask the orchestrator to: it writes it in the worktree, shows the diff, and
+   commits only on the person's word. Either way the builder never runs, and the Gate, reviewers and approver judge
+   the change as for any manual job.
+3. **Hand back.** `/workshop manual <n> ready` moves the job to Gate and runs Gate, Review and Approve as for any job.
+   Whatever would go back to the builder (a failed gate, review findings, the approver's changes, failed checks) goes
+   to the person instead, in `feedback.md`, and the job parks at Build again until the next `ready`. Rounds count as
+   for any job.
+4. **Merge.** The approver's verdict is advisory: on approve or escalate, the job escalates with its answer and the
+   protected files changed, and merges only on a person's go-ahead.
+
+A manual job's change can belong upstream: the engine (`factory/src`, `factory/bin`,
+`factory/tests/Workshop.Tests.Unit`, `factory/checks.sh`) changes only in the Workshop's own repository, so the fix is
+made there and arrives in a reapply, and the job has nothing of its own to merge. Once the reapply's pull request has
+merged, `job.cs move <n> delivered --note "<what delivered it>"` ends the job at `Delivered`: from Build or Escalated,
+on the manual track only, and with a note. A Workshop job can't end that way, so it never skips its Gate or Review.
+The move clears the issue's label and frees the job's `concurrency` slot; `clean.cs` keeps its branch and worktree,
+which no pull request merged, for the person to remove. `/workshop retro` counts it as ended under Manual jobs.
+
+`/workshop run` skips a manual job parked at Build, as it skips an escalated one; it still counts against
+`concurrency`, since its branch is open.
+
+**The Manual Gate** is the Gate on a manual job: every rule but protected paths. The protected-paths rule keeps the
+builder, which works from issue text anyone could write, out of the files that decide how jobs are checked, reviewed
+and merged. A person changing them on purpose is the reason for the job, so failing it would only send the work outside
+the Workshop. Instead the Manual Gate lists those files in `gate.json` as `protectedChanged`: routing adds the security
+reviewer whenever it lists any, and the escalation names them, so the person deciding the merge sees exactly what
+changed. Test-first, coverage, the test count and the kind's rules still apply. `retro.cs` counts manual jobs apart, so
+a person's rounds don't skew the builder's numbers.
+
+## Visual snapshots
+
+E2E tests take screenshots with Playwright and compare them byte for byte with `.verified.png` baselines in a
+`Snapshots/` folder beside the tests, through a small helper of our own (`tests/UI.Tests.E2E/Snapshot.cs`). A mismatch
+writes a `.received.png` beside the baseline. The browser runs in Playwright's Docker image, so every machine renders
+the same pixels (decided 2026-12-07, with the helper chosen over Verify, whose build now needs a sponsorship
+declaration). Baselines aren't protected, since real UI changes need new ones, but:
+
+1. `checks.sh` never accepts a new snapshot.
+2. The gate fails when a baseline changes on a job intake didn't flag `ui`.
+3. The builder lists each changed baseline in `build.md`, and the UI reviewer compares old and new images.
+4. The approver escalates any baseline change the spec didn't ask for.
+
+## Browser
+
+- **UI reviewer:** `factory/bin/shoot.cs` starts the app on the job's port and captures each changed page, and each page
+  that uses a changed component, in Light, Dark and two Palettes, saving PNGs to the job folder. Deterministic, all .NET.
+- **UX reviewer:** [Playwright MCP](https://playwright.dev/dotnet/docs/getting-started-mcp) with `--isolated`, so jobs
+  never share a browser, to click through flows.
+- **Ports:** the builder gets `5100 + 10n`, UX `5101 + 10n` and UI `5102 + 10n`, where `n` is the job number.
+- **Sign-in:** Admin pages need Auth0, so both reviewers look at the preview host (`preview/UI.Preview`): the app's own
+  `Program` on a loopback port, with a made-up Admin and a made-up Management API swapped in. No fake sign-in path is
+  added to the app. This replaces signing in as real test users (decided with #175): Auth0 refuses the per-job ports,
+  and real sign-in would put the Tenant's Users into the screenshots an agent reads.
+
+## GitHub environments
+
+Secrets live in GitHub environments, not repository secrets, so a workflow job reads only the secrets of the
+environment it declares (`environment: <name>`). The owner's script creates them once the repository is public and the
+workflow that reads each one exists (decided 2026-12-06). Until then CI runs only checks that need no secrets, which
+covers the fast tier: the first test that signs in comes with the slow tier (step 11).
+
+| Environment | Secrets | Read by | Deployment branches | Added when |
+| --- | --- | --- | --- | --- |
+| `ci` | Auth0 settings and E2E test users (`TEST_ENV`) | The CI test jobs | `main` and `refs/pull/*/merge` | After going public, with the CI workflow in place |
+| `review` | `CLAUDE_CODE_OAUTH_TOKEN` | A GitHub Claude Review workflow, if one is added | `refs/pull/*/merge` (and `main` under `pull_request_target`) | After going public, with that workflow in place |
+| `release` | `RELEASE_PR_PAT` (fine-grained), and the token for release posts | Release workflows and Update Branches | `main` (and tags `v*` if releases are tag-triggered) | After going public, with a release workflow in place |
+
+`update-branches.yml` reads `RELEASE_PR_PAT` too. `main` takes only up-to-date branches, and every merge leaves the
+other open pull requests behind, so on each push to `main` it updates every open pull request that has auto-merge
+armed and is behind, pinned to its head. Arming auto-merge on a pull request a person merges, such as a manual job's,
+then means "keep this current and merge it". It leaves Dependabot's pull requests and forks' alone, and without the
+PAT it only logs a notice, since a branch updated with `GITHUB_TOKEN` starts no CI.
+
+No environment has required reviewers or a wait timer: on a private repository GitHub offers only branch rules and
+secrets. Once the repository is public they become available, and stay optional.
+
+## Escalate to a human
+
+A job whose branch changes a file matching `humanPaths` in `factory/config.json` (the sign-in, Admin access and
+Management API token files) escalates at Approve without running the approver: the Gate lists those files in
+`gate.json`, so the rule is the same for every job. The approver also escalates a change that touches sign-in, the Admin
+policy, the Management API's scopes or token handling elsewhere, `.github/`, a new package, a snapshot baseline the spec
+didn't ask for, or a spec assumption that's really a product decision.
+
+## Before the first run
+
+- Create the GitHub repository (`mpaulosky/Auth0-Management`) and push `main`.
+- Create the labels `workshop`, `workshop:in-progress`, `workshop:needs-info` and `workshop:needs-human`.
+- Add `/factory/jobs/` and `/.worktrees/` to `.gitignore`.
+- Scaffold the app (solution, projects, test projects) so `checks.sh` has something to check.
+
+## Build order
+
+Each step is one small issue and PR, in this order:
+
+1. Scaffold the app solution and test projects, the lint configs and the `pre-push` hook; `checks.sh` fast tier passes
+   on `main`.
+2. The owner's CI workflow, calling `factory/checks.sh` (see "One list of checks for the gate and CI"), with its test
+   jobs in the `ci` environment.
+3. Make the repository public, once the CI workflow is green on `main`: scan the whole history for secrets first, run
+   no `review` or `release` workflow on fork PRs, and never check out a fork's code under `pull_request_target`.
+4. `config.json` and `job.cs` (state, legal moves, queue, labels) with unit tests.
+5. `gate.cs` (fast tier, protected paths, test-count, test-first and coverage checks; push only after a pass) with unit
+   tests.
+6. `route.cs` with unit tests.
+7. Agents: intake, spec-writer, builder.
+8. Agents: reviewer-code, reviewer-security, approver; `job.cs merge`.
+9. The `/workshop` skill; first end-to-end run on a small issue at concurrency 1.
+10. `shoot.cs`, Playwright MCP, reviewer-ui and reviewer-ux.
+11. The slow tier and the snapshot rules in `gate.cs --merge`.
+12. Cost per job from transcripts, and a dashboard if it's still wanted.
+
+## Decisions
+
+- **Merge method: squash** (`gh pr merge --squash`), decided 2026-12-06.
+- **Concurrency: 2**, decided 2026-12-07 as a trial; it was 1. Two jobs are built and reviewed side by side and merged
+  one at a time. The second brings in `main` before its next gate, and goes back to the builder if their changes
+  conflict. Change it only by a decision recorded here.
+- **Everything is checked locally before a push**, decided 2026-12-06: lints, build and tests run in the gate, and the
+  branch is pushed only when they pass.
+- **Test-first**, decided 2026-12-06: see "Test-first".
+
+## One list of checks for the gate and CI
+
+The owner has a CI workflow that runs the xUnit test projects, so a separate `checks.sh` list would repeat it. To keep
+one definition:
+
+- `factory/checks.sh` is the only place the commands live (with `--merge` for the slow tier).
+- The CI workflow runs `factory/checks.sh` and `factory/checks.sh --merge` instead of its own copies of the commands,
+  keeping its own setup steps (SDK, pnpm, Playwright browsers, secrets) and coverage upload.
+- The gate keeps running `checks.sh` locally before reviewers start: minutes on this machine instead of a round trip
+  through GitHub Actions on every build round.
+- Before merging, `job.cs merge` also requires the PR's CI checks to be green, so a merge never rests on the local run
+  alone.
+- CI stays one job rather than one job per test project, which would restore and build again in each job. The run's
+  page shows each check's and test project's result through `checks.sh`'s summary instead (#453).
+
+To revisit once the CI workflow is in the repository. If the workflow must keep its own steps, the gate reads the same
+project list the workflow uses rather than a second hand-kept list.

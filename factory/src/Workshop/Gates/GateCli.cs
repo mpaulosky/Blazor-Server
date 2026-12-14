@@ -1,0 +1,142 @@
+// =============================================
+// Copyright (c) 2026. All rights reserved.
+// File Name :     GateCli.cs
+// Company :       mpaulosky
+// Author :        mpaulosky
+// Solution Name : Workshop
+// Project Name :  Workshop
+// =============================================
+
+using System.Globalization;
+
+
+namespace Workshop.Gates;
+
+/// <summary>
+///   The command of <c>factory/bin/gate.cs</c>: gates the job's worktree at <c>.worktrees/&lt;issue&gt;</c> and records
+///   the result in <c>factory/jobs/&lt;issue&gt;/</c>. It never moves the job; <c>job.cs</c> does that.
+/// </summary>
+/// <param name="gate">Gates the job and counts <c>main</c>'s tests; this command only parses the arguments and prints.</param>
+/// <param name="output">Where the verdict goes.</param>
+/// <param name="error">Where refusals and usage go.</param>
+public sealed class GateCli(Gate gate, TextWriter output, TextWriter error)
+{
+	private const int Passed = 0;
+	private const int Failed = 1;
+	private const int BadArguments = 2;
+	private const string Usage = """
+		usage: gate <issue> [--merge] [--push]
+		       gate --baseline
+		       gate --long-lines <tree>
+		""";
+
+	/// <summary>
+	///   Runs the gate.
+	/// </summary>
+	/// <param name="args">
+	///   The issue number, then <c>--merge</c> to run the slow tier and <c>--push</c> to push on a pass; or
+	///   <c>--baseline</c>; or <c>--long-lines</c> and a tree, whose added lines alone are judged against the line width.
+	/// </param>
+	/// <param name="cancellationToken">Stops the run.</param>
+	/// <returns>0 when the job passed, 1 when it failed or couldn't be gated, 2 when the arguments were wrong.</returns>
+	public async Task<int> RunAsync(IReadOnlyList<string> args, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(args);
+		if (args is ["--baseline"])
+		{
+			return await BaselineAsync(cancellationToken).ConfigureAwait(false);
+		}
+
+		if (args is ["--long-lines", string tree])
+		{
+			return await LongLinesAsync(tree, cancellationToken).ConfigureAwait(false);
+		}
+
+		(string? text, bool merge, bool push) = args switch
+		{
+			[string only] => (only, false, false),
+			[string first, "--push"] => (first, false, true),
+			[string first, "--merge"] => (first, true, false),
+			[string first, "--merge", "--push"] => (first, true, true),
+			_ => ((string?)null, false, false),
+		};
+		if (text is null
+			|| !int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int issue)
+			|| issue <= 0)
+		{
+			await error.WriteLineAsync(Usage.AsMemory(), cancellationToken).ConfigureAwait(false);
+			return BadArguments;
+		}
+
+		Outcome<GateRun> outcome = await gate.GateJobAsync(issue, merge, push, cancellationToken).ConfigureAwait(false);
+		if (outcome.Value is not GateRun run)
+		{
+			return await RefuseAsync(outcome.ErrorCode ?? "Gate.Unknown", outcome.Message ?? string.Empty, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		string verdict = run.Passed ? "PASS" : "FAIL";
+		await WriteAsync(output, $"{verdict} {issue} at {run.Head}", cancellationToken).ConfigureAwait(false);
+		foreach (GateFailure failure in run.Failures)
+		{
+			await WriteAsync(output, $"{failure.Code}: {failure.Message}", cancellationToken).ConfigureAwait(false);
+		}
+
+		if (run.ErrorCode is not null)
+		{
+			return await RefuseAsync(run.ErrorCode, run.Message ?? string.Empty, cancellationToken).ConfigureAwait(false);
+		}
+
+		if (run.Pushed)
+		{
+			await WriteAsync(output, $"PUSHED {issue}", cancellationToken).ConfigureAwait(false);
+		}
+
+		return run.Passed ? Passed : Failed;
+	}
+
+	private async Task<int> BaselineAsync(CancellationToken cancellationToken)
+	{
+		Outcome<TestBaseline> outcome = await gate.BaselineAsync(cancellationToken).ConfigureAwait(false);
+		if (outcome.Value is not TestBaseline baseline)
+		{
+			return await RefuseAsync(outcome.ErrorCode ?? "Gate.Unknown", outcome.Message ?? string.Empty, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		await WriteAsync(
+			output,
+			string.Create(CultureInfo.InvariantCulture, $"BASELINE {baseline.Tests} tests at {baseline.Head}"),
+			cancellationToken).ConfigureAwait(false);
+		return Passed;
+	}
+
+	private async Task<int> LongLinesAsync(string tree, CancellationToken cancellationToken)
+	{
+		Outcome<IReadOnlyList<GateFailure>> outcome =
+			await gate.LongLinesAsync(tree, cancellationToken).ConfigureAwait(false);
+		if (outcome.Value is not IReadOnlyList<GateFailure> failures)
+		{
+			return await RefuseAsync(outcome.ErrorCode ?? "Gate.Unknown", outcome.Message ?? string.Empty, cancellationToken)
+				.ConfigureAwait(false);
+		}
+
+		foreach (GateFailure failure in failures)
+		{
+			await WriteAsync(output, $"{failure.Code}: {failure.Message}", cancellationToken).ConfigureAwait(false);
+		}
+
+		return failures.Count == 0 ? Passed : Failed;
+	}
+
+	private static Task WriteAsync(TextWriter writer, string line, CancellationToken cancellationToken)
+	{
+		return writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+	}
+
+	private async Task<int> RefuseAsync(string code, string message, CancellationToken cancellationToken)
+	{
+		await WriteAsync(error, $"{code}: {message}", cancellationToken).ConfigureAwait(false);
+		return Failed;
+	}
+}

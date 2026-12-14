@@ -438,3 +438,7 @@ docs/coverage/
 # Personal screenshots and JetBrains Junie agent files
 .images/
 .junie/
+# The Workshop: job state, per-job worktrees, and its scripts in factory/bin/
+/factory/jobs/
+!/factory/bin/
+/.worktrees/
