@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.197](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.197) | 2026-12-14 | fix(checks): Add the ReportGenerator tool manifest so the Gate can measure coverage | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-517-fix-checks-add-the-reportgenerator-tool-manifest-so-the-gate-can-measure-coverage.md) |
 | [v0.0.196](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.196) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.57 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-513-chore-workshop-reapply-the-workshop-v0-2-57.md) |
 | [v0.0.195](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.195) | 2026-12-14 | feat(preview): Add the preview host with fake sign-in | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-509-feat-preview-add-the-preview-host-with-fake-sign-in.md) |
 | [v0.0.194](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.194) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.54 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-507-chore-workshop-reapply-the-workshop-v0-2-54.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.190](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.190) | 2026-12-14 | fix(ci): Finish the Aspire 17 dnx setup | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-472-fix-ci-finish-the-aspire-17-dnx-setup.md) |
 | [v0.0.189](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.189) | 2026-12-14 | fix(ci): Run Dependabot auto-merge on pull_request | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-492-fix-ci-run-dependabot-auto-merge-on-pull-request.md) |
 | [v0.0.188](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.188) | 2026-11-29 | build(deps): Upgrade Aspire to 17.0.0 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-29-pr-470-build-deps-upgrade-aspire-to-17-0-0.md) |
-| [v0.0.187](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.187) | 2026-11-23 | chore(deps): Remove the central package pins no project references | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-11-23-pr-465-chore-deps-remove-the-central-package-pins-no-project-references.md) |
 
 <!-- RELEASES_END -->
 
