@@ -249,6 +249,81 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 	}
 
 	[Fact]
+	public void Start_KestrelEndpointNotLoopback_IsRefused()
+	{
+		// Arrange
+		Dictionary<string, string> settings = new()
+		{
+			["Kestrel:Endpoints:Network:Url"] = "http://0.0.0.0:0",
+		};
+
+		// Act
+		Action start = () => PreviewHost.Start(PreviewHostFixture.ProcessEnvironment, settings).Dispose();
+
+		// Assert
+		start.Should().Throw<InvalidOperationException>().WithMessage("*refused http://0.0.0.0:*");
+	}
+
+	[Theory]
+	[InlineData("evil.example")]
+	[InlineData("127.0.0.1.nip.io")]
+	public async Task Get_HostHeaderNotLoopback_Returns400(string hostHeader)
+	{
+		// Arrange
+		using HttpClient client = NoRedirectClient();
+		using HttpRequestMessage request = new(HttpMethod.Get, new Uri("/authentication/login", UriKind.Relative));
+		request.Headers.Host = hostHeader;
+
+		// Act
+		using HttpResponseMessage response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+		// Assert
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		response.Headers.Contains("Set-Cookie").Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task RunAsync_EnvironmentNotDevelopment_WritesTheRefusalAndReturns1()
+	{
+		// Arrange
+		Dictionary<string, string?> environment = new()
+		{
+			[PreviewHost.EnvironmentVariable] = "Production",
+			[PreviewHost.UrlsVariable] = "http://127.0.0.1:0",
+		};
+		using StringWriter output = new();
+		using StringWriter error = new();
+
+		// Act
+		int exitCode = await PreviewHost.RunAsync(environment, output, error, TestContext.Current.CancellationToken);
+
+		// Assert
+		exitCode.Should().Be(1);
+		output.ToString().Should().BeEmpty();
+		error.ToString().Should().Be(
+			"preview: The preview signs anyone in, so it runs only in Development; ASPNETCORE_ENVIRONMENT is Production."
+			+ Environment.NewLine);
+	}
+
+	[Fact]
+	public async Task RunAsync_StoppedByItsCaller_WritesItsAddressAndReturns0()
+	{
+		// Arrange
+		using StringWriter output = new();
+		using StringWriter error = new();
+		using CancellationTokenSource stop = new();
+		await stop.CancelAsync();
+
+		// Act
+		int exitCode = await PreviewHost.RunAsync(PreviewHostFixture.ProcessEnvironment, output, error, stop.Token);
+
+		// Assert
+		exitCode.Should().Be(0);
+		error.ToString().Should().BeEmpty();
+		output.ToString().Should().MatchRegex(@"^preview: serving http://127\.0\.0\.1:[1-9][0-9]*/\r?\n$");
+	}
+
+	[Fact]
 	public async Task GetStylesheet_FromHomePage_ServesAppCss()
 	{
 		// Arrange

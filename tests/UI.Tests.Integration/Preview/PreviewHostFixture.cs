@@ -20,7 +20,7 @@ public sealed class PreviewHostFixture : IAsyncLifetime
 	/// <summary>
 	///   The process environment the host is started with: Development, on a port the OS picks.
 	/// </summary>
-	public static IReadOnlyDictionary<string, string?> Environment { get; } = new Dictionary<string, string?>
+	public static IReadOnlyDictionary<string, string?> ProcessEnvironment { get; } = new Dictionary<string, string?>
 	{
 		[PreviewHost.EnvironmentVariable] = "Development",
 		[PreviewHost.UrlsVariable] = "http://127.0.0.1:0",
@@ -36,7 +36,7 @@ public sealed class PreviewHostFixture : IAsyncLifetime
 	/// <inheritdoc />
 	public ValueTask InitializeAsync()
 	{
-		_host = PreviewHost.Start(Environment);
+		_host = PreviewHost.Start(ProcessEnvironment);
 
 		return ValueTask.CompletedTask;
 	}
