@@ -158,5 +158,15 @@
 		"testFolders": [
 			"tests/"
 		]
+	},
+	"ci": {
+		"testEnv": true,
+		"env": {
+			"ASPIRE_ALLOW_UNSECURED_TRANSPORT": "true",
+			"COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+		},
+		"setup": [
+			"bash .github/ci/expose-dnx.sh"
+		]
 	}
 }
