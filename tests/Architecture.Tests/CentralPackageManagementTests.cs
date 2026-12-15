@@ -30,6 +30,32 @@ public partial class CentralPackageManagementTests
 	[GeneratedRegex("<PackageVersion\\s+Include\\s*=\\s*\"([^\"]+)\"\\s+Version\\s*=\\s*\"([^\"]+)\"")]
 	private static partial Regex PackageVersionPattern();
 
+	internal static string[] FindAspNetCorePackagesOn10x(string packagesProps)
+	{
+		return
+		[
+			.. FindAspNetCorePackages(packagesProps)
+				.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
+				.Select(package => $"{package.Id} {package.Version}"),
+		];
+	}
+
+	internal static bool HasVersionedPackageReference(string projectContent)
+	{
+		return VersionedPackageReferencePattern().IsMatch(projectContent);
+	}
+
+	private static (string Id, string Version)[] FindAspNetCorePackages(string packagesProps)
+	{
+		return
+		[
+			.. PackageVersionPattern().Matches(packagesProps)
+				.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
+				.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
+					|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)),
+		];
+	}
+
 	[Fact]
 	public void DirectoryPackagesProps_AspNetCorePackageVersions_AreNot10x()
 	{
@@ -38,19 +64,8 @@ public partial class CentralPackageManagementTests
 		string packagesProps = File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Packages.props"));
 
 		// Act
-		(string Id, string Version)[] aspNetCorePackages =
-		[
-			.. PackageVersionPattern().Matches(packagesProps)
-				.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
-				.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
-					|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)),
-		];
-		string[] on10xPackages =
-		[
-			.. aspNetCorePackages
-				.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
-				.Select(package => $"{package.Id} {package.Version}"),
-		];
+		(string Id, string Version)[] aspNetCorePackages = FindAspNetCorePackages(packagesProps);
+		string[] on10xPackages = FindAspNetCorePackagesOn10x(packagesProps);
 
 		// Assert
 		aspNetCorePackages.Select(package => package.Id).Should().Contain(
@@ -58,6 +73,46 @@ public partial class CentralPackageManagementTests
 			"the rule must see the ASP.NET Core packages the Template pins, or it passes vacuously");
 		on10xPackages.Should()
 			.BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
+	}
+
+	[Fact]
+	public void FindAspNetCorePackagesOn10x_PropsWithMixedPackages_ReturnsOnlyAspNetCoreAndExtensionsOn10x()
+	{
+		// Arrange
+		const string packagesProps = """
+			<Project>
+				<ItemGroup>
+					<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.1" />
+					<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+					<PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
+					<PackageVersion Include="Newtonsoft.Json" Version="10.0.3" />
+				</ItemGroup>
+			</Project>
+			""";
+
+		// Act
+		string[] result = FindAspNetCorePackagesOn10x(packagesProps);
+
+		// Assert
+		result.Should().Equal("Microsoft.AspNetCore.Mvc.Testing 10.0.1", "Microsoft.Extensions.Hosting 10.0.0");
+	}
+
+	[Theory]
+	[InlineData("<PackageReference Include=\"Foo\" Version=\"1.2.3\" />", true)]
+	[InlineData("<PackageReference\n\tInclude=\"Foo\"\n\tVersion=\"1.2.3\" />", true)]
+	[InlineData("<PackageReference Include=\"Foo\" />", false)]
+	[InlineData("<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>", false)]
+	public void HasVersionedPackageReference_ProjectContent_MatchesOnlyAVersionAttribute(
+		string projectContent,
+		bool expected)
+	{
+		// Arrange
+
+		// Act
+		bool result = HasVersionedPackageReference(projectContent);
+
+		// Assert
+		result.Should().Be(expected);
 	}
 
 	[Fact]
@@ -70,7 +125,7 @@ public partial class CentralPackageManagementTests
 		// Act
 		string[] projectFilesWithVersionedReferences =
 		[
-			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+			.. projectFiles.Where(path => HasVersionedPackageReference(File.ReadAllText(path))),
 		];
 
 		// Assert
@@ -88,7 +143,7 @@ public partial class CentralPackageManagementTests
 		// Act
 		string[] projectFilesWithVersionedReferences =
 		[
-			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+			.. projectFiles.Where(path => HasVersionedPackageReference(File.ReadAllText(path))),
 		];
 
 		// Assert

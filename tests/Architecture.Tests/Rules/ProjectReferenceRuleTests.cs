@@ -54,9 +54,48 @@ public class ProjectReferenceRuleTests
 		string[] expected = ["Domain", "UI", "UI.Preview"];
 
 		// Act
-		HashSet<string> result = ProjectReferenceRule.FindProjectAssemblyNames();
+		HashSet<string> result = ProjectReferenceRule.FindProjectAssemblyNames(ProjectReferenceRule.FindRepositoryRoot());
 
 		// Assert
 		result.Should().Contain(expected);
+	}
+
+	[Fact]
+	public void FindForbiddenProjectReferences_OwnNameAmongReferencesAndProjects_ExcludesIt()
+	{
+		// Arrange
+		string[] referencedNames = ["Architecture.Tests", "UI", "Domain", "System.Runtime"];
+		HashSet<string> projectAssemblyNames = [with(StringComparer.Ordinal), "Architecture.Tests", "UI", "Domain"];
+		HashSet<string> allowed = [with(StringComparer.Ordinal), "Domain"];
+
+		// Act
+		IReadOnlyList<string> result = ProjectReferenceRule.FindForbiddenProjectReferences(
+			"Architecture.Tests", referencedNames, projectAssemblyNames, allowed);
+
+		// Assert
+		result.Should().Equal("UI");
+	}
+
+	[Fact]
+	public void FindProjectAssemblyNames_RootWithoutPreviewFolder_ReturnsTheSrcProjectNames()
+	{
+		// Arrange
+		string repositoryRoot = Path.Combine(Path.GetTempPath(), $"architecture-tests-{Guid.NewGuid():N}");
+		string projectFolder = Path.Combine(repositoryRoot, "src", "Sample");
+		Directory.CreateDirectory(projectFolder);
+		File.WriteAllText(Path.Combine(projectFolder, "Sample.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+
+		try
+		{
+			// Act
+			Func<HashSet<string>> act = () => ProjectReferenceRule.FindProjectAssemblyNames(repositoryRoot);
+
+			// Assert
+			act.Should().NotThrow().Which.Should().BeEquivalentTo(["Sample"]);
+		}
+		finally
+		{
+			Directory.Delete(repositoryRoot, true);
+		}
 	}
 }
