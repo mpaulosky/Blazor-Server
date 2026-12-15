@@ -61,6 +61,44 @@ public partial class CentralPackageManagementTests
 	}
 
 	[Fact]
+	public void FindAspNetCorePackagesOn10x_PropsWithMixedPackages_ReturnsOnlyAspNetCoreAndExtensionsOn10x()
+	{
+		// Arrange
+		const string packagesProps = """
+			<Project>
+				<ItemGroup>
+					<PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.1" />
+					<PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
+					<PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
+					<PackageVersion Include="Newtonsoft.Json" Version="10.0.3" />
+				</ItemGroup>
+			</Project>
+			""";
+
+		// Act
+		string[] result = FindAspNetCorePackagesOn10x(packagesProps);
+
+		// Assert
+		result.Should().Equal("Microsoft.AspNetCore.Mvc.Testing 10.0.1", "Microsoft.Extensions.Hosting 10.0.0");
+	}
+
+	[Theory]
+	[InlineData("<PackageReference Include=\"Foo\" Version=\"1.2.3\" />", true)]
+	[InlineData("<PackageReference\n\tInclude=\"Foo\"\n\tVersion=\"1.2.3\" />", true)]
+	[InlineData("<PackageReference Include=\"Foo\" />", false)]
+	[InlineData("<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>", false)]
+	public void HasVersionedPackageReference_ProjectContent_MatchesOnlyAVersionAttribute(string projectContent, bool expected)
+	{
+		// Arrange
+
+		// Act
+		bool result = HasVersionedPackageReference(projectContent);
+
+		// Assert
+		result.Should().Be(expected);
+	}
+
+	[Fact]
 	public void SourceProjectFiles_PackageReferences_HaveNoVersionAttribute()
 	{
 		// Arrange
