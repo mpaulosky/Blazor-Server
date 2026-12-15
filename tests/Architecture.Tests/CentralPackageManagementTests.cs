@@ -30,6 +30,32 @@ public partial class CentralPackageManagementTests
 	[GeneratedRegex("<PackageVersion\\s+Include\\s*=\\s*\"([^\"]+)\"\\s+Version\\s*=\\s*\"([^\"]+)\"")]
 	private static partial Regex PackageVersionPattern();
 
+	internal static string[] FindAspNetCorePackagesOn10x(string packagesProps)
+	{
+		return
+		[
+			.. FindAspNetCorePackages(packagesProps)
+				.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
+				.Select(package => $"{package.Id} {package.Version}"),
+		];
+	}
+
+	internal static bool HasVersionedPackageReference(string projectContent)
+	{
+		return VersionedPackageReferencePattern().IsMatch(projectContent);
+	}
+
+	private static (string Id, string Version)[] FindAspNetCorePackages(string packagesProps)
+	{
+		return
+		[
+			.. PackageVersionPattern().Matches(packagesProps)
+				.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
+				.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
+					|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)),
+		];
+	}
+
 	[Fact]
 	public void DirectoryPackagesProps_AspNetCorePackageVersions_AreNot10x()
 	{
@@ -38,19 +64,8 @@ public partial class CentralPackageManagementTests
 		string packagesProps = File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Packages.props"));
 
 		// Act
-		(string Id, string Version)[] aspNetCorePackages =
-		[
-			.. PackageVersionPattern().Matches(packagesProps)
-				.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
-				.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
-					|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)),
-		];
-		string[] on10xPackages =
-		[
-			.. aspNetCorePackages
-				.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
-				.Select(package => $"{package.Id} {package.Version}"),
-		];
+		(string Id, string Version)[] aspNetCorePackages = FindAspNetCorePackages(packagesProps);
+		string[] on10xPackages = FindAspNetCorePackagesOn10x(packagesProps);
 
 		// Assert
 		aspNetCorePackages.Select(package => package.Id).Should().Contain(
@@ -108,7 +123,7 @@ public partial class CentralPackageManagementTests
 		// Act
 		string[] projectFilesWithVersionedReferences =
 		[
-			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+			.. projectFiles.Where(path => HasVersionedPackageReference(File.ReadAllText(path))),
 		];
 
 		// Assert
@@ -126,7 +141,7 @@ public partial class CentralPackageManagementTests
 		// Act
 		string[] projectFilesWithVersionedReferences =
 		[
-			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+			.. projectFiles.Where(path => HasVersionedPackageReference(File.ReadAllText(path))),
 		];
 
 		// Assert

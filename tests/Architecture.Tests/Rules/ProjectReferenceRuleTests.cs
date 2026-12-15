@@ -54,7 +54,7 @@ public class ProjectReferenceRuleTests
 		string[] expected = ["Domain", "UI", "UI.Preview"];
 
 		// Act
-		HashSet<string> result = ProjectReferenceRule.FindProjectAssemblyNames();
+		HashSet<string> result = ProjectReferenceRule.FindProjectAssemblyNames(ProjectReferenceRule.FindRepositoryRoot());
 
 		// Assert
 		result.Should().Contain(expected);

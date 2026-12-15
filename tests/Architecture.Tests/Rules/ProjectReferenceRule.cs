@@ -18,24 +18,32 @@ internal static class ProjectReferenceRule
 
 	public static IReadOnlyList<string> FindForbiddenProjectReferences(Assembly assembly, IReadOnlySet<string> allowed)
 	{
-		HashSet<string> projectAssemblyNames = FindProjectAssemblyNames();
+		HashSet<string> projectAssemblyNames = FindProjectAssemblyNames(FindRepositoryRoot());
 		string assemblyName = assembly.GetName().Name ?? string.Empty;
+		IEnumerable<string> referencedNames = assembly.GetReferencedAssemblies()
+			.Select(referencedAssembly => referencedAssembly.Name ?? string.Empty);
 
+		return FindForbiddenProjectReferences(assemblyName, referencedNames, projectAssemblyNames, allowed);
+	}
+
+	internal static IReadOnlyList<string> FindForbiddenProjectReferences(
+		string assemblyName,
+		IEnumerable<string> referencedNames,
+		IReadOnlySet<string> projectAssemblyNames,
+		IReadOnlySet<string> allowed)
+	{
 		return
 		[
-			.. assembly.GetReferencedAssemblies()
-				.Select(referencedAssembly => referencedAssembly.Name ?? string.Empty)
+			.. referencedNames
 				.Where(projectAssemblyNames.Contains)
 				.Where(name => (name != assemblyName) && !allowed.Contains(name)),
 		];
 	}
 
-	internal static HashSet<string> FindProjectAssemblyNames()
+	internal static HashSet<string> FindProjectAssemblyNames(string repositoryRoot)
 	{
-		string root = FindRepositoryRoot();
-
 		return ProjectFolders
-			.Select(folder => Path.Combine(root, folder))
+			.Select(folder => Path.Combine(repositoryRoot, folder))
 			.Where(Directory.Exists)
 			.SelectMany(folder => Directory.EnumerateFiles(folder, "*.csproj", SearchOption.AllDirectories))
 			.Select(path => Path.GetFileNameWithoutExtension(path))
