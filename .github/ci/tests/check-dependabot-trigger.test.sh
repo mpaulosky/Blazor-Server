@@ -389,10 +389,12 @@ check "a second if: with a space before its colon fails" 1 "line 15 under the en
 	"$(odd_key odd-space 'if : true')"
 check "a second if: as a complex key fails" 1 "line 15 under the enable-auto-merge job isn't a plain key" \
 	"$(odd_key odd-complex $'? if\n    : true')"
+# A - item under a key may sit at the keys' indent, whether it holds a key (- run:) or a plain value.
 check "a block sequence at the job's key indent passes" 0 "runs on pull_request" \
 	"$(document compact-steps "" "  enable-auto-merge:
     if: $valid_if
-    runs-on: ubuntu-latest
+    runs-on:
+    - ubuntu-latest
     steps:
     - run: echo merge")"
 
