@@ -12,7 +12,8 @@ using System.Diagnostics;
 namespace Workshop.Tests.Repository.Bootstrap;
 
 // bootstrap/bootstrap.sh turns a copy of the Template into a Generated App. factory/checks.sh is the Workshop's and
-// can't name the script's own tests, but it runs this project in its fast tier, so they run before every push and in CI.
+// can't name the script's own tests, but it runs this project in its fast tier, so they run before every push and in
+// CI.
 public sealed class BootstrapScriptTests
 {
 	[Fact]
@@ -40,7 +41,9 @@ public sealed class BootstrapScriptTests
 
 		// The pre-push hook runs these tests with its GIT_DIR set, and the script's scratch repositories would then be
 		// this one, so drop it.
-		foreach (string name in start.Environment.Keys.Where(key => key.StartsWith("GIT_", StringComparison.Ordinal)).ToList())
+		List<string> gitVariables =
+			[.. start.Environment.Keys.Where(key => key.StartsWith("GIT_", StringComparison.Ordinal))];
+		foreach (string name in gitVariables)
 		{
 			start.Environment.Remove(name);
 		}
