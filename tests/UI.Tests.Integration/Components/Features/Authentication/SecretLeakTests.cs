@@ -48,10 +48,9 @@ public partial class SecretLeakTests : IClassFixture<UiWebApplicationFactory>
 				services.AddSingleton<ILoggerProvider>(capturingLoggerProvider)));
 		using HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
-		List<HttpResponseMessage> responses = [];
 
 		// Act
-		responses.Add(await client.GetAsync(new Uri("/", UriKind.Relative), cancellationToken));
+		List<HttpResponseMessage> responses = [await client.GetAsync(new Uri("/", UriKind.Relative), cancellationToken)];
 		client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeaderName, "a-user");
 		HttpResponseMessage userHome = await client.GetAsync(new Uri("/", UriKind.Relative), cancellationToken);
 		responses.Add(userHome);

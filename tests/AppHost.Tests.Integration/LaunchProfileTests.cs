@@ -7,7 +7,6 @@
 // Project Name :  AppHost.Tests.Integration
 // =============================================
 
-using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Testing;

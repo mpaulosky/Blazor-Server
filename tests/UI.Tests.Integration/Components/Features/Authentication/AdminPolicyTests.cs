@@ -13,7 +13,6 @@ using Domain.Constants;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -72,7 +71,7 @@ public class AdminPolicyTests : IClassFixture<UiWebApplicationFactory>
 	private static async Task<AuthorizationResult> AuthorizeAgainstAdminPolicyAsync(IServiceProvider services,
 		string roleClaimType, string? roleClaimValue)
 	{
-		List<Claim> claims = [new Claim(ClaimTypes.NameIdentifier, "a-user")];
+		List<Claim> claims = [new(ClaimTypes.NameIdentifier, "a-user")];
 
 		if (roleClaimValue is not null)
 		{
