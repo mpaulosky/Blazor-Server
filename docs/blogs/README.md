@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [docs(triage): Bring the filing rules up to the Workshop's current seed](2026-12-15-pr-557-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) | release,automation |
 | 2026-12-15 | [chore(workshop): Reapply the Workshop v0.2.66](2026-12-15-pr-555-chore-workshop-reapply-the-workshop-v0-2-66.md) | release,automation |
 | 2026-12-15 | [docs(workshop): Describe the Workshop's two tracks and the proposed single track](2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) | release,automation |
 | 2026-12-14 | [chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person](2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) | release,automation |
