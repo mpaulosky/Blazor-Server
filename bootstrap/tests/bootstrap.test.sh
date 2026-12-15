@@ -26,6 +26,7 @@ SETTINGS=(delete-branch-on-merge update-branch merge-commits-off rebase-off squa
 	actions-approve-prs)
 # The folders the rename leaves alone.
 OUTSIDE=(. ':!factory' ':!bootstrap' ':!.github' ':!.claude' ':!docs/adr' ':!docs/plans')
+PROBES=(factory/probe.md bootstrap/probe.md .github/probe.md .claude/probe.md docs/adr/probe.md docs/plans/probe.md)
 TEMPLATE_PORTS=(5112 7161 15112 17161 19112 20112 21161 22161)
 
 # expect <what should hold> <command...>: notes <what should hold> against the current case when the command fails.
@@ -79,6 +80,12 @@ build_pristine() {
 			if [[ -L "$REPO/$file" || -f "$REPO/$file" ]]; then printf '%s\0' "$file"; fi
 		done >"$WORK/files"
 	tar -C "$REPO" --null -T "$WORK/files" -cf - | tar -C "$PRISTINE" -xf -
+	# Each folder the rename leaves alone holds a file with every text it looks for, so walking one always shows.
+	for file in "${PROBES[@]}"; do
+		mkdir -p "$PRISTINE/$(dirname "$file")"
+		printf '%s\n' "# Blazor Server Template" "// Solution Name : Blazor-Server" \
+			"https://github.com/mpaulosky/Blazor-Server" "dotnet build Blazor-Server.slnx" >"$PRISTINE/$file"
+	done
 	git_in "$PRISTINE" init -q -b main
 	git_in "$PRISTINE" config user.name "Bootstrap Test"
 	git_in "$PRISTINE" config user.email "bootstrap-test@example.com"
@@ -92,8 +99,8 @@ sibling() {
 	printf '%s\n' "$3" >"$1/$2/factory/config.json"
 }
 
-# new_copy <name>: a fresh scratch copy with its siblings, its origin and its stubs. Sets COPY, BARE, BIN and the logs.
-new_copy() {
+# select_copy <name>: makes that scratch copy the one bootstrap runs in. Sets COPY, BARE, BIN and the logs.
+select_copy() {
 	local dir="$WORK/$1"
 	COPY="$dir/clones/$SLUG"
 	BARE="$dir/origin.git"
@@ -101,6 +108,12 @@ new_copy() {
 	GH_LOG="$dir/gh.log"
 	DOTNET_LOG="$dir/dotnet.log"
 	CALLS_LOG="$dir/calls.log"
+}
+
+# new_copy <name>: a fresh scratch copy with its siblings, its origin and its stubs, selected.
+new_copy() {
+	local dir="$WORK/$1"
+	select_copy "$1"
 	mkdir -p "$dir/clones" "$BIN"
 	cp -R "$PRISTINE" "$COPY"
 	: >"$GH_LOG"
@@ -117,8 +130,8 @@ new_copy() {
 	git_in "$COPY" remote set-url --push origin "$BARE"
 	git_in "$COPY" push -q origin main
 
-	# gh: logs each call. "pr list" answers with a PR's number once the log shows "pr create" made one, "api" fails
-	# when GH_API_FAILS is set, and reading the Actions permissions answers what GitHub would.
+	# gh: logs each call. "pr list" answers with a PR's number once the log shows "pr create" made one, an "api" call
+	# that holds GH_API_FAILS's text fails, and reading the Actions permissions answers what GitHub would.
 	cat >"$BIN/gh" <<'STUB'
 #!/bin/sh
 case "$*" in
@@ -128,10 +141,12 @@ printf '%s\n' "$*" >>"$GH_LOG"
 printf 'gh %s\n' "$*" >>"$CALLS_LOG"
 case "$*" in
 "api "*)
-	if [ -n "${GH_API_FAILS:-}" ]; then
+	case "$*" in
+	*"${GH_API_FAILS:-no call fails}"*)
 		echo "gh: Not Found (HTTP 404)" >&2
 		exit 1
-	fi
+		;;
+	esac
 	;;
 esac
 case "$*" in
@@ -250,6 +265,9 @@ expect "UI.csproj keeps its UserSecretsId" holds "$REAL/src/UI/UI.csproj" "$secr
 expect "AppHost.csproj keeps its UserSecretsId" holds "$REAL/src/AppHost/AppHost.csproj" "$secrets_id"
 expect "the role claim's namespace stays" holds "$REAL/src/UI/Components/Features/Authentication/Auth0Options.cs" \
 	'public const string DefaultRoleClaimType = "https://blazor-server-template/roles";'
+for file in "${PROBES[@]}"; do
+	expect "$file is there to show a walked folder" has_line "$REAL/$file" "// Solution Name : Blazor-Server"
+done
 expect "UI.csproj keeps its issue reference" holds "$REAL/src/UI/UI.csproj" "mpaulosky/Blazor-Server#409"
 expect "the solution keeps its projects" holds "$REAL/$SLUG.slnx" '<Project Path="src/UI/UI.csproj" />'
 kept=(bootstrap .github .claude docs/adr docs/plans factory ':!factory/config.json' ':!factory/review.md')
@@ -299,6 +317,20 @@ expect "the port base sits under browser" \
 expect "factory/config.json changes in exactly those two lines: $config_diff" same "$(grep -c '' <<<"$config_diff")" 4
 expect "the diff adds the port" has_line <(echo "$config_diff") $'+\t\t"port": 5093'
 expect "the diff adds the port base" has_line <(echo "$config_diff") $'+\t\t"portBase": 5500,'
+# The copy isn't its own sibling: its values, higher here than any sibling's, don't count.
+new_copy own
+own_config="$COPY/factory/config.json"
+sed -e $'s/^\t\t"port": [0-9]*$/\t\t"port": 5200/' -e $'s/^\t\t"portBase": [0-9]*,$/\t\t"portBase": 6000,/' \
+	"$own_config" >"$WORK/own-config.json"
+cat "$WORK/own-config.json" >"$own_config"
+expect "the copy starts with the dashboard's port 5200" has_line "$own_config" $'\t\t"port": 5200'
+expect "the copy starts with the browser's port base 6000" has_line "$own_config" $'\t\t"portBase": 6000,'
+git_in "$COPY" commit -q -a -m "Take ports above every sibling's"
+bootstrap --slug "$SLUG" --title "$TITLE"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "the copy's own port doesn't count: the dashboard's port is 5093" has_line "$own_config" $'\t\t"port": 5093'
+expect "the copy's own port base doesn't count: it is 5500" has_line "$own_config" $'\t\t"portBase": 5500,'
+select_copy real
 finish "the Workshop's ports come after the sibling clones' highest"
 
 # --- 7. The app's launch ports.
@@ -419,8 +451,11 @@ echo "stray" >"$COPY/untracked.txt"
 refused "an untracked file" --slug "$SLUG" --title "$TITLE"
 expect "a refused run calls neither gh nor dotnet: $(cat "$CALLS_LOG")" empty "$(cat "$CALLS_LOG")"
 rm "$COPY/untracked.txt"
-GH_API_FAILS=1 refused "a settings call GitHub refuses" --slug "$SLUG" --title "$TITLE"
-expect "the settings call was tried" holds "$GH_LOG" "api "
+GH_API_FAILS="repos/" refused "GitHub refusing every api call" --slug "$SLUG" --title "$TITLE"
+expect "an api call was tried" holds "$GH_LOG" "api "
+# One refused setting is enough, even the last one, after GitHub answered every call before it.
+GH_API_FAILS="can_approve_pull_request_reviews" refused "GitHub refusing the last setting" --slug "$SLUG" --title "$TITLE"
+expect "the last setting was tried" holds "$GH_LOG" "can_approve_pull_request_reviews=true"
 expect "no pull request is opened after a failed settings call" lacks "$GH_LOG" "pr create"
 finish "bad input or a failed settings call changes nothing"
 
