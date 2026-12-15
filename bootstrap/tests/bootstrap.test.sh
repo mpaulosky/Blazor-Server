@@ -1,0 +1,449 @@
+#!/usr/bin/env bash
+# Tests for bootstrap/bootstrap.sh, which turns a copy of the Template into a Generated App.
+# Each case runs the copy's own script in a scratch copy of this repository, with a stub gh and a stub dotnet first on
+# PATH and pushes going to a local bare repository, so nothing reaches the network, GitHub or the Workshop's doctor.
+# Usage: bootstrap/tests/bootstrap.test.sh
+set -uo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WORK="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$WORK"' EXIT
+
+# Under a git hook, git sets GIT_DIR, and the scratch repositories would change this one instead.
+# shellcheck disable=SC2046 # one variable name per word, on purpose
+unset $(git rev-parse --local-env-vars)
+# The person's own git settings (signing, URL rewrites, hooks) never reach the scratch repositories.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+
+PASSED=0
+FAILED=0
+ERRORS=()
+
+SLUG="Acme-Portal"
+TITLE="Acme Portal"
+SUBJECT="chore(bootstrap): Turn the Template into Acme Portal"
+SETTINGS=(delete-branch-on-merge update-branch merge-commits-off rebase-off squash-title-and-body actions-sha-pinning
+	actions-approve-prs)
+# The folders the rename leaves alone.
+OUTSIDE=(. ':!factory' ':!bootstrap' ':!.github' ':!.claude' ':!docs/adr' ':!docs/plans')
+TEMPLATE_PORTS=(5112 7161 15112 17161 19112 20112 21161 22161)
+
+# expect <what should hold> <command...>: notes <what should hold> against the current case when the command fails.
+expect() {
+	local message="$1"
+	shift
+	"$@" >/dev/null 2>&1 || ERRORS+=("$message")
+}
+
+# finish <description>: closes the current case, which passes when no expectation failed.
+finish() {
+	local error
+	if ((${#ERRORS[@]} == 0)); then
+		PASSED=$((PASSED + 1))
+		echo "ok   - $1"
+	else
+		FAILED=$((FAILED + 1))
+		echo "FAIL - $1"
+		for error in "${ERRORS[@]}"; do echo "       | $error"; done
+	fi
+	ERRORS=()
+}
+
+same() { [[ "$1" == "$2" ]]; }
+differ() { [[ "$1" != "$2" ]]; }
+empty() { [[ -z "$1" ]]; }
+holds() { grep -qF -- "$2" "$1"; }
+lacks() { ! grep -qF -- "$2" "$1"; }
+has_line() { grep -qxF -- "$2" "$1"; }
+no_line() { ! grep -qxF -- "$2" "$1"; }
+line_is() { [[ "$(sed -n "${2}p" "$1")" == "$3" ]]; }
+# count <file> <line>: how many lines of the file are exactly <line>.
+count() { grep -cxF -- "$2" "$1" || true; }
+# between <file> <start line> <end line>: the file's lines from one marker to the other, both included.
+between() { awk -v from="$2" -v to="$3" '$0 == from { on = 1 } on { print } $0 == to { on = 0 }' "$1"; }
+# git_in <copy> <git arguments...>
+git_in() {
+	local copy="$1"
+	shift
+	git -C "$copy" "$@"
+}
+
+# The scratch copy every case starts from: this tree's tracked and untracked-but-not-ignored files, as one commit.
+PRISTINE="$WORK/pristine"
+build_pristine() {
+	local file
+	mkdir -p "$PRISTINE"
+	# Only the files that are there: a tracked file deleted from the tree, or anything that isn't a file, is left out.
+	(cd "$REPO" && git ls-files -z --cached --others --exclude-standard) |
+		while IFS= read -r -d '' file; do
+			if [[ -L "$REPO/$file" || -f "$REPO/$file" ]]; then printf '%s\0' "$file"; fi
+		done >"$WORK/files"
+	tar -C "$REPO" --null -T "$WORK/files" -cf - | tar -C "$PRISTINE" -xf -
+	git_in "$PRISTINE" init -q -b main
+	git_in "$PRISTINE" config user.name "Bootstrap Test"
+	git_in "$PRISTINE" config user.email "bootstrap-test@example.com"
+	git_in "$PRISTINE" add -A
+	git_in "$PRISTINE" commit -q -m "Initial commit"
+}
+
+# sibling <clones folder> <name> <text of factory/config.json>
+sibling() {
+	mkdir -p "$1/$2/factory"
+	printf '%s\n' "$3" >"$1/$2/factory/config.json"
+}
+
+# new_copy <name>: a fresh scratch copy with its siblings, its origin and its stubs. Sets COPY, BARE, BIN and the logs.
+new_copy() {
+	local dir="$WORK/$1"
+	COPY="$dir/clones/$SLUG"
+	BARE="$dir/origin.git"
+	BIN="$dir/bin"
+	GH_LOG="$dir/gh.log"
+	DOTNET_LOG="$dir/dotnet.log"
+	CALLS_LOG="$dir/calls.log"
+	mkdir -p "$dir/clones" "$BIN"
+	cp -R "$PRISTINE" "$COPY"
+	: >"$GH_LOG"
+	: >"$DOTNET_LOG"
+	: >"$CALLS_LOG"
+
+	sibling "$dir/clones" Alpha $'{\n\t"browser": {\n\t\t"portBase": 5100\n\t},\n\t"dashboard": {\n\t\t"port": 5090\n\t}\n}'
+	sibling "$dir/clones" Beta $'{\n\t"browser": {\n\t\t"portBase": 5300\n\t},\n\t"dashboard": {\n\t\t"port": 5092\n\t}\n}'
+	sibling "$dir/clones" Gamma $'{\n\t"concurrency": 1\n}'
+
+	# origin reads as the app's GitHub repository, while pushes go to a local bare one that holds main.
+	git init -q --bare -b main "$BARE"
+	git_in "$COPY" remote add origin "https://github.com/acme/$SLUG.git"
+	git_in "$COPY" remote set-url --push origin "$BARE"
+	git_in "$COPY" push -q origin main
+
+	# gh: logs each call. "pr list" answers with a PR's number once the log shows "pr create" made one, "api" fails
+	# when GH_API_FAILS is set, and reading the Actions permissions answers what GitHub would.
+	cat >"$BIN/gh" <<'STUB'
+#!/bin/sh
+case "$*" in
+"pr list"*) if grep -q '^pr create' "$GH_LOG"; then echo 1; fi ;;
+esac
+printf '%s\n' "$*" >>"$GH_LOG"
+printf 'gh %s\n' "$*" >>"$CALLS_LOG"
+case "$*" in
+"api "*)
+	if [ -n "${GH_API_FAILS:-}" ]; then
+		echo "gh: Not Found (HTTP 404)" >&2
+		exit 1
+	fi
+	;;
+esac
+case "$*" in
+"api repos/{owner}/{repo}/actions/permissions --jq"*) echo "true selected" ;;
+"pr create"*) echo "https://github.com/acme/Acme-Portal/pull/1" ;;
+esac
+exit 0
+STUB
+	# dotnet: logs each call and exits 1, as the doctor does while anything is MISSING.
+	cat >"$BIN/dotnet" <<'STUB'
+#!/bin/sh
+printf '%s\n' "$*" >>"$DOTNET_LOG"
+printf 'dotnet %s\n' "$*" >>"$CALLS_LOG"
+echo "MISSING  secret TEST_ENV"
+exit 1
+STUB
+	chmod +x "$BIN/gh" "$BIN/dotnet"
+}
+
+# bootstrap <arguments...>: runs the copy's script from the copy's root. Sets OUTPUT and STATUS.
+bootstrap() {
+	OUTPUT="$(cd "$COPY" && PATH="$BIN:$PATH" GH_LOG="$GH_LOG" DOTNET_LOG="$DOTNET_LOG" CALLS_LOG="$CALLS_LOG" \
+		GH_API_FAILS="${GH_API_FAILS:-}" bash bootstrap/bootstrap.sh "$@" 2>&1)"
+	STATUS=$?
+}
+
+# state <copy>: what a refused or dry run must leave as it was.
+state() {
+	git_in "$1" status --porcelain
+	git_in "$1" rev-parse HEAD
+	git_in "$1" symbolic-ref --short HEAD
+	git_in "$1" for-each-ref --format='%(refname) %(objectname)'
+	git --git-dir="$BARE" for-each-ref --format='%(refname) %(objectname)'
+}
+
+# ui_port <copy> <http|https>: the UI's launch port for that scheme.
+ui_port() {
+	grep -o "$2://localhost:[0-9]*" "$1/src/UI/Properties/launchSettings.json" | head -n 1 | sed 's/.*://'
+}
+
+build_pristine
+
+# --- 1. A dry run changes nothing.
+new_copy dry
+before="$(state "$COPY")"
+bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+DRY_OUTPUT="$OUTPUT"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "the first line is the Generated App's name" same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
+expect "git status --porcelain is empty" empty "$(git_in "$COPY" status --porcelain)"
+expect "HEAD, the branch and the refs here and on origin are unchanged" same "$(state "$COPY")" "$before"
+expect "the branch is still main" same "$(git_in "$COPY" symbolic-ref --short HEAD)" main
+expect "no local chore/bootstrap" empty "$(git_in "$COPY" for-each-ref refs/heads/chore/bootstrap)"
+expect "no chore/bootstrap on origin" empty "$(git --git-dir="$BARE" for-each-ref refs/heads/chore/bootstrap)"
+expect "gh isn't called: $(cat "$GH_LOG")" empty "$(cat "$GH_LOG")"
+expect "dotnet isn't called: $(cat "$DOTNET_LOG")" empty "$(cat "$DOTNET_LOG")"
+expect "docs/blogs/ keeps its posts" differ "$(ls -A "$COPY/docs/blogs")" "README.md"
+finish "a dry run changes nothing"
+
+# --- The real run that cases 2 to 10 look at.
+new_copy real
+REAL="$COPY"
+bootstrap --slug "$SLUG" --title "$TITLE"
+REAL_OUTPUT="$OUTPUT"
+REAL_STATUS="$STATUS"
+
+# --- 2. A dry run names every change the real run makes.
+dry_paths="$({
+	sed -n -e 's/^would edit //p' -e 's/^would delete //p' <<<"$DRY_OUTPUT"
+	sed -n 's/^would rename \(.*\) to .*$/\1/p' <<<"$DRY_OUTPUT"
+	sed -n 's/^would rename .* to \(.*\)$/\1/p' <<<"$DRY_OUTPUT"
+} | sort -u)"
+real_paths="$(git_in "$REAL" diff --no-renames --name-only main chore/bootstrap 2>&1 | sort -u)"
+expect "the real run exits 0, not $REAL_STATUS: $REAL_OUTPUT" same "$REAL_STATUS" 0
+expect "the real run changes files" differ "$real_paths" ""
+expect "the dry run's paths are the real run's: $(diff <(echo "$dry_paths") <(echo "$real_paths") | head -n 20)" \
+	same "$dry_paths" "$real_paths"
+expect "the dry run names the .slnx rename" has_line <(echo "$DRY_OUTPUT") "would rename Blazor-Server.slnx to $SLUG.slnx"
+for path in src/UI/Properties/launchSettings.json src/AppHost/Properties/launchSettings.json factory/config.json; do
+	expect "the dry run names $path" has_line <(echo "$DRY_OUTPUT") "would edit $path"
+done
+expect "the dry run names the doctor" has_line <(echo "$DRY_OUTPUT") "would run doctor --fix"
+for setting in "${SETTINGS[@]}"; do
+	expect "the dry run names the setting $setting" has_line <(echo "$DRY_OUTPUT") "would set $setting"
+done
+expect "the dry run names the commit and the pull request" \
+	has_line <(echo "$DRY_OUTPUT") "would commit on chore/bootstrap and open a pull request"
+finish "a dry run names every change the real run makes"
+
+# --- 3. The rename.
+for text in "Solution Name : Blazor-Server" "https://github.com/mpaulosky/Blazor-Server" "Blazor-Server.slnx"; do
+	left="$(git_in "$REAL" grep -I -l -F -e "$text" -- "${OUTSIDE[@]}" 2>&1 | head -n 5)"
+	expect "no file still holds '$text': $left" empty "$left"
+done
+left="$(git_in "$REAL" grep -I -l -e '^# Blazor Server Template$' -- "${OUTSIDE[@]}" 2>&1 | head -n 5)"
+expect "no file still holds the line '# Blazor Server Template': $left" empty "$left"
+expect "AppHost.cs's header names the app" line_is "$REAL/src/AppHost/AppHost.cs" 6 "// Solution Name : $SLUG"
+expect "PaletteMenu.razor's header names the app" \
+	line_is "$REAL/src/UI/Components/Features/Palettes/PaletteMenu.razor" 6 "   Solution Name : $SLUG"
+for file in README.md docs/README.md CONTEXT.md; do
+	expect "$file's first line is the title" line_is "$REAL/$file" 1 "# $TITLE"
+done
+expect "docs/index.html's <title> is the title" holds "$REAL/docs/index.html" "<title>$TITLE</title>"
+expect "docs/index.html's <h1> is the title" holds "$REAL/docs/index.html" "<h1>$TITLE</h1>"
+expect "$SLUG.slnx exists" test -f "$REAL/$SLUG.slnx"
+expect "Blazor-Server.slnx is gone" test ! -e "$REAL/Blazor-Server.slnx"
+expect "CLAUDE.md builds the renamed solution" \
+	has_line "$REAL/CLAUDE.md" "dotnet build $SLUG.slnx                         # quick build while iterating"
+expect "the Home page links to the app's repository" \
+	holds "$REAL/src/UI/Components/Features/Home/HomePage.razor" "Href=\"https://github.com/acme/$SLUG\""
+finish "the rename changes the headers, titles, URLs and the solution's name"
+
+# --- 4. What the rename leaves alone.
+secrets_id="<UserSecretsId>94491f6e-auth0-values-3ff40da38702</UserSecretsId>"
+expect "UI.csproj keeps its UserSecretsId" holds "$REAL/src/UI/UI.csproj" "$secrets_id"
+expect "AppHost.csproj keeps its UserSecretsId" holds "$REAL/src/AppHost/AppHost.csproj" "$secrets_id"
+expect "the role claim's namespace stays" holds "$REAL/src/UI/Components/Features/Authentication/Auth0Options.cs" \
+	'public const string DefaultRoleClaimType = "https://blazor-server-template/roles";'
+expect "UI.csproj keeps its issue reference" holds "$REAL/src/UI/UI.csproj" "mpaulosky/Blazor-Server#409"
+expect "the solution keeps its projects" holds "$REAL/$SLUG.slnx" '<Project Path="src/UI/UI.csproj" />'
+kept=(bootstrap .github .claude docs/adr docs/plans factory ':!factory/config.json' ':!factory/review.md')
+expect "the Workshop, the bootstrap, .github, .claude, the ADRs and the plans are unchanged: $(
+	git_in "$REAL" diff --name-only main chore/bootstrap -- "${kept[@]}" 2>&1 | head -n 5
+)" git_in "$REAL" diff --quiet main chore/bootstrap -- "${kept[@]}"
+moved="$(git_in "$REAL" diff --name-status main chore/bootstrap -- src tests preview 2>&1 | grep -v '^M' | head -n 5)"
+expect "no path under src/, tests/ or preview/ is added, deleted or renamed: $moved" empty "$moved"
+finish "the rename leaves namespaces, projects, UserSecretsId, the role claim and the Workshop alone"
+
+# --- 5. The Releases tables and the blog.
+releases=$'<!-- RELEASES_START -->\n\n| Version | Date | Title | Blog post |\n'
+releases+=$'| ------- | ---- | ----- | --------- |\n\n<!-- RELEASES_END -->'
+for file in README.md docs/README.md; do
+	expect "$file's Releases table holds only its header" \
+		same "$(between "$REAL/$file" "<!-- RELEASES_START -->" "<!-- RELEASES_END -->")" "$releases"
+done
+expect "docs/blogs/ holds only README.md: $(find "$REAL/docs/blogs" -mindepth 1 2>/dev/null | head -n 3)" \
+	same "$(ls -A "$REAL/docs/blogs")" "README.md"
+index=$'## Release review posts\n\nThis directory contains concise release-review posts for merged PR releases.\n\n'
+index+=$'| Date | Title | Tags |\n| ---- | ----- | ---- |'
+expect "docs/blogs/README.md keeps its heading, intro and table header" same "$(cat "$REAL/docs/blogs/README.md")" "$index"
+blogs=$'        <!-- BLOGS_HTML_START -->\n        <p class="post-empty">No blog posts yet.</p>\n'
+blogs+=$'        <!-- BLOGS_HTML_END -->'
+expect "docs/index.html shows no blog posts" \
+	same "$(between "$REAL/docs/index.html" "        <!-- BLOGS_HTML_START -->" "        <!-- BLOGS_HTML_END -->")" "$blogs"
+table="$WORK/releases.html"
+between "$REAL/docs/index.html" "        <!-- RELEASES_HTML_START -->" "        <!-- RELEASES_HTML_END -->" >"$table"
+expect "docs/index.html's Releases table has one 'No releases yet.' row" \
+	same "$(count "$table" '              <tr><td colspan="4">No releases yet.</td></tr>')" 1
+expect "that row is the table's only cell" same "$(grep -c '<td' "$table")" 1
+expect "the row sits in the table's body" same "$(between "$table" "            <tbody>" "            </tbody>" | wc -l | tr -d ' ')" 3
+for header in Version Date Title "Blog post"; do
+	expect "the Releases table keeps its '$header' header" has_line "$table" "                <th>$header</th>"
+done
+expect "the Releases table has four headers" same "$(grep -c '<th>' "$table")" 4
+finish "the Releases tables and the blog are reset"
+
+# --- 6. The Workshop's ports.
+config_diff="$(git_in "$REAL" diff main chore/bootstrap -- factory/config.json 2>&1 | grep '^[+-][^+-]')"
+expect "the dashboard's port is 5093" has_line "$REAL/factory/config.json" $'\t\t"port": 5093'
+expect "the browser's port base is 5500" has_line "$REAL/factory/config.json" $'\t\t"portBase": 5500,'
+expect "the port sits under dashboard" \
+	same "$(grep -A 1 '^	"dashboard": {$' "$REAL/factory/config.json" | tail -n 1)" $'\t\t"port": 5093'
+expect "the port base sits under browser" \
+	same "$(grep -A 1 '^	"browser": {$' "$REAL/factory/config.json" | tail -n 1)" $'\t\t"portBase": 5500,'
+expect "factory/config.json changes in exactly those two lines: $config_diff" same "$(grep -c '' <<<"$config_diff")" 4
+expect "the diff adds the port" has_line <(echo "$config_diff") $'+\t\t"port": 5093'
+expect "the diff adds the port base" has_line <(echo "$config_diff") $'+\t\t"portBase": 5500,'
+finish "the Workshop's ports come after the sibling clones' highest"
+
+# --- 7. The app's launch ports.
+ui_settings="$REAL/src/UI/Properties/launchSettings.json"
+host_settings="$REAL/src/AppHost/Properties/launchSettings.json"
+ports="$(grep -o 'localhost:[0-9]*' "$ui_settings" "$host_settings" | sed 's/.*://' | sort -u)"
+http="$(ui_port "$REAL" http)"
+https="$(ui_port "$REAL" https)"
+expect "the two launchSettings.json files hold eight distinct ports: $(tr '\n' ' ' <<<"$ports")" \
+	same "$(grep -c '' <<<"$ports")" 8
+for port in $ports; do
+	expect "port $port is in 10000-32767" test "$port" -ge 10000 -a "$port" -le 32767
+	for old in "${TEMPLATE_PORTS[@]}"; do
+		expect "port $port isn't the Template's $old" differ "$port" "$old"
+	done
+done
+expect "the UI has one http port in both profiles" \
+	same "$(grep -o 'http://localhost:[0-9]*' "$ui_settings" | sort -u | grep -c '')" 1
+expect "the UI's http port is in both profiles" same "$(grep -c "http://localhost:$http\"" "$ui_settings")" 2
+expect "the AppHost has one http port in both profiles" \
+	same "$(grep '"applicationUrl"' "$host_settings" | grep -o 'http://localhost:[0-9]*' | sort -u | grep -c '')" 1
+expect "the AppHost's http port is in both profiles" \
+	same "$(grep '"applicationUrl"' "$host_settings" | grep -c 'http://localhost:[0-9]*"')" 2
+callback="Allowed Callback URLs: http://localhost:$http/callback, https://localhost:$https/callback"
+logout="Allowed Logout URLs: http://localhost:$http/, https://localhost:$https/"
+for file in README.md docs/README.md; do
+	expect "$file no longer names localhost:5112" lacks "$REAL/$file" "localhost:5112"
+	expect "$file no longer names localhost:7161" lacks "$REAL/$file" "localhost:7161"
+	expect "$file names the app's callback URLs" holds "$REAL/$file" \
+		"- **Allowed Callback URLs:** \`http://localhost:$http/callback, https://localhost:$https/callback\`"
+done
+expect "the output holds the callback URLs once: $REAL_OUTPUT" same "$(count <(echo "$REAL_OUTPUT") "$callback")" 1
+expect "the output holds the logout URLs once" same "$(count <(echo "$REAL_OUTPUT") "$logout")" 1
+expect "the output holds no other Auth0 URL line" same "$(grep -c '^Allowed .* URLs:' <<<"$REAL_OUTPUT")" 2
+finish "the app gets its own launch ports and prints its Auth0 URLs"
+
+# --- 8. The Template-only rules.
+MARKER="<!-- Seeded by bootstrap -->"
+expect "factory/review.md has no Template only subsection" no_line "$REAL/factory/review.md" "### Template only"
+expect "factory/review.md has no mediator rule" empty "$(grep '^- a mediator library' "$REAL/factory/review.md")"
+expect "## Security follows ## Out of scope" same \
+	"$(awk 'seen && NF { print; exit } $0 == "## Out of scope" { seen = 1 }' "$REAL/factory/review.md")" "## Security"
+for file in factory/review.md CONTEXT.md; do
+	expect "$file's line 3 is the marker" line_is "$REAL/$file" 3 "$MARKER"
+	expect "$file's line 4 is empty" line_is "$REAL/$file" 4 ""
+	expect "$file's line 2 is empty" line_is "$REAL/$file" 2 ""
+	expect "$file holds the marker once" same "$(count "$REAL/$file" "$MARKER")" 1
+done
+finish "the Template-only rules go and the seeds are marked"
+
+# --- 9. GitHub's settings, the commit and the pull request.
+api="api --silent --method"
+expect "the real run exits 0 although the doctor exits 1: $REAL_OUTPUT" same "$REAL_STATUS" 0
+expect "the doctor runs once, with --fix: $(cat "$DOTNET_LOG")" \
+	same "$(cat "$DOTNET_LOG")" "run factory/bin/doctor.cs -- --fix"
+expect "the doctor runs before any gh call" same "$(head -n 1 "$CALLS_LOG")" "dotnet run factory/bin/doctor.cs -- --fix"
+expect "the output holds the doctor's exit code" holds <(echo "$REAL_OUTPUT") "doctor --fix exited with 1"
+for field in delete_branch_on_merge=true allow_update_branch=true allow_merge_commit=false allow_rebase_merge=false; do
+	expect "gh sets $field" has_line "$GH_LOG" "$api PATCH repos/{owner}/{repo} -F $field"
+done
+expect "gh makes squash commits take the PR title and body" has_line "$GH_LOG" \
+	"$api PATCH repos/{owner}/{repo} -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY"
+expect "gh requires SHA pinning, keeping enabled and allowed_actions as GitHub answered them" has_line "$GH_LOG" \
+	"$api PUT repos/{owner}/{repo}/actions/permissions -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true"
+expect "gh lets Actions approve pull requests" has_line "$GH_LOG" \
+	"$api PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true"
+expect "chore/bootstrap is checked out" same "$(git_in "$REAL" symbolic-ref --short HEAD)" chore/bootstrap
+expect "chore/bootstrap is one commit ahead of main" same "$(git_in "$REAL" rev-list --count main..chore/bootstrap 2>&1)" 1
+expect "main is where it was" same "$(git_in "$REAL" rev-parse main)" "$(git_in "$PRISTINE" rev-parse main)"
+expect "the commit's subject" same "$(git_in "$REAL" log -1 --format=%s chore/bootstrap 2>&1)" "$SUBJECT"
+expect "origin's chore/bootstrap is that commit" \
+	same "$(git --git-dir="$BARE" rev-parse refs/heads/chore/bootstrap 2>&1)" "$(git_in "$REAL" rev-parse chore/bootstrap 2>&1)"
+expect "origin's main is where it was" \
+	same "$(git --git-dir="$BARE" rev-parse refs/heads/main)" "$(git_in "$PRISTINE" rev-parse main)"
+expect "the tree is clean" empty "$(git_in "$REAL" status --porcelain)"
+expect "gh opens one pull request" same "$(grep -c '^pr create' "$GH_LOG")" 1
+created="$(grep '^pr create' "$GH_LOG")"
+expect "the pull request targets main: $created" holds <(echo "$created") "--base main"
+expect "the pull request comes from chore/bootstrap" holds <(echo "$created") "--head chore/bootstrap"
+expect "the pull request has the commit's title" holds <(echo "$created") "--title $SUBJECT"
+expect "gh looks for an open pull request first" \
+	has_line "$GH_LOG" "pr list --head chore/bootstrap --base main --state open --json number --jq .[].number"
+finish "a real run sets the settings, commits on chore/bootstrap and opens one pull request"
+
+# --- 10. A second real run.
+before="$(state "$REAL")"
+cp -R "$REAL" "$WORK/after-first"
+bootstrap --slug "$SLUG" --title "$TITLE"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "git status --porcelain is empty" empty "$(git_in "$REAL" status --porcelain)"
+expect "HEAD, chore/bootstrap and origin's chore/bootstrap are the same commits" same "$(state "$REAL")" "$before"
+expect "the files are the same, byte for byte: $(diff -r -q -x .git "$WORK/after-first" "$REAL" 2>&1 | head -n 5)" \
+	diff -r -q -x .git "$WORK/after-first" "$REAL"
+expect "no second pull request is opened" same "$(grep -c '^pr create' "$GH_LOG")" 1
+expect "the output holds the same callback URLs: $OUTPUT" same "$(count <(echo "$OUTPUT") "$callback")" 1
+expect "the output holds the same logout URLs" same "$(count <(echo "$OUTPUT") "$logout")" 1
+expect "the dashboard's port is still 5093" has_line "$REAL/factory/config.json" $'\t\t"port": 5093'
+finish "a second real run changes nothing"
+
+# --- 11. Refusals.
+new_copy refused
+# refused <what> <arguments...>: the run must exit non-zero and leave the copy as it was.
+refused() {
+	local what="$1" before
+	shift
+	before="$(state "$COPY")"
+	bootstrap "$@"
+	expect "$what exits non-zero" differ "$STATUS" 0
+	expect "$what changes nothing: $OUTPUT" same "$(state "$COPY")" "$before"
+}
+refused "no --slug" --title "$TITLE"
+refused "no --title" --slug "$SLUG"
+refused "the slug Acme/Portal" --slug "Acme/Portal" --title "$TITLE"
+git_in "$COPY" remote set-url origin "https://gitlab.com/acme/$SLUG.git"
+refused "an origin on GitLab" --slug "$SLUG" --title "$TITLE"
+git_in "$COPY" remote set-url origin "https://github.com/acme/$SLUG.git"
+echo "stray" >"$COPY/untracked.txt"
+refused "an untracked file" --slug "$SLUG" --title "$TITLE"
+expect "a refused run calls neither gh nor dotnet: $(cat "$CALLS_LOG")" empty "$(cat "$CALLS_LOG")"
+rm "$COPY/untracked.txt"
+GH_API_FAILS=1 refused "a settings call GitHub refuses" --slug "$SLUG" --title "$TITLE"
+expect "the settings call was tried" holds "$GH_LOG" "api "
+expect "no pull request is opened after a failed settings call" lacks "$GH_LOG" "pr create"
+finish "bad input or a failed settings call changes nothing"
+
+# --- 12. The owner's URL forms and a title full of sed's special characters.
+new_copy literal
+git_in "$COPY" remote set-url origin "git@github.com:acme/$SLUG.git"
+bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+expect "the owner comes from the SSH form: $OUTPUT" same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
+git_in "$COPY" remote set-url origin "https://github.com/acme/$SLUG"
+bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+expect "the owner comes from the https form without .git: $OUTPUT" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
+odd='A&B \1 /Portal|'
+bootstrap --slug "$SLUG" --title "$odd"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "README.md's first line is the title, letter for letter: $(head -n 1 "$COPY/README.md")" \
+	line_is "$COPY/README.md" 1 "# $odd"
+expect "the commit's subject holds the title, letter for letter" \
+	same "$(git_in "$COPY" log -1 --format=%s)" "chore(bootstrap): Turn the Template into $odd"
+# Not in the spec: HTML needs & escaped, so the page shows the title as the person typed it.
+expect "docs/index.html's <title> escapes the title's &" holds "$COPY/docs/index.html" '<title>A&amp;B \1 /Portal|</title>'
+finish "the owner comes from either GitHub URL form and the title is written literally"
+
+echo
+echo "$PASSED passed, $FAILED failed"
+[[ $FAILED -eq 0 ]]
