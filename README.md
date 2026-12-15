@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.0](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.0) | 2026-12-15 | feat(style): Make the Checks enforce the naming and style rules | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-621-feat-style-make-the-checks-enforce-the-naming-and-style-rules.md) |
 | [v0.0.223](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.223) | 2026-12-15 | fix(auth): Add Auth0 roles to a copy of the identity, not the caller's principal | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md) |
 | [v0.0.222](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.222) | 2026-12-15 | feat(menu): Remove the Admin link from the menu | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) |
 | [v0.0.221](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.221) | 2026-12-15 | feat(menu): Make the Welcome greeting the link to the Profile page | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-588-feat-menu-make-the-welcome-greeting-the-link-to-the-profile-page.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.217](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.217) | 2026-12-15 | fix(bootstrap): Quote the title in single quotes in the skill's step 2 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-576-fix-bootstrap-quote-the-title-in-single-quotes-in-the-skill-s-step-2.md) |
 | [v0.0.216](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.216) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-573-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 | [v0.0.215](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.215) | 2026-12-15 | feat(bootstrap): Add the /bootstrap skill and the person's guide | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) |
-| [v0.0.214](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.214) | 2026-12-15 | refactor(style): Enforce file-scoped namespaces and each project's file header | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) |
 
 <!-- RELEASES_END -->
 
