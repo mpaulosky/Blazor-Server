@@ -34,7 +34,7 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 	/// <summary>The environment variable naming the URLs to listen on, separated by <c>;</c>.</summary>
 	public const string UrlsVariable = "ASPNETCORE_URLS";
 
-	private static readonly string[] s_loopbackHosts = ["127.0.0.1", "[::1]", "localhost"];
+	private static readonly string[] LoopbackHosts = ["127.0.0.1", "[::1]", "localhost"];
 
 	private readonly IReadOnlyDictionary<string, string> _settings;
 
@@ -181,7 +181,7 @@ public sealed class PreviewHost : WebApplicationFactory<Program>
 	{
 		return Uri.TryCreate(address, UriKind.Absolute, out Uri? url)
 			&& (url.Scheme == Uri.UriSchemeHttp)
-			&& s_loopbackHosts.Contains(url.Host, StringComparer.OrdinalIgnoreCase);
+			&& LoopbackHosts.Contains(url.Host, StringComparer.OrdinalIgnoreCase);
 	}
 
 	private static void Listen(KestrelServerOptions options, IReadOnlyList<Uri> urls)
