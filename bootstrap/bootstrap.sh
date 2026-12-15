@@ -68,14 +68,35 @@ done
 top="$(git rev-parse --show-toplevel 2>/dev/null)" || die "run this from the root of the copy's clone."
 [[ "$top" == "$(pwd -P)" ]] || die "run this from the root of the copy's clone, $top."
 
+# github_repository <url>: prints <owner>/<repository> for a GitHub URL in one of the two forms, or fails.
+github_repository() {
+	if [[ "$1" =~ ^https://github\.com/([A-Za-z0-9_-]+)/([A-Za-z0-9._-]+)$ ]] ||
+		[[ "$1" =~ ^git@github\.com:([A-Za-z0-9_-]+)/([A-Za-z0-9._-]+)$ ]]; then
+		echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]%.git}"
+	else
+		return 1
+	fi
+}
+
+# A URL can hold a token (https://<user>:<token>@github.com/...), so no message prints a URL that was refused.
+URL_FORMS="https://github.com/<owner>/<repo> or git@github.com:<owner>/<repo>, with no user name or token in it"
+
 origin="$(git remote get-url origin 2>/dev/null)" || die "the clone has no origin remote."
-if [[ "$origin" =~ ^https://github\.com/([A-Za-z0-9_-]+)/([A-Za-z0-9._-]+)$ ]] ||
-	[[ "$origin" =~ ^git@github\.com:([A-Za-z0-9_-]+)/([A-Za-z0-9._-]+)$ ]]; then
-	owner="${BASH_REMATCH[1]}"
-	repository="${BASH_REMATCH[2]%.git}"
-else
-	die "origin ($origin) isn't a GitHub repository: expected https://github.com/<owner>/<repo> or git@github.com:<owner>/<repo>."
-fi
+origin_name="$(github_repository "$origin")" ||
+	die "origin isn't a GitHub repository this script can read: expected $URL_FORMS. See \`git remote -v\`."
+owner="${origin_name%%/*}"
+repository="${origin_name#*/}"
+
+# git pushes to origin's push URLs, which can differ from the URL just checked. Each one must name the same
+# repository, whose name GitHub reads without regard to case, or be a folder on this machine.
+while IFS= read -r push_url; do
+	if push_name="$(github_repository "$push_url")"; then
+		[[ "$(tr '[:upper:]' '[:lower:]' <<<"$push_name")" == "$(tr '[:upper:]' '[:lower:]' <<<"$origin_name")" ]] ||
+			die "origin's push URL names $push_name, not $origin_name: pushes must go to the repository that's set up."
+	elif [[ ! -d "$push_url" ]]; then
+		die "origin's push URL isn't $origin_name on GitHub: expected $URL_FORMS. See \`git remote -v\`."
+	fi
+done < <(git remote get-url --push --all origin 2>/dev/null)
 
 # Every gh call names the origin that was just checked. Left to itself, gh fills {owner}/{repo} and picks a pull
 # request's repository from GH_REPO, its own default or an upstream remote, and the host from GH_HOST.
