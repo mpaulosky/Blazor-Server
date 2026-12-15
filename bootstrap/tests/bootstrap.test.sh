@@ -6,6 +6,15 @@
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# A Generated App keeps this file, and its Checks run it. The cases below need the Template as it was before
+# bootstrap.sh renamed it, and the script takes the Template's solution file as the sign of that, as this does.
+if [[ ! -f "$REPO/Blazor-Server.slnx" ]]; then
+	echo "skipped: already bootstrapped"
+	echo "0 passed, 0 failed"
+	exit 0
+fi
+
 WORK="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$WORK"' EXIT
 
