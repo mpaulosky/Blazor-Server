@@ -229,6 +229,12 @@
             </thead>
             <tbody>
               <tr>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.211">v0.0.211</a></td>
+                <td>2026-12-15</td>
+                <td>fix(ci): Read only the auto-merge job&#x27;s own if: as an AND chain</td>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-561-fix-ci-read-only-the-auto-merge-job-s-own-if-as-an-and-chain.md">Post</a></td>
+              </tr>
+              <tr>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.210">v0.0.210</a></td>
                 <td>2026-12-15</td>
                 <td>docs(triage): Bring the filing rules up to the Workshop&#x27;s current seed</td>
@@ -282,12 +288,6 @@
                 <td>chore(deps): Target .NET 11 and its 11.x packages</td>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-532-chore-deps-target-net-11-and-its-11-x-packages.md">Post</a></td>
               </tr>
-              <tr>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.201">v0.0.201</a></td>
-                <td>2026-12-14</td>
-                <td>fix(ui): Show the focus ring on the footer&#x27;s Release and Last Commit links</td>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md">Post</a></td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -298,6 +298,14 @@
         <h2>Blog posts</h2>
         <!-- BLOGS_HTML_START -->
         <ul class="post-grid">
+          <li class="post-card">
+            <article>
+              <p class="post-meta"><time datetime="2026-12-15">15 Dec 2026</time><span class="post-tag">v0.0.211</span></p>
+              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-561-fix-ci-read-only-the-auto-merge-job-s-own-if-as-an-and-chain.md">fix(ci): Read only the auto-merge job&#x27;s own if: as an AND chain</a></h3>
+              <p class="post-excerpt">.github/ci/check-dependabot-trigger.sh guards dependabot-auto-merge.yml, whose job holds a write token. It used to grep the whole file for the two clauses, so &lt;clauses&gt; || true, a clause in another…</p>
+              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/561">PR #561</a></p>
+            </article>
+          </li>
           <li class="post-card">
             <article>
               <p class="post-meta"><time datetime="2026-12-15">15 Dec 2026</time><span class="post-tag">v0.0.210</span></p>
@@ -368,14 +376,6 @@
               <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-532-chore-deps-target-net-11-and-its-11-x-packages.md">chore(deps): Target .NET 11 and its 11.x packages</a></h3>
               <p class="post-excerpt">The Template moves from .NET 10 and C# 14 to .NET 11 and C# 15, with the 11.x ASP.NET Core packages.</p>
               <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/532">PR #532</a></p>
-            </article>
-          </li>
-          <li class="post-card">
-            <article>
-              <p class="post-meta"><time datetime="2026-12-14">14 Dec 2026</time><span class="post-tag">v0.0.201</span></p>
-              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md">fix(ui): Show the focus ring on the footer&#x27;s Release and Last Commit links</a></h3>
-              <p class="post-excerpt">The footer&#x27;s Release and Last Commit links were the only links in the Generated App with no focus ring, so a keyboard Visitor who tabbed to them couldn&#x27;t see where focus was. Both links share the…</p>
-              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/520">PR #520</a></p>
             </article>
           </li>
         </ul>

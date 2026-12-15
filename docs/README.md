@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.211](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.211) | 2026-12-15 | fix(ci): Read only the auto-merge job's own if: as an AND chain | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-561-fix-ci-read-only-the-auto-merge-job-s-own-if-as-an-and-chain.md) |
 | [v0.0.210](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.210) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-557-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
 | [v0.0.209](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.209) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-555-chore-workshop-reapply-the-workshop-v0-2-66.md) |
 | [v0.0.208](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.208) | 2026-12-15 | docs(workshop): Describe the Workshop's two tracks and the proposed single track | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.204](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.204) | 2026-12-14 | chore(workshop): Run up to 3 jobs at once | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) |
 | [v0.0.203](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.203) | 2026-12-14 | chore(workshop): Limit added lines to 120 columns again | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-534-chore-workshop-limit-added-lines-to-120-columns-again.md) |
 | [v0.0.202](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.202) | 2026-12-14 | chore(deps): Target .NET 11 and its 11.x packages | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-532-chore-deps-target-net-11-and-its-11-x-packages.md) |
-| [v0.0.201](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.201) | 2026-12-14 | fix(ui): Show the focus ring on the footer's Release and Last Commit links | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md) |
 
 <!-- RELEASES_END -->
 
