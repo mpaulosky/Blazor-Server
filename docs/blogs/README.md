@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [feat(home): Replace the Home page's Template eyebrow and badge](2026-12-15-pr-586-feat-home-replace-the-home-page-s-template-eyebrow-and-badge.md) | release,automation |
 | 2026-12-15 | [fix(bootstrap): Pass the title to bootstrap.sh on standard input](2026-12-15-pr-579-fix-bootstrap-pass-the-title-to-bootstrap-sh-on-standard-input.md) | release,automation |
 | 2026-12-15 | [docs: Describe publishing a Generated App with its own Auth0 tenant](2026-12-15-pr-580-docs-describe-publishing-a-generated-app-with-its-own-auth0-tenant.md) | release,automation |
 | 2026-12-15 | [fix(bootstrap): Quote the title in single quotes in the skill's step 2](2026-12-15-pr-576-fix-bootstrap-quote-the-title-in-single-quotes-in-the-skill-s-step-2.md) | release,automation |
