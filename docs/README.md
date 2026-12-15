@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.213](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.213) | 2026-12-15 | feat(bootstrap): Add the bootstrap for Generated Apps | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) |
 | [v0.0.212](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.212) | 2026-12-15 | fix(ci): Refuse odd job-level keys and any other job in the auto-merge workflow | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-564-fix-ci-refuse-odd-job-level-keys-and-any-other-job-in-the-auto-merge-workflow.md) |
 | [v0.0.211](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.211) | 2026-12-15 | fix(ci): Read only the auto-merge job's own if: as an AND chain | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-561-fix-ci-read-only-the-auto-merge-job-s-own-if-as-an-and-chain.md) |
 | [v0.0.210](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.210) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-557-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.206](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206) | 2026-12-14 | fix(ui): Say .NET 11 on the Home page and in the docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) |
 | [v0.0.205](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.205) | 2026-12-14 | chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) |
 | [v0.0.204](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.204) | 2026-12-14 | chore(workshop): Run up to 3 jobs at once | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-538-chore-workshop-run-up-to-3-jobs-at-once.md) |
-| [v0.0.203](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.203) | 2026-12-14 | chore(workshop): Limit added lines to 120 columns again | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-534-chore-workshop-limit-added-lines-to-120-columns-again.md) |
 
 <!-- RELEASES_END -->
 
