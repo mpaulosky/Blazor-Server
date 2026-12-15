@@ -75,7 +75,7 @@ public class NavMenuTests : BunitContext
 	[Theory]
 	[InlineData("nav")]
 	[InlineData(MobileMenuSelector)]
-	public void Render_User_MenuAddsProfileBaseRelativeButNotAdmin(string menuSelector)
+	public void Render_User_MenuListsHomeAndTheGreetingAsTheOnlyProfileLink(string menuSelector)
 	{
 		// Arrange
 		AddAuthorization().SetAuthorized("test-user");
@@ -86,8 +86,12 @@ public class NavMenuTests : BunitContext
 		// Assert
 		IElement menu = cut.Find(menuSelector);
 		AssertLink(menu, "Home", "");
-		AssertLink(menu, "Profile", "profile");
+		AssertLinkAbsent(menu, "Profile");
 		AssertLinkAbsent(menu, "Admin");
+
+		// bUnit's User has no name claim, so the greeting reads "Welcome!" alone.
+		IElement profileLink = menu.QuerySelectorAll("a[href='profile']").Should().ContainSingle().Subject;
+		profileLink.TextContent.Trim().Should().Be("Welcome!");
 	}
 
 	[Theory]
@@ -104,7 +108,7 @@ public class NavMenuTests : BunitContext
 		// Assert
 		IElement menu = cut.Find(menuSelector);
 		AssertLink(menu, "Home", "");
-		AssertLink(menu, "Profile", "profile");
+		AssertLinkAbsent(menu, "Profile");
 		AssertLink(menu, "Admin", "admin");
 	}
 
