@@ -41,6 +41,7 @@ The script does the work: this skill changes no file and no setting of its own. 
 nothing and calls neither GitHub nor the Workshop's doctor.
 
 Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn't, ask the person for another.
+Check that the title is one line, has no control character and isn't `BOOTSTRAP_TITLE`; if not, ask for another.
 
 The title goes on standard input, in a heredoc whose end marker is quoted, so the shell runs and expands nothing in it.
 Write it as the person typed it, on the line between the command and the end marker.
