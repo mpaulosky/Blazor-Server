@@ -7,6 +7,8 @@
 // Project Name :  UI.Tests.Unit
 // =============================================
 
+using System.Diagnostics.CodeAnalysis;
+
 using FluentValidation.Results;
 
 using UI.Components.Features.Palettes;
@@ -22,6 +24,23 @@ public class SetPaletteCommandValidatorTests
 		"red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo",
 		"violet", "purple", "fuchsia", "pink", "rose",
 	];
+
+	// CA1308 assumes lowercasing is for a security-sensitive comparison; here the lowercase enum name is the value the
+	// validator accepts, which the Palette cookie requires to be lowercase.
+	[Fact]
+	[SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase",
+		Justification = "The lowercase name is the value the validator accepts, not a normalized comparison key.")]
+	public void ValidPaletteNames_Always_HoldsTheLowercaseNameOfEveryPaletteValueExactlyOnce()
+	{
+		// Arrange
+		string[] expected = [.. Enum.GetValues<Palette>().Select(hue => hue.ToString().ToLowerInvariant())];
+
+		// Act
+		string[] names = [.. ValidPaletteNames.Select(row => row.Data)];
+
+		// Assert
+		names.Should().BeEquivalentTo(expected);
+	}
 
 	[Theory]
 	[MemberData(nameof(ValidPaletteNames))]
