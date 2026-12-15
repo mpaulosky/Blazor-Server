@@ -13,7 +13,8 @@ This is a server-rendered Blazor Web App on .NET 11 and C# 15. `docs/CODING_STAN
 
 - Organize components by feature (Vertical Slice Architecture): a component lives in its feature's `Features/<Feature>/`
   folder, next to that feature's handler, validator, and request and response types.
-- Keep markup in `.razor` files. Move non-trivial logic into a code-behind (`.razor.cs`) or an injected service.
+- Keep markup in `.razor` files. Put all of a component's C# in its `.razor.cs` code-behind, or in an injected service;
+  `.razor` files hold no `@code` or `@functions` block.
 - Get services through `[Inject]` or `@inject`. Never `new` them up.
 - Use the domain terms from `CONTEXT.md`, such as Theme, Palette, Visitor, User, and Admin.
 

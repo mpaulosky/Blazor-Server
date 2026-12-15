@@ -7,6 +7,9 @@
 
 `.editorconfig` at the repo root is the source of truth. This section summarizes the rules from it that matter in review. If the two disagree, `.editorconfig` wins.
 
+The build enforces the naming rules and the style rules `.editorconfig` sets to `warning`: a violation fails the build and the Checks, so review doesn't need to look for them.
+The rest (`if` to a conditional, primary constructors, extra parentheses, one-line `=>` methods, `[GeneratedRegex]`) are suggestions: Rider hints at them, and review judges them.
+
 ### Formatting
 
 - UTF-8, LF line endings, a final newline, and no trailing whitespace (Markdown may keep trailing whitespace).
@@ -25,7 +28,9 @@
   `public private protected internal file static extern new virtual abstract sealed override readonly unsafe required volatile async`.
 - Add parentheses to arithmetic, relational, and other binary expressions when they make precedence clearer.
 - Mark fields `readonly` when they're never reassigned, and mark local functions `static` when they don't capture state. The build enforces both, so a reviewer doesn't need to look for them.
-- Use expression bodies for properties, accessors, indexers, and lambdas. Use block bodies for methods, constructors, operators, and local functions.
+- Use expression bodies for properties, accessors, indexers, and lambdas.
+  Use an expression body (`=>`) for a method whose body fits on one line, where it reads better; otherwise a block body.
+  Use block bodies for constructors, operators, and local functions.
 - Prefer modern expressions: pattern matching (`is null`, `is not`, `is T x`), switch expressions, `?.`, `??`, compound assignment, throw expressions, object and collection initializers, index and
   range operators, deconstruction, and `using` declarations instead of `using` blocks.
 - Use `_` to discard unused values.
@@ -43,6 +48,8 @@
 | Private and protected instance fields | `_` + camelCase | `_orderRepository` |
 | Private and protected `static` fields that aren't `readonly` | `s_` + camelCase | `s_instanceCount` |
 | Locals, local constants, parameters | camelCase | `orderId` |
+
+`s_` is only for a `static` field that isn't `readonly`. A `static readonly` field is PascalCase, whatever its accessibility.
 
 ### Documentation and comments
 
@@ -81,7 +88,7 @@ The repo uses [Central Package Management](https://learn.microsoft.com/nuget/con
 ### Blazor
 
 - Use the component lifecycle methods (`OnInitializedAsync`, `OnParametersSetAsync`) instead of doing work in constructors.
-- Keep markup in `.razor` files. Move non-trivial logic into a code-behind (`.razor.cs`) or an injected service.
+- Keep markup in `.razor` files. Put all of a component's C# in its `.razor.cs` code-behind, or in an injected service; `.razor` files hold no `@code` or `@functions` block.
 - Use `EventCallback` for child-to-parent communication. Call `StateHasChanged()` only when Blazor can't detect the change itself.
 - Style UI with Tailwind CSS v4 utility classes. Avoid inline `style` attributes and one-off CSS.
 - Style every surface for light and dark with `dark:` variants. The `dark` variant follows the OS until the visitor picks a Theme
