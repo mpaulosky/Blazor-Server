@@ -16,8 +16,10 @@
 # the raw file and only the enable-auto-merge job's own if:, the key directly
 # under that job, as a one-line value or a block scalar (#541). It must be an
 # AND chain that holds both clauses as whole parts: a # anywhere in it, an ||,
-# a !, a parenthesis or a quoted scalar is refused, since each could widen the
-# chain or hide what does, and any other part only narrows it.
+# a !, a parenthesis, a $, a brace or a quoted scalar is refused, since each
+# could widen the chain or hide what does, and any other part only narrows it.
+# The chain is split at each && outside a single-quoted string, and an &&
+# inside one, or a string left open, is refused.
 # .github/ci/tests/check-dependabot-trigger.test.sh covers the spellings they
 # accept and refuse.
 set -euo pipefail
@@ -180,11 +182,52 @@ if [[ "$condition" == *"||"* || "$condition" == *"!"* || "$condition" == *"("* |
 	exit 1
 fi
 
+# With ${{ }} beside other text, GitHub reads the if: as a string with the
+# expression's result put in, and a string that isn't empty is true.
+if [[ "$condition" == *"\$"* || "$condition" == *"{"* || "$condition" == *"}"* ]]; then
+	echo "❌ $workflow's enable-auto-merge job's if: must be an AND chain: no \$, { or }, since \${{ }} beside other text is always true." >&2
+	exit 1
+fi
+
+# The chain's parts: split at each && outside a string. GitHub's strings are
+# single-quoted, with '' for a quote inside one, so every quote opens or closes
+# one, and a double quote is an ordinary character. An && inside a string is
+# text to GitHub: splitting there would count a clause that is only part of a
+# string.
+parts=()
+part=""
+in_string=false
+for ((i = 0; i < ${#condition}; i++)); do
+	if [[ "${condition:i:1}" == "'" ]]; then
+		if [[ $in_string == true ]]; then
+			in_string=false
+		else
+			in_string=true
+		fi
+	fi
+	if [[ "${condition:i:2}" == "&&" ]]; then
+		if [[ $in_string == true ]]; then
+			echo "❌ $workflow's enable-auto-merge job's if: must be an AND chain: it has an && inside a quoted string." >&2
+			exit 1
+		fi
+		parts+=("$part")
+		part=""
+		i=$((i + 1))
+	else
+		part+="${condition:i:1}"
+	fi
+done
+if [[ $in_string == true ]]; then
+	echo "❌ $workflow's enable-auto-merge job's if: must be an AND chain: a quoted string in it is never closed." >&2
+	exit 1
+fi
+parts+=("$part")
+
 # A clause counts only as one whole part of the chain: inside a longer part,
 # such as <clause> == false, it means something else.
 has_event=false
 has_actor=false
-while IFS= read -r part; do
+for part in "${parts[@]}"; do
 	trim "$part"
 	if [[ "$trimmed" =~ ^github\.event_name[[:space:]]*==[[:space:]]*[\'\"]pull_request[\'\"]$ ]]; then
 		has_event=true
@@ -192,7 +235,7 @@ while IFS= read -r part; do
 	if [[ "$trimmed" =~ ^github\.event\.pull_request\.user\.login[[:space:]]*==[[:space:]]*[\'\"]dependabot\[bot\][\'\"]$ ]]; then
 		has_actor=true
 	fi
-done <<<"${condition//&&/$'\n'}"
+done
 
 if [[ $has_event != true ]]; then
 	echo "❌ $workflow's enable-auto-merge job's if: doesn't hold github.event_name == 'pull_request' as a whole && part, so every run is skipped." >&2
