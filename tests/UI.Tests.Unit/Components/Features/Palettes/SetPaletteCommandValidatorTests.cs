@@ -17,11 +17,11 @@ public class SetPaletteCommandValidatorTests
 {
 	private readonly SetPaletteCommandValidator _sut = new();
 
-	public static TheoryData<string> ValidPaletteNames => new()
-	{
+	public static TheoryData<string> ValidPaletteNames =>
+	[
 		"red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo",
 		"violet", "purple", "fuchsia", "pink", "rose",
-	};
+	];
 
 	[Theory]
 	[MemberData(nameof(ValidPaletteNames))]

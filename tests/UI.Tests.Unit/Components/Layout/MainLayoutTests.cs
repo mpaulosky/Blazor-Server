@@ -51,7 +51,7 @@ public class MainLayoutTests : BunitContext
 		// Assert
 		// The restyled NavMenu writes the link list once and renders it in both the desktop <nav> and the
 		// <details> mobile menu (see NavMenuTests), so the Home link now appears twice, each base-relative.
-		IReadOnlyList<IElement> homeLinks = cut.FindAll("a").Where(link => link.TextContent.Trim() == "Home").ToList();
+		IReadOnlyList<IElement> homeLinks = [.. cut.FindAll("a").Where(link => link.TextContent.Trim() == "Home")];
 		homeLinks.Should().HaveCount(2);
 		homeLinks.Should().OnlyContain(link => link.GetAttribute("href") == string.Empty);
 	}
