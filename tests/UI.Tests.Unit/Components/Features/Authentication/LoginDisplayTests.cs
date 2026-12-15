@@ -272,7 +272,7 @@ public class LoginDisplayTests : BunitContext
 
 	private sealed class FakeAntiforgeryStateProvider : AntiforgeryStateProvider
 	{
-		public override AntiforgeryRequestToken? GetAntiforgeryToken() =>
+		public override AntiforgeryRequestToken GetAntiforgeryToken() =>
 			new("fake-antiforgery-token", "__RequestVerificationToken");
 	}
 }

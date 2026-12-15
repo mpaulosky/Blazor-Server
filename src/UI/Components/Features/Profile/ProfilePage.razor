@@ -34,19 +34,3 @@
 		</div>
 	</ChildContent>
 </Card>
-
-@code {
-	[CascadingParameter]
-	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-	private IReadOnlyList<Claim> _claims = [];
-
-	protected override async Task OnInitializedAsync()
-	{
-		if (AuthenticationStateTask is not null)
-		{
-			AuthenticationState authenticationState = await AuthenticationStateTask;
-			_claims = [.. authenticationState.User.Claims];
-		}
-	}
-}

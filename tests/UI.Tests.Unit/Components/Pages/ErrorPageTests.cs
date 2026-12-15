@@ -1,6 +1,6 @@
 // ============================================
 // Copyright (c) 2026. All rights reserved.
-// File Name :     ErrorTests.cs
+// File Name :     ErrorPageTests.cs
 // Company :       mpaulosky
 // Author :        Teqslamer
 // Solution Name : Blazor-Server
@@ -17,11 +17,11 @@ using UI.Components.Pages;
 
 namespace UI.Tests.Unit.Components.Pages;
 
-public class ErrorTests : BunitContext
+public class ErrorPageTests : BunitContext
 {
 	private readonly IHostEnvironment _environment = Substitute.For<IHostEnvironment>();
 
-	public ErrorTests()
+	public ErrorPageTests()
 	{
 		Services.AddSingleton(_environment);
 	}
@@ -32,7 +32,7 @@ public class ErrorTests : BunitContext
 		// Arrange
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.FindAll("*").Should().Contain(element => element.TextContent.Trim() == "500");
@@ -44,7 +44,7 @@ public class ErrorTests : BunitContext
 		// Arrange
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.Find("h1").TextContent.Should().Be("Something went wrong");
@@ -56,7 +56,7 @@ public class ErrorTests : BunitContext
 		// Arrange
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.FindAll("p").Should()
@@ -69,7 +69,7 @@ public class ErrorTests : BunitContext
 		// Arrange
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		IElement link = cut.Find("a");
@@ -84,7 +84,7 @@ public class ErrorTests : BunitContext
 		DefaultHttpContext httpContext = new();
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>(parameters => parameters.AddCascadingValue(httpContext));
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>(parameters => parameters.AddCascadingValue(httpContext));
 
 		// Assert
 		IElement badge = cut.Find(".font-mono");
@@ -97,7 +97,7 @@ public class ErrorTests : BunitContext
 		// Arrange
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.FindAll(".font-mono").Should().BeEmpty();
@@ -110,7 +110,7 @@ public class ErrorTests : BunitContext
 		_environment.EnvironmentName.Returns(Environments.Development);
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.Markup.Should().Contain("Development Mode");
@@ -123,7 +123,7 @@ public class ErrorTests : BunitContext
 		_environment.EnvironmentName.Returns(Environments.Production);
 
 		// Act
-		IRenderedComponent<Error> cut = Render<Error>();
+		IRenderedComponent<ErrorPage> cut = Render<ErrorPage>();
 
 		// Assert
 		cut.Markup.Should().NotContain("Development Mode");

@@ -130,7 +130,7 @@ public class PaletteMenuTests : BunitContext
 		{
 			IElement? swatch = button.QuerySelector("span[aria-hidden='true']");
 			swatch.Should().NotBeNull();
-			swatch!.ClassList.Should().Contain($"bg-{hueValue}-500");
+			swatch.ClassList.Should().Contain($"bg-{hueValue}-500");
 		}
 	}
 
@@ -203,12 +203,12 @@ public class PaletteMenuTests : BunitContext
 		IElement details = cut.Find("details");
 		IElement? summary = details.QuerySelector("summary");
 		summary.Should().NotBeNull();
-		summary!.GetAttribute("aria-label").Should().Be($"Palette: {expectedHueName}");
+		summary.GetAttribute("aria-label").Should().Be($"Palette: {expectedHueName}");
 		summary.GetAttribute("title").Should().Be($"Palette: {expectedHueName}");
 
 		IElement? swatch = summary.QuerySelector("span[aria-hidden='true']");
 		swatch.Should().NotBeNull();
-		swatch!.ClassList.Should().Contain($"bg-{expectedHueValue}-500");
+		swatch.ClassList.Should().Contain($"bg-{expectedHueValue}-500");
 	}
 
 	[Fact]
@@ -224,7 +224,7 @@ public class PaletteMenuTests : BunitContext
 		IElement details = cut.Find("details");
 		IElement? panel = details.QuerySelector(":scope > div");
 		panel.Should().NotBeNull();
-		panel!.ClassList.Should().Contain("bg-white");
+		panel.ClassList.Should().Contain("bg-white");
 		panel.ClassList.Should().Contain("dark:bg-slate-900");
 	}
 
@@ -240,7 +240,7 @@ public class PaletteMenuTests : BunitContext
 		// The mobile menu around it is tinted, so the form keeps a slate surface of its own (docs/plans/palette-tint.md).
 		IElement? panel = cut.Find("section").QuerySelector(":scope > div");
 		panel.Should().NotBeNull();
-		panel!.QuerySelector("form").Should().NotBeNull();
+		panel.QuerySelector("form").Should().NotBeNull();
 		panel.ClassList.Should().Contain("bg-white");
 		panel.ClassList.Should().Contain("dark:bg-slate-900");
 	}
@@ -258,7 +258,7 @@ public class PaletteMenuTests : BunitContext
 		IElement details = cut.Find("details");
 		IElement? summary = details.QuerySelector("summary");
 		summary.Should().NotBeNull();
-		summary!.ClassList.Should().Contain("border-accent-200");
+		summary.ClassList.Should().Contain("border-accent-200");
 		summary.ClassList.Should().Contain("dark:border-accent-700");
 		summary.ClassList.Should().NotContain(className =>
 			className.Contains("bg-slate-", StringComparison.Ordinal) ||
@@ -298,7 +298,7 @@ public class PaletteMenuTests : BunitContext
 
 	private sealed class FakeAntiforgeryStateProvider : AntiforgeryStateProvider
 	{
-		public override AntiforgeryRequestToken? GetAntiforgeryToken() =>
+		public override AntiforgeryRequestToken GetAntiforgeryToken() =>
 			new("fake-antiforgery-token", "__RequestVerificationToken");
 	}
 }
