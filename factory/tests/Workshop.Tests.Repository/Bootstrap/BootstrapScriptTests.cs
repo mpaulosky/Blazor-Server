@@ -49,11 +49,22 @@ public sealed class BootstrapScriptTests
 		}
 
 		using Process process = Process.Start(start) ?? throw new InvalidOperationException("bash didn't start.");
-		Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-		Task<string> error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
-		await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+		try
+		{
+			Task<string> output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+			Task<string> error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+			await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
-		return new ScriptResult(process.ExitCode, await output + await error);
+			return new ScriptResult(process.ExitCode, await output + await error);
+		}
+		finally
+		{
+			// A cancelled test would otherwise leave bash and the scratch runs it started going.
+			if (!process.HasExited)
+			{
+				process.Kill(entireProcessTree: true);
+			}
+		}
 	}
 
 	private sealed record ScriptResult(int ExitCode, string Output);
