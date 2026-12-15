@@ -56,7 +56,8 @@ public partial class CentralPackageManagementTests
 		aspNetCorePackages.Select(package => package.Id).Should().Contain(
 			["Microsoft.AspNetCore.Authentication.OpenIdConnect", "Microsoft.AspNetCore.Mvc.Testing"],
 			"the rule must see the ASP.NET Core packages the Template pins, or it passes vacuously");
-		on10xPackages.Should().BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
+		on10xPackages.Should()
+			.BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
 	}
 
 	[Fact]
