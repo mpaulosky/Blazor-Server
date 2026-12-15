@@ -824,6 +824,10 @@ finish "$case_name off the command line"
 SLUG_CHECK='Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn'\''t, ask the'
 SLUG_CHECK+=' person for another.'
 expect "step 2 checks the slug first" has_line "$step" "$SLUG_CHECK"
+# shellcheck disable=SC2016 # the backticks are the skill's Markdown
+TITLE_CHECK='Check that the title is one line, has no control character and isn'\''t `BOOTSTRAP_TITLE`; if not, ask'
+TITLE_CHECK+=' for another.'
+expect "step 2 checks the title first, so no line of it can end the heredoc" has_line "$step" "$TITLE_CHECK"
 heredoc=$'<<\'BOOTSTRAP_TITLE\'\n<title>\nBOOTSTRAP_TITLE'
 dry_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin --dry-run $heredoc"
 real_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin $heredoc"
@@ -865,7 +869,7 @@ refused "a tab in the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\tPort
 refused "an ESC in the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\033Portal')
 finish "a missing title, the old --title, and a title with a line break or another control character are refused"
 
-# --- 29. docs/BOOTSTRAP.md links the publishing guide from its opening, relative to docs/.
+# --- 31. docs/BOOTSTRAP.md links the publishing guide from its opening, relative to docs/.
 publishing_link="[docs/PUBLISHING.md](PUBLISHING.md)"
 expect "the publishing guide is there" test -f "$REPO/docs/PUBLISHING.md"
 expect "the guide links the publishing guide" holds "$GUIDE" "$publishing_link"
