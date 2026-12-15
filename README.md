@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.217](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.217) | 2026-12-15 | fix(bootstrap): Quote the title in single quotes in the skill's step 2 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-576-fix-bootstrap-quote-the-title-in-single-quotes-in-the-skill-s-step-2.md) |
 | [v0.0.216](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.216) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-573-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 | [v0.0.215](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.215) | 2026-12-15 | feat(bootstrap): Add the /bootstrap skill and the person's guide | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) |
 | [v0.0.214](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.214) | 2026-12-15 | refactor(style): Enforce file-scoped namespaces and each project's file header | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.210](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.210) | 2026-12-15 | docs(triage): Bring the filing rules up to the Workshop's current seed | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-557-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) |
 | [v0.0.209](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.209) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-555-chore-workshop-reapply-the-workshop-v0-2-66.md) |
 | [v0.0.208](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.208) | 2026-12-15 | docs(workshop): Describe the Workshop's two tracks and the proposed single track | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) |
-| [v0.0.207](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.207) | 2026-12-14 | chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) |
 
 <!-- RELEASES_END -->
 
