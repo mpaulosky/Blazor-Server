@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [feat(bootstrap): Add the bootstrap for Generated Apps](2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) | release,automation |
 | 2026-12-15 | [fix(ci): Refuse odd job-level keys and any other job in the auto-merge workflow](2026-12-15-pr-564-fix-ci-refuse-odd-job-level-keys-and-any-other-job-in-the-auto-merge-workflow.md) | release,automation |
 | 2026-12-15 | [fix(ci): Read only the auto-merge job's own if: as an AND chain](2026-12-15-pr-561-fix-ci-read-only-the-auto-merge-job-s-own-if-as-an-and-chain.md) | release,automation |
 | 2026-12-15 | [docs(triage): Bring the filing rules up to the Workshop's current seed](2026-12-15-pr-557-docs-triage-bring-the-filing-rules-up-to-the-workshop-s-current-seed.md) | release,automation |
