@@ -140,6 +140,56 @@ public class RoleClaimsTransformationTests
 		result.FindAll(ClaimTypes.Role).Should().BeEmpty();
 	}
 
+	[Fact]
+	public async Task TransformAsync_RolesAdded_LeavesInputPrincipalWithoutRoleClaims()
+	{
+		// Arrange
+		ClaimsPrincipal principal =
+			CreateAuthenticatedPrincipal(new Claim(Auth0Options.DefaultRoleClaimType, "[\"User\",\"Admin\"]"));
+
+		// Act
+		ClaimsPrincipal result = await _sut.TransformAsync(principal);
+
+		// Assert
+		principal.FindAll(ClaimTypes.Role).Should().BeEmpty();
+		result.FindAll(ClaimTypes.Role).Select(claim => claim.Value).Should().BeEquivalentTo("User", "Admin");
+	}
+
+	[Fact]
+	public async Task TransformAsync_PrincipalWithTwoIdentities_KeepsIdentityOrderAndAddsRolesToFirstOnly()
+	{
+		// Arrange
+		ClaimsIdentity first = new([new Claim(Auth0Options.DefaultRoleClaimType, "Admin")], "Test");
+		ClaimsIdentity second = new([], "Second");
+		ClaimsPrincipal principal = new([first, second]);
+
+		// Act
+		ClaimsPrincipal result = await _sut.TransformAsync(principal);
+
+		// Assert
+		ClaimsIdentity[] identities = [.. result.Identities];
+		identities.Select(identity => identity.AuthenticationType).Should().Equal("Test", "Second");
+		identities[0].FindAll(ClaimTypes.Role).Select(claim => claim.Value).Should().Equal("Admin");
+		identities[1].FindAll(ClaimTypes.Role).Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task TransformAsync_RolesAdded_CopyKeepsTheIdentitysClaimsAndAuthenticationType()
+	{
+		// Arrange
+		ClaimsPrincipal principal = CreateAuthenticatedPrincipal(
+			new Claim(ClaimTypes.Name, "ada"),
+			new Claim(Auth0Options.DefaultRoleClaimType, "Admin"));
+
+		// Act
+		ClaimsPrincipal result = await _sut.TransformAsync(principal);
+
+		// Assert
+		result.Identity!.AuthenticationType.Should().Be("Test");
+		result.Identity.Name.Should().Be("ada");
+		result.FindFirst(Auth0Options.DefaultRoleClaimType)!.Value.Should().Be("Admin");
+	}
+
 	private static ClaimsPrincipal CreateAuthenticatedPrincipal(params Claim[] claims) =>
 		new(new ClaimsIdentity(claims, "Test"));
 }
