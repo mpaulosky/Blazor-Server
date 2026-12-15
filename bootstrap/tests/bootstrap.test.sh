@@ -23,6 +23,8 @@ trap 'rm -rf "$WORK"' EXIT
 unset $(git rev-parse --local-env-vars)
 # The person's own git settings (signing, URL rewrites, hooks) never reach the scratch repositories.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+# No case reaches the network, even one whose push URL names GitHub: git may only use local folders.
+export GIT_ALLOW_PROTOCOL=file
 
 PASSED=0
 FAILED=0
@@ -464,7 +466,27 @@ refused "no --title" --slug "$SLUG"
 refused "the slug Acme/Portal" --slug "Acme/Portal" --title "$TITLE"
 git_in "$COPY" remote set-url origin "https://gitlab.com/acme/$SLUG.git"
 refused "an origin on GitLab" --slug "$SLUG" --title "$TITLE"
+# Not in the spec's list (security review, round 2): an origin that holds a token is refused without printing it.
+token="ghp_bootstrapTestToken0123456789"
+git_in "$COPY" remote set-url origin "https://someone:$token@github.com/acme/$SLUG.git"
+refused "an origin that holds a token" --slug "$SLUG" --title "$TITLE"
+expect "the refusal doesn't print the origin's token: $OUTPUT" lacks <(echo "$OUTPUT") "$token"
+expect "the refusal doesn't print the origin's user name either" lacks <(echo "$OUTPUT") "someone"
 git_in "$COPY" remote set-url origin "https://github.com/acme/$SLUG.git"
+# Not in the spec's list (security review, round 2): git pushes to origin's push URL, which the origin check doesn't
+# read. One that names another repository is refused, and one that names the same repository isn't.
+git_in "$COPY" remote set-url --push origin "https://github.com/other/Elsewhere.git"
+refused "a push URL for another GitHub repository" --slug "$SLUG" --title "$TITLE"
+expect "the refusal names the push URL: $OUTPUT" holds <(echo "$OUTPUT") "push URL"
+git_in "$COPY" remote set-url --push origin "https://someone:$token@github.com/acme/$SLUG.git"
+refused "a push URL that holds a token" --slug "$SLUG" --title "$TITLE"
+expect "the refusal doesn't print the push URL's token: $OUTPUT" lacks <(echo "$OUTPUT") "$token"
+git_in "$COPY" remote set-url --push origin "https://gitlab.com/acme/$SLUG.git"
+refused "a push URL on GitLab" --slug "$SLUG" --title "$TITLE"
+git_in "$COPY" remote set-url --push origin "git@github.com:Acme/$SLUG.git"
+bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+expect "a push URL for the same repository over SSH is accepted, not exit $STATUS: $OUTPUT" same "$STATUS" 0
+git_in "$COPY" remote set-url --push origin "$BARE"
 echo "stray" >"$COPY/untracked.txt"
 refused "an untracked file" --slug "$SLUG" --title "$TITLE"
 expect "a refused run calls neither gh nor dotnet: $(cat "$CALLS_LOG")" empty "$(cat "$CALLS_LOG")"
