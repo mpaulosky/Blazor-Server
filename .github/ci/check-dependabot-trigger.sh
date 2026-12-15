@@ -26,7 +26,13 @@
 # quoted string or a flow collection may run over lines that look like keys.
 # So the top-level keys and the job keys must be plain, nothing may follow
 # jobs: or enable-auto-merge: on its line, and the if: must be the job's first
-# key, where no value above it can hold it.
+# key, where no value above it can hold it. The job's own keys must be plain
+# too (#562): a second if: spelled "if":, 'if':, if : or ? if would go
+# uncounted otherwise. A - item under one of them may sit at their indent.
+#
+# The workflow's permissions: are every job's, so enable-auto-merge must be the
+# only job (#562): another one would hold the write token with no if: this
+# check reads.
 # .github/ci/tests/check-dependabot-trigger.test.sh covers the spellings they
 # accept and refuse.
 set -euo pipefail
@@ -96,10 +102,11 @@ block_end() {
 # the last of those. $child_odd is the number of the first line at the keys'
 # indent that isn't a plain key (letters, digits, _ and -) and doesn't match
 # <other lines>, or 0. Such a line is a key GitHub may read and this check
-# can't, or the inside of a quoted string or a flow collection.
+# can't, or the inside of a quoted string or a flow collection. $child_other is
+# the name of the first plain key that isn't <key>, or empty.
 children() {
 	local i text
-	child_indent=-1 child_first=-1 child_count=0 child_line=-1 child_odd=0
+	child_indent=-1 child_first=-1 child_count=0 child_line=-1 child_odd=0 child_other=""
 	for ((i = $1; i < $2; i++)); do
 		indent "${lines[i]}"
 		if [[ $indent -lt 0 || "${lines[i]}" =~ ^[[:space:]]*# ]]; then
@@ -116,7 +123,11 @@ children() {
 		if [[ "$text" =~ ^$3:([[:space:]]|$) ]]; then
 			child_count=$((child_count + 1))
 			child_line=$i
-		elif [[ $child_odd -eq 0 && ! "$text" =~ ^[A-Za-z0-9_-]+:([[:space:]]|$) ]]; then
+		elif [[ "$text" =~ ^[A-Za-z0-9_-]+:([[:space:]]|$) ]]; then
+			if [[ -z "$child_other" ]]; then
+				child_other="${text%%:*}"
+			fi
+		elif [[ $child_odd -eq 0 ]]; then
 			if [[ -z "${4:-}" || ! "$text" =~ $4 ]]; then
 				child_odd=$((i + 1))
 			fi
@@ -184,9 +195,17 @@ if [[ $child_odd -gt 0 ]]; then
 	exit 1
 fi
 
+# The next children call overwrites what this one found.
+other_job="$child_other"
+
+# A block sequence under a key, such as steps:, may sit at the keys' indent.
 job_start=$((child_line + 1))
 block_end "$job_start" "$child_indent"
-children "$job_start" "$block_end" if
+children "$job_start" "$block_end" if "^-([[:space:]]|\$)"
+if [[ $child_odd -gt 0 ]]; then
+	echo "❌ $workflow has no enable-auto-merge job this check can read: line $child_odd under the enable-auto-merge job isn't a plain key." >&2
+	exit 1
+fi
 if [[ $child_count -gt 1 ]]; then
 	echo "❌ $workflow's enable-auto-merge job has more than one if:." >&2
 	exit 1
@@ -313,6 +332,12 @@ fi
 
 if [[ $has_actor != true ]]; then
 	echo "❌ $workflow's enable-auto-merge job's if: doesn't hold github.event.pull_request.user.login == 'dependabot[bot]' as a whole && part, so its write token would enable auto-merge on any PR." >&2
+	exit 1
+fi
+
+# Last, so a workflow that fails another check still gets that check's message.
+if [[ -n "$other_job" ]]; then
+	echo "❌ $workflow has a job other than enable-auto-merge: $other_job. The workflow's permissions: are every job's, so no other job may hold its write token." >&2
 	exit 1
 fi
 
