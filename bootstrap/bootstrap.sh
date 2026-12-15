@@ -77,6 +77,12 @@ else
 	die "origin ($origin) isn't a GitHub repository: expected https://github.com/<owner>/<repo> or git@github.com:<owner>/<repo>."
 fi
 
+# Every gh call names the origin that was just checked. Left to itself, gh fills {owner}/{repo} and picks a pull
+# request's repository from GH_REPO, its own default or an upstream remote, and the host from GH_HOST.
+GITHUB_HOST="github.com"
+api_repository="repos/$owner/$repository"
+pr_repository="$GITHUB_HOST/$owner/$repository"
+
 echo "Generated App: $owner/$slug \"$title\""
 if [[ "$repository" != "$slug" ]]; then
 	echo "bootstrap: warning: origin's repository is '$repository', not '$slug'; the app's links will name '$slug'." >&2
@@ -99,7 +105,7 @@ setting() {
 		echo "would set $name"
 		return
 	fi
-	gh api --silent "$@" || die "GitHub refused the setting $name. No file was changed."
+	gh api --hostname "$GITHUB_HOST" --silent "$@" || die "GitHub refused the setting $name. No file was changed."
 	echo "set $name"
 }
 
@@ -115,7 +121,7 @@ fi
 # Setting the Actions permissions needs "enabled" and replaces the policy, so both go back as GitHub holds them.
 actions_policy=(-F enabled=true)
 if [[ "$dry_run" == false ]]; then
-	policy="$(gh api "repos/{owner}/{repo}/actions/permissions" --jq '"\(.enabled) \(.allowed_actions // "")"')" ||
+	policy="$(gh api --hostname "$GITHUB_HOST" "$api_repository/actions/permissions" --jq '"\(.enabled) \(.allowed_actions // "")"')" ||
 		die "GitHub didn't answer the repository's Actions permissions. No file was changed."
 	read -r actions_enabled allowed_actions <<<"$policy" || true
 	[[ "$actions_enabled" == true || "$actions_enabled" == false ]] ||
@@ -128,24 +134,54 @@ if [[ "$dry_run" == false ]]; then
 	esac
 fi
 
-setting delete-branch-on-merge --method PATCH "repos/{owner}/{repo}" -F delete_branch_on_merge=true
-setting update-branch --method PATCH "repos/{owner}/{repo}" -F allow_update_branch=true
-setting merge-commits-off --method PATCH "repos/{owner}/{repo}" -F allow_merge_commit=false
-setting rebase-off --method PATCH "repos/{owner}/{repo}" -F allow_rebase_merge=false
-setting squash-title-and-body --method PATCH "repos/{owner}/{repo}" \
+setting delete-branch-on-merge --method PATCH "$api_repository" -F delete_branch_on_merge=true
+setting update-branch --method PATCH "$api_repository" -F allow_update_branch=true
+setting merge-commits-off --method PATCH "$api_repository" -F allow_merge_commit=false
+setting rebase-off --method PATCH "$api_repository" -F allow_rebase_merge=false
+setting squash-title-and-body --method PATCH "$api_repository" \
 	-f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
-setting actions-sha-pinning --method PUT "repos/{owner}/{repo}/actions/permissions" \
+setting actions-sha-pinning --method PUT "$api_repository/actions/permissions" \
 	"${actions_policy[@]}" -F sha_pinning_required=true
-setting actions-approve-prs --method PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
+setting actions-approve-prs --method PUT "$api_repository/actions/permissions/workflow" \
 	-F can_approve_pull_request_reviews=true
+
+# The one setting that widens what a workflow may do, so the person is told here and in the pull request.
+APPROVES_NOTICE="GitHub Actions can now create and approve pull requests in $owner/$repository (the setting \
+actions-approve-prs). The Workshop turns it on because the release workflow opens each Release's blog pull request with \
+the workflow's own token when the RELEASE_PR_PAT secret isn't set, and GitHub refuses that without this setting. A \
+workflow can then approve a pull request too, so revisit the setting before main requires an approving review."
+if [[ "$dry_run" == false ]]; then echo "$APPROVES_NOTICE"; fi
 
 # --- The branch. A real run works on chore/bootstrap from here on, so a second run reads what the first one wrote.
 
-if [[ "$dry_run" == false ]]; then
+# Until the changes are written into the clone, a run that fails goes back to where it started, and takes the branch
+# with it if this run made it: a run that stops early changes nothing.
+STAGE=""
+start_branch=""
+start_commit=""
+created_branch=false
+applying=false
+finish() {
+	local status=$?
+	if [[ -n "$STAGE" ]]; then rm -rf "$STAGE"; fi
+	if ((status == 0)) || [[ -z "$start_commit" || "$applying" == true ]]; then return; fi
+	if [[ -n "$start_branch" ]]; then
+		git switch -q "$start_branch" || return
+	else
+		git switch -q --detach "$start_commit" || return
+	fi
+	if [[ "$created_branch" == true ]]; then git branch -q -D "$BRANCH"; fi
+}
+trap finish EXIT
+
+if [[ "$dry_run" == false && "$(git symbolic-ref -q --short HEAD || true)" != "$BRANCH" ]]; then
+	start_branch="$(git symbolic-ref -q --short HEAD || true)"
+	start_commit="$(git rev-parse HEAD)"
 	if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
 		git switch -q "$BRANCH"
 	else
 		git switch -q -c "$BRANCH"
+		created_branch=true
 	fi
 fi
 
@@ -153,7 +189,6 @@ fi
 # and a real run copies it in, so both come from the same steps and the dry run can't name anything else.
 
 STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
 mkdir "$STAGE/files"
 deleted=()
 renamed_from=""
@@ -169,10 +204,16 @@ latest() {
 }
 
 # rewrite <path> <command...>: stages the path's text as the command writes it, reading the latest text on stdin.
+# awk ends its last line with a line break, so a text that had none there gets it taken off again.
 rewrite() {
-	local path="$1"
+	local path="$1" source
 	shift
-	"$@" <"$(latest "$path")" >"$STAGE/next"
+	source="$(latest "$path")"
+	"$@" <"$source" >"$STAGE/next"
+	if [[ -s "$source" && -n "$(tail -c 1 "$source")" ]]; then
+		awk 'NR > 1 { print previous } { previous = $0 } END { printf "%s", previous }' "$STAGE/next" >"$STAGE/trimmed"
+		mv "$STAGE/trimmed" "$STAGE/next"
+	fi
 	mkdir -p "$(dirname "$STAGE/files/$path")"
 	mv "$STAGE/next" "$STAGE/files/$path"
 }
@@ -482,6 +523,7 @@ fi
 subject="chore(bootstrap): Turn the Template into $title"
 
 if ((changes > 0)); then
+	applying=true
 	# cat keeps each file's mode, and only the paths this script changed are staged: anything else left in the tree,
 	# by the doctor for one, stays for the person to look at.
 	for path in ${edited[@]+"${edited[@]}"}; do
@@ -518,11 +560,13 @@ if [[ "$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH" || true)" != "$
 	git push -q -u origin "$BRANCH"
 fi
 
-open_pr="$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[].number')"
+open_pr="$(gh pr list --repo "$pr_repository" --head "$BRANCH" --base main --state open --json number --jq '.[].number')"
 if [[ -n "$open_pr" ]]; then
 	echo "Pull request #$open_pr is already open."
 else
-	gh pr create --base main --head "$BRANCH" --title "$subject" --body "Turns this copy of the Template into $title, as \`bootstrap/bootstrap.sh\` wrote it: the rename, the Releases and blog reset, the app's own ports, and the seed markers.
+	gh pr create --repo "$pr_repository" --base main --head "$BRANCH" --title "$subject" --body "Turns this copy of the Template into $title, as \`bootstrap/bootstrap.sh\` wrote it: the rename, the Releases and blog reset, the app's own ports, and the seed markers.
 
-\`CONTEXT.md\` and \`factory/review.md\` carry \`$MARKER\` until they're rewritten for the app."
+\`CONTEXT.md\` and \`factory/review.md\` carry \`$MARKER\` until they're rewritten for the app.
+
+The script also changed this repository's settings on GitHub, among them one to know about: $APPROVES_NOTICE"
 fi
