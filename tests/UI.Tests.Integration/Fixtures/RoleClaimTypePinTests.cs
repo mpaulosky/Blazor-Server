@@ -68,6 +68,7 @@ public sealed class RoleClaimTypePinTests : IAsyncLifetime
 	{
 		// Arrange
 		OtherRoleClaimType.Should().NotBe(Auth0Options.DefaultRoleClaimType);
+		// xUnit runs InitializeAsync, which sets _factory, before each test.
 		using HttpClient client = _factory!.CreateClient();
 		client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeaderName, "an-admin");
 		client.DefaultRequestHeaders.Add(TestAuthHandler.RoleClaimHeaderName, "Admin");

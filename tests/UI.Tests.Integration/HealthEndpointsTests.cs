@@ -24,7 +24,7 @@ public class HealthEndpointsTests
 	public async Task GetHealthEndpoint_DevelopmentEnvironment_ReturnsOk(string path)
 	{
 		// Arrange
-		using WebApplicationFactory<Program> factory = new UiWebApplicationFactory()
+		await using WebApplicationFactory<Program> factory = new UiWebApplicationFactory()
 			.WithWebHostBuilder(builder => builder.UseEnvironment("Development"));
 		using HttpClient client = factory.CreateClient();
 
@@ -42,7 +42,7 @@ public class HealthEndpointsTests
 	public async Task GetHealthEndpoint_ProductionEnvironment_ReturnsNotFound(string path)
 	{
 		// Arrange
-		using WebApplicationFactory<Program> factory = new UiWebApplicationFactory()
+		await using WebApplicationFactory<Program> factory = new UiWebApplicationFactory()
 			.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
 		using HttpClient client = factory.CreateClient();
 

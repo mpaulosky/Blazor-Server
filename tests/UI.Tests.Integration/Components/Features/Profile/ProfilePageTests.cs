@@ -45,7 +45,7 @@ public class ProfilePageTests : IClassFixture<UiWebApplicationFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.Found);
 		Uri? location = response.Headers.Location;
 		location.Should().NotBeNull();
-		string locationText = location!.OriginalString;
+		string locationText = location.OriginalString;
 		locationText.Should().StartWith(AuthenticationEndpoints.LoginPath);
 		Dictionary<string, StringValues> query =
 			QueryHelpers.ParseQuery(locationText[locationText.IndexOf('?', StringComparison.Ordinal)..]);

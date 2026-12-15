@@ -17,7 +17,7 @@ public class ResultTests
 {
 	private const string ErrorMessage = "Something went wrong.";
 
-	private static readonly object s_details = new { Version = 7 };
+	private static readonly object Details = new { Version = 7 };
 
 	[Fact]
 	public void Ok_NoValue_ReturnsSuccessWithoutError()
@@ -93,13 +93,13 @@ public class ResultTests
 		// Arrange
 
 		// Act
-		Result result = Result.Fail(ErrorMessage, ResultErrorCode.Concurrency, s_details);
+		Result result = Result.Fail(ErrorMessage, ResultErrorCode.Concurrency, Details);
 
 		// Assert
 		result.Failure.Should().BeTrue();
 		result.Error.Should().Be(ErrorMessage);
 		result.ErrorCode.Should().Be(ResultErrorCode.Concurrency);
-		result.Details.Should().BeSameAs(s_details);
+		result.Details.Should().BeSameAs(Details);
 	}
 
 	[Fact]
@@ -140,14 +140,14 @@ public class ResultTests
 		// Arrange
 
 		// Act
-		Result<string> result = Result.Fail<string>(ErrorMessage, ResultErrorCode.Conflict, s_details);
+		Result<string> result = Result.Fail<string>(ErrorMessage, ResultErrorCode.Conflict, Details);
 
 		// Assert
 		result.Failure.Should().BeTrue();
 		result.Value.Should().BeNull();
 		result.Error.Should().Be(ErrorMessage);
 		result.ErrorCode.Should().Be(ResultErrorCode.Conflict);
-		result.Details.Should().BeSameAs(s_details);
+		result.Details.Should().BeSameAs(Details);
 	}
 
 	[Fact]
@@ -187,13 +187,13 @@ public class ResultTests
 		// Arrange
 
 		// Act
-		Result<string> result = Result<string>.Fail(ErrorMessage, ResultErrorCode.Validation, s_details);
+		Result<string> result = Result<string>.Fail(ErrorMessage, ResultErrorCode.Validation, Details);
 
 		// Assert
 		result.Failure.Should().BeTrue();
 		result.Error.Should().Be(ErrorMessage);
 		result.ErrorCode.Should().Be(ResultErrorCode.Validation);
-		result.Details.Should().BeSameAs(s_details);
+		result.Details.Should().BeSameAs(Details);
 	}
 
 	[Fact]
