@@ -47,6 +47,19 @@ public class PaletteExtensionsTests
 	public static TheoryData<Palette> AllHuesExceptBlue =>
 		[.. Enum.GetValues<Palette>().Where(hue => hue != Palette.Blue)];
 
+	[Fact]
+	public void AllHues_Always_HoldsEveryPaletteValueExactlyOnce()
+	{
+		// Arrange
+		Palette[] expected = Enum.GetValues<Palette>();
+
+		// Act
+		Palette[] hues = [.. AllHues.Select(row => row.Data)];
+
+		// Assert
+		hues.Should().BeEquivalentTo(expected);
+	}
+
 	[Theory]
 	[MemberData(nameof(LowercaseNameToHue))]
 	public void FromCookie_KnownLowercaseName_ReturnsThatHue(string cookieValue, Palette expected)
