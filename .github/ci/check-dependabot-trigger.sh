@@ -139,7 +139,7 @@ fi
 # such lines too.
 condition=""
 if [[ $child_count -eq 1 ]]; then
-	condition="${lines[child_line]:child_indent + 3}"
+	condition="${lines[child_line]:child_indent+3}"
 	if [[ "$condition" =~ ^[[:space:]]*[\>\|]-?[[:space:]]*$ ]]; then
 		condition=""
 	fi
