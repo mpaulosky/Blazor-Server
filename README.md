@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.222](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.222) | 2026-12-15 | feat(menu): Remove the Admin link from the menu | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) |
 | [v0.0.221](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.221) | 2026-12-15 | feat(menu): Make the Welcome greeting the link to the Profile page | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-588-feat-menu-make-the-welcome-greeting-the-link-to-the-profile-page.md) |
 | [v0.0.220](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.220) | 2026-12-15 | feat(home): Replace the Home page's Template eyebrow and badge | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-586-feat-home-replace-the-home-page-s-template-eyebrow-and-badge.md) |
 | [v0.0.219](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.219) | 2026-12-15 | fix(bootstrap): Pass the title to bootstrap.sh on standard input | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-579-fix-bootstrap-pass-the-title-to-bootstrap-sh-on-standard-input.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.215](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.215) | 2026-12-15 | feat(bootstrap): Add the /bootstrap skill and the person's guide | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) |
 | [v0.0.214](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.214) | 2026-12-15 | refactor(style): Enforce file-scoped namespaces and each project's file header | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) |
 | [v0.0.213](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.213) | 2026-12-15 | feat(bootstrap): Add the bootstrap for Generated Apps | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) |
-| [v0.0.212](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.212) | 2026-12-15 | fix(ci): Refuse odd job-level keys and any other job in the auto-merge workflow | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-564-fix-ci-refuse-odd-job-level-keys-and-any-other-job-in-the-auto-merge-workflow.md) |
 
 <!-- RELEASES_END -->
 
