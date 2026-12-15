@@ -15,7 +15,7 @@ public class ComponentCodeBehindTests
 {
 	private static readonly string RepositoryRoot = ProjectReferenceRule.FindRepositoryRoot();
 
-	public static TheoryData<string> RazorFiles => new(FindRazorFiles());
+	public static TheoryData<string> RazorFiles => [.. FindRazorFiles()];
 
 	[Theory]
 	[MemberData(nameof(RazorFiles))]
