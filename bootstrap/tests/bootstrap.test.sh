@@ -764,6 +764,16 @@ expect "the section keeps the rule that improvements go into the Workshop" has_l
 	"- Improvements to tooling, checks and settings go into the Workshop (\`mpaulosky/workshop\`), and reach every app through"
 finish "the README's Use this template section links docs/BOOTSTRAP.md and warns against Include all branches"
 
+# --- 27. docs/BOOTSTRAP.md links the publishing guide from its opening, relative to docs/.
+publishing_link="[docs/PUBLISHING.md](PUBLISHING.md)"
+expect "the publishing guide is there" test -f "$REPO/docs/PUBLISHING.md"
+expect "the guide links the publishing guide" holds "$GUIDE" "$publishing_link"
+link_at="$(grep -nF -- "$publishing_link" "$GUIDE" 2>/dev/null | head -n 1 | cut -d: -f1)"
+first_step_at="$(line_of "$GUIDE" '## 1. Add the Auth0 URLs')"
+expect "the link comes before the first step (line ${link_at:-none}, step at ${first_step_at:-none})" \
+	test "${link_at:-0}" -gt 0 -a "${link_at:-0}" -lt "${first_step_at:-0}"
+finish "docs/BOOTSTRAP.md links the publishing guide before its first step"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
