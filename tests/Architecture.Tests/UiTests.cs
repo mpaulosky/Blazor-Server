@@ -23,7 +23,7 @@ public class UiTests
 	{
 		// Arrange
 		Assembly uiAssembly = typeof(App).Assembly;
-		HashSet<string> allowed = new(StringComparer.Ordinal) { "Domain", "ServiceDefaults" };
+		HashSet<string> allowed = [with(StringComparer.Ordinal), "Domain", "ServiceDefaults"];
 
 		// Act
 		IReadOnlyList<string> forbiddenReferences =
@@ -43,12 +43,14 @@ public class UiTests
 		Assembly uiAssembly = typeof(App).Assembly;
 
 		// Act
-		string[] previewReferences = XDocument.Load(uiProjectPath)
-			.Descendants("ProjectReference")
-			.Select(reference => (string?)reference.Attribute("Include") ?? string.Empty)
-			.Where(include => include.Replace('\\', '/').EndsWith("UI.Preview.csproj", StringComparison.OrdinalIgnoreCase))
-			.ToArray();
-		string[] referencedAssemblies = uiAssembly.GetReferencedAssemblies().Select(name => name.Name ?? string.Empty).ToArray();
+		string[] previewReferences =
+		[
+			.. XDocument.Load(uiProjectPath)
+				.Descendants("ProjectReference")
+				.Select(reference => (string?)reference.Attribute("Include") ?? string.Empty)
+				.Where(include => include.Replace('\\', '/').EndsWith("UI.Preview.csproj", StringComparison.OrdinalIgnoreCase)),
+		];
+		string[] referencedAssemblies = [.. uiAssembly.GetReferencedAssemblies().Select(name => name.Name ?? string.Empty)];
 
 		// Assert
 		previewReferences.Should().BeEmpty("the fake sign-in must never be part of the app (ADR 0010)");

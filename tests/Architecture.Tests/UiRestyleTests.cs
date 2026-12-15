@@ -18,12 +18,12 @@ public partial class UiRestyleTests
 {
 	private static readonly string RepositoryRoot = ProjectReferenceRule.FindRepositoryRoot();
 
-	public static TheoryData<string> RazorFiles => new(FindRazorFiles());
+	public static TheoryData<string> RazorFiles => [.. FindRazorFiles()];
 
 	// PaletteMenu.razor keeps slate on its panel, tiles and swatch ring, so each swatch reads true; PaletteMenuTests
 	// holds its <summary> to the surface table instead.
 	public static TheoryData<string> RazorFilesExceptThePaletteMenu =>
-		new(FindRazorFiles().Where(path => !path.EndsWith("/PaletteMenu.razor", StringComparison.Ordinal)));
+		[.. FindRazorFiles().Where(path => !path.EndsWith("/PaletteMenu.razor", StringComparison.Ordinal))];
 
 	[Theory]
 	[MemberData(nameof(RazorFiles))]
