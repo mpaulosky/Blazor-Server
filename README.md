@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.216](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.216) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.68 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-573-chore-workshop-reapply-the-workshop-v0-2-68.md) |
 | [v0.0.215](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.215) | 2026-12-15 | feat(bootstrap): Add the /bootstrap skill and the person's guide | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) |
 | [v0.0.214](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.214) | 2026-12-15 | refactor(style): Enforce file-scoped namespaces and each project's file header | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) |
 | [v0.0.213](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.213) | 2026-12-15 | feat(bootstrap): Add the bootstrap for Generated Apps | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.209](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.209) | 2026-12-15 | chore(workshop): Reapply the Workshop v0.2.66 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-555-chore-workshop-reapply-the-workshop-v0-2-66.md) |
 | [v0.0.208](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.208) | 2026-12-15 | docs(workshop): Describe the Workshop's two tracks and the proposed single track | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) |
 | [v0.0.207](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.207) | 2026-12-14 | chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) |
-| [v0.0.206](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206) | 2026-12-14 | fix(ui): Say .NET 11 on the Home page and in the docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) |
 
 <!-- RELEASES_END -->
 
