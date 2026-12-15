@@ -102,7 +102,9 @@ public partial class CentralPackageManagementTests
 	[InlineData("<PackageReference\n\tInclude=\"Foo\"\n\tVersion=\"1.2.3\" />", true)]
 	[InlineData("<PackageReference Include=\"Foo\" />", false)]
 	[InlineData("<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework></PropertyGroup></Project>", false)]
-	public void HasVersionedPackageReference_ProjectContent_MatchesOnlyAVersionAttribute(string projectContent, bool expected)
+	public void HasVersionedPackageReference_ProjectContent_MatchesOnlyAVersionAttribute(
+		string projectContent,
+		bool expected)
 	{
 		// Arrange
 
