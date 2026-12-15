@@ -7,8 +7,6 @@
 // Project Name :  UI
 // =============================================
 
-using Microsoft.AspNetCore.Components;
-
 namespace UI.Components.Layout;
 
 /// <summary>
