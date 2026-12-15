@@ -108,6 +108,7 @@ public class PublishingGuideTests
 	public void PublishingGuide_StepSection_NamesWhatTheStepChanges(string heading, string literal)
 	{
 		// Arrange
+		ArgumentNullException.ThrowIfNull(literal);
 		string[] lines = ReadLines(GuidePath);
 		bool wholeLine = literal.StartsWith("Never paste", StringComparison.Ordinal);
 
