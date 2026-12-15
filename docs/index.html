@@ -229,6 +229,12 @@
             </thead>
             <tbody>
               <tr>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.223">v0.0.223</a></td>
+                <td>2026-12-15</td>
+                <td>fix(auth): Add Auth0 roles to a copy of the identity, not the caller&#x27;s principal</td>
+                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md">Post</a></td>
+              </tr>
+              <tr>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.222">v0.0.222</a></td>
                 <td>2026-12-15</td>
                 <td>feat(menu): Remove the Admin link from the menu</td>
@@ -282,12 +288,6 @@
                 <td>refactor(style): Enforce file-scoped namespaces and each project&#x27;s file header</td>
                 <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md">Post</a></td>
               </tr>
-              <tr>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.213">v0.0.213</a></td>
-                <td>2026-12-15</td>
-                <td>feat(bootstrap): Add the bootstrap for Generated Apps</td>
-                <td><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md">Post</a></td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -298,6 +298,14 @@
         <h2>Blog posts</h2>
         <!-- BLOGS_HTML_START -->
         <ul class="post-grid">
+          <li class="post-card">
+            <article>
+              <p class="post-meta"><time datetime="2026-12-15">15 Dec 2026</time><span class="post-tag">v0.0.223</span></p>
+              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md">fix(auth): Add Auth0 roles to a copy of the identity, not the caller&#x27;s principal</a></h3>
+              <p class="post-excerpt">RoleClaimsTransformation added the mapped Auth0 roles to the caller&#x27;s own principal as well as to the one it returned. ClaimsPrincipal.Clone() shares its ClaimsIdentity instances, so adding claims…</p>
+              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/617">PR #617</a></p>
+            </article>
+          </li>
           <li class="post-card">
             <article>
               <p class="post-meta"><time datetime="2026-12-15">15 Dec 2026</time><span class="post-tag">v0.0.222</span></p>
@@ -368,14 +376,6 @@
               <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md">refactor(style): Enforce file-scoped namespaces and each project&#x27;s file header</a></h3>
               <p class="post-excerpt">The root .editorconfig now enforces what every C# file already does: a file-scoped namespace and its project&#x27;s file header. No .cs file changes.</p>
               <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/568">PR #568</a></p>
-            </article>
-          </li>
-          <li class="post-card">
-            <article>
-              <p class="post-meta"><time datetime="2026-12-15">15 Dec 2026</time><span class="post-tag">v0.0.213</span></p>
-              <h3 class="post-title"><a href="https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md">feat(bootstrap): Add the bootstrap for Generated Apps</a></h3>
-              <p class="post-excerpt">A Generated App&#x27;s first step: bootstrap/bootstrap.sh turns a fresh copy of the Template into the person&#x27;s own app in one pull request.</p>
-              <p class="post-source"><a href="https://github.com/mpaulosky/Blazor-Server/pull/565">PR #565</a></p>
             </article>
           </li>
         </ul>
