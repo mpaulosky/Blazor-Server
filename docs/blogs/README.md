@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [chore(workshop): Reapply the Workshop v0.2.68](2026-12-15-pr-573-chore-workshop-reapply-the-workshop-v0-2-68.md) | release,automation |
 | 2026-12-15 | [feat(bootstrap): Add the /bootstrap skill and the person's guide](2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) | release,automation |
 | 2026-12-15 | [refactor(style): Enforce file-scoped namespaces and each project's file header](2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) | release,automation |
 | 2026-12-15 | [feat(bootstrap): Add the bootstrap for Generated Apps](2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) | release,automation |
