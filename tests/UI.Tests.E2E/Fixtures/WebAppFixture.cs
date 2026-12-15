@@ -25,8 +25,8 @@ public sealed class WebAppFixture : IAsyncLifetime
 {
 	// A few hundred MB of Chromium, chromium-headless-shell and ffmpeg can take several minutes on a slow link, and
 	// must not race the AppHost's own startup budget below.
-	private static readonly TimeSpan s_installTimeout = TimeSpan.FromMinutes(10);
-	private static readonly TimeSpan s_startupTimeout = TimeSpan.FromMinutes(2);
+	private static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(10);
+	private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(2);
 
 	// Caps a trace file's name well under the 255-byte path-segment limit that both the local file system and CI's
 	// artifact upload enforce, leaving room for the directory and extension.
@@ -36,17 +36,17 @@ public sealed class WebAppFixture : IAsyncLifetime
 	// accident.
 	private const string PlaceholderAuth0Domain = "auth0.placeholder.invalid";
 
-	private static readonly Regex s_unsafeTraceNameCharacters = new("[^A-Za-z0-9._-]", RegexOptions.Compiled);
+	private static readonly Regex UnsafeTraceNameCharacters = new("[^A-Za-z0-9._-]", RegexOptions.Compiled);
 
 	// ci.yml uploads bin/<Configuration>/**/TestResults/playwright-artifacts/ from E2E jobs.
-	private static readonly string s_artifactsDirectory =
+	private static readonly string ArtifactsDirectory =
 		Path.Combine(AppContext.BaseDirectory, "TestResults", "playwright-artifacts");
 
 	private readonly bool _captureTraces =
 		string.Equals(Environment.GetEnvironmentVariable("PLAYWRIGHT_ARTIFACTS"), "true",
 			StringComparison.OrdinalIgnoreCase);
 
-	private readonly object _pendingContextsLock = new();
+	private readonly Lock _pendingContextsLock = new();
 	private readonly List<PendingContext> _pendingContexts = [];
 
 	private int _pageSequence;
@@ -54,12 +54,15 @@ public sealed class WebAppFixture : IAsyncLifetime
 	private DistributedApplication? _application;
 	private IPlaywright? _playwright;
 	private IBrowser? _browser;
-	private Uri? _baseAddress;
 
 	/// <summary>
 	///   The base address of the running <c>WebApp</c> resource.
 	/// </summary>
-	public Uri BaseAddress => _baseAddress ?? throw new InvalidOperationException("The AppHost has not started yet.");
+	public Uri BaseAddress
+	{
+		get => field ?? throw new InvalidOperationException("The AppHost has not started yet.");
+		private set;
+	}
 
 	/// <summary>
 	///   The Auth0 tenant domain the running <c>WebApp</c> resource was configured with.
@@ -118,12 +121,12 @@ public sealed class WebAppFixture : IAsyncLifetime
 
 			using CancellationTokenSource startupTimeout =
 				CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-			startupTimeout.CancelAfter(s_startupTimeout);
+			startupTimeout.CancelAfter(StartupTimeout);
 
 			// The testing builder applies the AppHost's first launch profile, https, and WebApp follows it to the UI's https
 			// profile. http needs no developer certificate, so the tests also run in CI.
 			IDistributedApplicationTestingBuilder builder = await DistributedApplicationTestingBuilder
-				.CreateAsync<global::Projects.AppHost>(["--DOTNET_LAUNCH_PROFILE=http"], startupTimeout.Token);
+				.CreateAsync<Projects.AppHost>(["--DOTNET_LAUNCH_PROFILE=http"], startupTimeout.Token);
 
 			// Aspire parameters resolve lazily, so placeholders set here, only when no user secret or environment
 			// variable already provides a value, still reach the Auth0__* variables the AppHost passes to WebApp.
@@ -138,7 +141,7 @@ public sealed class WebAppFixture : IAsyncLifetime
 			await _application.ResourceNotifications.WaitForResourceHealthyAsync(
 				ApplicationConstants.Website, WaitBehavior.StopOnResourceUnavailable, startupTimeout.Token);
 
-			_baseAddress = _application.GetEndpoint(ApplicationConstants.Website, "http");
+			BaseAddress = _application.GetEndpoint(ApplicationConstants.Website, "http");
 		}
 		catch
 		{
@@ -226,7 +229,7 @@ public sealed class WebAppFixture : IAsyncLifetime
 	{
 		using CancellationTokenSource installTimeout =
 			CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-		installTimeout.CancelAfter(s_installTimeout);
+		installTimeout.CancelAfter(InstallTimeout);
 
 		int exitCode;
 
@@ -243,7 +246,7 @@ public sealed class WebAppFixture : IAsyncLifetime
 			when (!TestContext.Current.CancellationToken.IsCancellationRequested)
 		{
 			throw new InvalidOperationException(
-				$"Installing Chromium did not finish within {s_installTimeout.TotalMinutes} minutes. Run " +
+				$"Installing Chromium did not finish within {InstallTimeout.TotalMinutes} minutes. Run " +
 				"'playwright install chromium' manually, then re-run the tests.", exception);
 		}
 
@@ -277,7 +280,7 @@ public sealed class WebAppFixture : IAsyncLifetime
 			if (_captureTraces)
 			{
 				await pending.Context.Tracing.StopAsync(
-					new() { Path = Path.Combine(s_artifactsDirectory, $"{pending.TraceName}.zip") });
+					new() { Path = Path.Combine(ArtifactsDirectory, $"{pending.TraceName}.zip") });
 			}
 		}
 		catch (Exception exception)
@@ -298,7 +301,7 @@ public sealed class WebAppFixture : IAsyncLifetime
 
 		// actions/upload-artifact rejects more characters than the local file system does (": < > | * ? " and
 		// control characters), so names are whitelisted rather than built from Path.GetInvalidFileNameChars().
-		string safeName = s_unsafeTraceNameCharacters.Replace(testName, "_");
+		string safeName = UnsafeTraceNameCharacters.Replace(testName, "_");
 		string prefix = $"{Interlocked.Increment(ref _pageSequence) - 1:D3}-";
 		int maxSafeNameLength = Math.Max(0, MaxTraceNameLength - prefix.Length);
 

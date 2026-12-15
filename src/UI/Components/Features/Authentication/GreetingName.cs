@@ -48,7 +48,7 @@ public static class GreetingName
 		}
 
 		return ClaimTypesInOrder
-			.SelectMany(claimType => user.FindAll(claimType))
+			.SelectMany(user.FindAll)
 			.Select(claim => claim.Value)
 			.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
 	}

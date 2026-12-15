@@ -61,10 +61,16 @@ public sealed class RoleClaimsTransformation : IClaimsTransformation
 		}
 
 		// The caller's principal may be reused, so the roles go on a clone rather than the input. The clone keeps the
-		// identities in order, so its primary identity is the authenticated ClaimsIdentity checked above, never null.
-		// The SDK leaves that identity's RoleClaimType at ClaimTypes.Role, so these claims are what IsInRole reads.
+		// identities in order, so its primary identity is the authenticated ClaimsIdentity checked above, and the
+		// pattern below always matches. The SDK leaves that identity's RoleClaimType at ClaimTypes.Role, so these
+		// claims are what IsInRole reads.
 		ClaimsPrincipal transformed = principal.Clone();
-		ClaimsIdentity identity = (ClaimsIdentity)transformed.Identity!;
+
+		if (transformed.Identity is not ClaimsIdentity identity)
+		{
+			return Task.FromResult(principal);
+		}
+
 		identity.AddClaims(missingRoles.Select(role => new Claim(ClaimTypes.Role, role)));
 
 		return Task.FromResult(transformed);
