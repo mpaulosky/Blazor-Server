@@ -411,6 +411,9 @@ test-output.txt
 .pytest_cache/
 .directory
 
+# Logs from the Playwright MCP browser tool
+.playwright-mcp/
+
 # Aspire CLI local settings; the shared settings live in aspire.config.json
 .aspire/
 
