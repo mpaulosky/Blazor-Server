@@ -176,8 +176,11 @@ there satisfies the Admin policy.
 
 ## After generating your app
 
+- Leave **Include all branches** off when you select **Use this template**. Your app needs only `main`: the other
+  branches are the Template's own work in progress.
 - Run `/bootstrap` in Claude Code. It renames the Template to your app, picks free ports, resets the Releases and blog
-  posts, sets up the GitHub settings, and lists the steps only you can do, in `docs/BOOTSTRAP.md`.
+  posts, sets up the GitHub settings, and walks you through the steps only you can do, in
+  [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md).
 - The app keeps the Template's `UserSecretsId` and its Auth0 test tenant, so it signs in with the same test settings
   as every other app made from this Template. Don't deploy it anywhere but your machine and CI until it has its own
   Auth0 tenant and secrets.
