@@ -601,6 +601,169 @@ if [[ -z "${BOOTSTRAP_TEST_INNER:-}" ]]; then
 	finish "an already bootstrapped copy skips these tests"
 fi
 
+# --- 18 to 26 read the Template's own files, not a scratch copy: the /bootstrap skill, the person's guide and the
+# README's section for a new app. They only say what to do, so each case pins the text an agent or a person follows.
+SKILL="$REPO/.claude/skills/bootstrap/SKILL.md"
+GUIDE="$REPO/docs/BOOTSTRAP.md"
+SKIP_LINE="Skip \`ANTHROPIC_API_KEY\` and the Sandcastle token."
+SKILL_STEPS=(
+	'## Before the bootstrap pull request merges'
+	'### 1. Ask for the slug and title'
+	'### 2. Run the bootstrap script'
+	'### 3. Add the Auth0 URLs'
+	'### 4. Add the secrets'
+	'### 5. Check the secrets and sign in'
+	'### 6. Merge the bootstrap pull request'
+	'## After the bootstrap pull request merges'
+	'### 7. Start the first Release'
+	'### 8. Recreate Dependabot'"'"'s pull requests'
+	'### 9. Run the smoke test'
+	'### 10. Remove the bootstrap'
+)
+GUIDE_STEPS=(
+	'## 1. Add the Auth0 URLs'
+	'## 2. Add the secrets'
+	'## 3. Sign in once'
+	'## 4. Merge the bootstrap pull request'
+)
+
+# section <file> <heading>: the file's lines from that heading up to the next line that starts with "#".
+section() {
+	[[ -f "$1" ]] || return 0
+	awk -v from="$2" '$0 == from { on = 1; print; next } on && /^#/ { on = 0 } on { print }' "$1"
+}
+# section_file <name> <file> <heading>: that section, saved as a file for holds, lacks and has_line. Prints its path.
+section_file() {
+	section "$2" "$3" >"$WORK/section-$1"
+	echo "$WORK/section-$1"
+}
+# front_matter <file>: the lines between the opening "---" on line 1 and the closing one.
+front_matter() {
+	[[ -f "$1" ]] || return 0
+	awk 'NR == 1 { if ($0 != "---") { exit } next } $0 == "---" { exit } { print }' "$1"
+}
+# line_of <file> <line>: the number of the first line that is exactly <line>, or nothing.
+line_of() { grep -nxF -- "$2" "$1" 2>/dev/null | head -n 1 | cut -d: -f1; }
+# expect_in_order <file> <heading>...: each heading is one whole line of the file, once, and they come in this order.
+expect_in_order() {
+	local file="$1" heading at last=0
+	shift
+	for heading in "$@"; do
+		expect "'$heading' is there exactly once" same "$(count "$file" "$heading" 2>/dev/null)" 1
+		at="$(line_of "$file" "$heading")"
+		expect "'$heading' comes after the step before it (line ${at:-none}, after line $last)" test "${at:-0}" -gt "$last"
+		last="${at:-$last}"
+	done
+}
+
+# --- 18. Criterion 1: the skill is named bootstrap and runs only when a person types /bootstrap, as /triage does.
+front_matter "$SKILL" >"$WORK/front-matter"
+expect "the skill's file is there" test -f "$SKILL"
+expect "the front matter names the skill bootstrap" has_line "$WORK/front-matter" "name: bootstrap"
+expect "the front matter has a description" grep -q '^description: .' "$WORK/front-matter"
+expect "the front matter keeps the model from calling the skill" \
+	has_line "$WORK/front-matter" "disable-model-invocation: true"
+finish "the /bootstrap skill runs only when a person calls it"
+
+# --- 19. Criterion 2: every step of the plan's "The person's steps" and "After the bootstrap PR merges", in order.
+expect_in_order "$SKILL" "${SKILL_STEPS[@]}"
+finish "the /bootstrap skill names every step in the plan's order"
+
+# --- 20. Criterion 3: the skill runs bootstrap.sh, a dry run first, and does none of the script's work itself.
+step="$(section_file run "$SKILL" '### 2. Run the bootstrap script')"
+expect "step 2 runs the script with the slug" holds "$step" "bootstrap/bootstrap.sh --slug"
+expect "step 2 runs a dry run" holds "$step" "--dry-run"
+expect "step 2's dry run comes before the real run" \
+	same "$(grep -F -- 'bootstrap/bootstrap.sh --slug' "$step" | head -n 1 | grep -cF -- '--dry-run')" 1
+expect "step 2 has a real run too" \
+	differ "$(grep -F -- 'bootstrap/bootstrap.sh --slug' "$step" | grep -cvF -- '--dry-run')" 0
+expect "step 2 waits for the person's go-ahead on the dry run's output" \
+	has_line "$step" "Run it for real only after the person's go-ahead on the dry run's output:"
+expect "step 2 points at the guide for the steps that follow" holds "$step" "docs/BOOTSTRAP.md"
+for own in "doctor.cs -- --fix" "delete_branch_on_merge" "RELEASES_START" "launchSettings.json" "### Template only"; do
+	expect "the skill doesn't repeat the script's own work: $own" lacks "$SKILL" "$own"
+done
+finish "the /bootstrap skill runs bootstrap.sh and doesn't repeat it"
+
+# --- 21. Criterion 4: the secrets are set by /add-secrets, checked by the doctor's plain run, and proven by a sign-in.
+step="$(section_file secrets "$SKILL" '### 4. Add the secrets')"
+expect "step 4 has the person run /add-secrets" holds "$step" "/add-secrets"
+expect "step 4 skips the two secrets the app doesn't need" has_line "$step" "$SKIP_LINE"
+expect "step 4 names TEST_ENV" holds "$step" "TEST_ENV"
+expect "step 4 names RELEASE_PR_PAT" holds "$step" "RELEASE_PR_PAT"
+step="$(section_file check "$SKILL" '### 5. Check the secrets and sign in')"
+expect "step 5 runs the doctor" holds "$step" "dotnet run factory/bin/doctor.cs"
+expect "step 5 only checks: it never runs the doctor's fix" lacks "$step" "--fix"
+expect "step 5 reads TEST_ENV's line" holds "$step" "TEST_ENV"
+expect "step 5 reads RELEASE_PR_PAT's line" holds "$step" "RELEASE_PR_PAT"
+expect "step 5 has the person sign in once" holds "$step" "sign in once"
+expect "step 5 signs in at the https URL" holds "$step" "\`https\` URL"
+expect "step 5 takes that URL from what bootstrap.sh printed" holds "$step" "\`bootstrap.sh\` printed"
+finish "the /bootstrap skill sets the secrets and checks them"
+
+# --- 22. Criterion 5: the label that makes the first Release v0.1.0, the Release, Dependabot and the removal.
+step="$(section_file merge "$SKILL" '### 6. Merge the bootstrap pull request')"
+expect "step 6 adds the semver:minor label" holds "$step" "semver:minor"
+step="$(section_file release "$SKILL" '### 7. Start the first Release')"
+expect "step 7 starts release.yml" holds "$step" "release.yml"
+expect "step 7 starts it on main" holds "$step" "--ref main"
+expect "step 7 passes the bootstrap pull request's number" holds "$step" "pr_number="
+expect "step 7 names v0.1.0" holds "$step" "v0.1.0"
+step="$(section_file dependabot "$SKILL" '### 8. Recreate Dependabot'"'"'s pull requests')"
+expect "step 8 comments @dependabot recreate" holds "$step" "@dependabot recreate"
+expect "step 8 comments on each of Dependabot's open pull requests" holds "$step" "each of Dependabot's open pull requests"
+step="$(section_file remove "$SKILL" '### 10. Remove the bootstrap')"
+expect "step 10 waits for the smoke test" has_line "$step" "Do this only once step 9's smoke test passes."
+expect "step 10 opens one pull request" holds "$step" "one pull request"
+for gone in 'bootstrap/' 'docs/BOOTSTRAP.md' '.claude/skills/bootstrap/' \
+	'factory/tests/Workshop.Tests.Repository/Bootstrap/'; do
+	expect "step 10 deletes $gone" has_line "$step" "- \`$gone\`"
+done
+finish "the /bootstrap skill releases v0.1.0, recreates Dependabot's pull requests and removes the bootstrap"
+
+# --- 23. Criterion 6: the two rules the skill never bends.
+expect "the skill asks before each change on GitHub" has_line "$SKILL" \
+	"Ask the person before each change this skill makes on GitHub: the bootstrap run, a label, the Release, each comment and each pull request."
+expect "the skill never handles a secret's value" has_line "$SKILL" \
+	"Never ask the person to paste a secret's value into this conversation, and never print one."
+finish "the /bootstrap skill asks before changing GitHub and never handles a secret's value"
+
+# --- 24. Criterion 7: the guide opens with the rule against deploying, before any step.
+expect "the guide is there" test -f "$GUIDE"
+expect "line 1 is the title" line_is "$GUIDE" 1 "# Bootstrap"
+expect "line 2 is empty" line_is "$GUIDE" 2 ""
+expect "line 3 is the rule against deploying" line_is "$GUIDE" 3 \
+	"**Don't deploy this app anywhere but your machine and CI until it has its own Auth0 tenant and secrets.**"
+finish "docs/BOOTSTRAP.md starts with the rule against deploying"
+
+# --- 25. Criterion 8: the guide lists each step a person does by hand, in order.
+expect_in_order "$GUIDE" "${GUIDE_STEPS[@]}"
+step="$(section_file guide-urls "$GUIDE" '## 1. Add the Auth0 URLs')"
+expect "step 1 names the callback URLs" holds "$step" "Allowed Callback URLs"
+expect "step 1 names the logout URLs" holds "$step" "Allowed Logout URLs"
+expect "step 1 takes them from what bootstrap.sh printed" holds "$step" "\`bootstrap.sh\` printed"
+expect "step 1 adds them to the shared Auth0 app" holds "$step" "shared Auth0 app"
+expect "step 1 is done by hand" holds "$step" "by hand"
+step="$(section_file guide-secrets "$GUIDE" '## 2. Add the secrets')"
+expect "step 2 has the person run /add-secrets" holds "$step" "/add-secrets"
+expect "step 2 skips the two secrets the app doesn't need" has_line "$step" "$SKIP_LINE"
+for port in "${TEMPLATE_PORTS[@]}"; do
+	expect "the guide doesn't hard-code the Template's port $port" lacks "$GUIDE" "$port"
+done
+finish "docs/BOOTSTRAP.md lists the person's steps in order"
+
+# --- 26. Criterion 9: the README's section for a new app, and only that section.
+awk '$0 == "## After generating your app" { on = 1; print; next } on && /^## / { on = 0 } on { print }' \
+	"$REPO/README.md" >"$WORK/section-readme"
+step="$WORK/section-readme"
+expect "the section warns against Include all branches" \
+	grep -q '^- Leave \*\*Include all branches\*\* off when you select \*\*Use this template\*\*' "$step"
+expect "the section says to run /bootstrap" holds "$step" "/bootstrap"
+expect "the section links the guide" holds "$step" "[docs/BOOTSTRAP.md](docs/BOOTSTRAP.md)"
+expect "the section keeps the rule that improvements go into the Workshop" has_line "$step" \
+	"- Improvements to tooling, checks and settings go into the Workshop (\`mpaulosky/workshop\`), and reach every app through"
+finish "the README's Use this template section links docs/BOOTSTRAP.md and warns against Include all branches"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
