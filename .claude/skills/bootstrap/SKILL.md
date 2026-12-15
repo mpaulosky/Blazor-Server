@@ -38,10 +38,12 @@ Done when the person has confirmed both values.
 ### 2. Run the bootstrap script
 
 The script does the work: this skill changes no file and no setting of its own. Start with a dry run, which changes
-nothing and calls neither GitHub nor the Workshop's doctor:
+nothing and calls neither GitHub nor the Workshop's doctor.
+
+Put the title in single quotes, writing each `'` in it as `'\''`, so the shell passes it whole and runs nothing in it.
 
 ```bash
-bootstrap/bootstrap.sh --slug <slug> --title "<title>" --dry-run
+bootstrap/bootstrap.sh --slug <slug> --title '<title>' --dry-run
 ```
 
 Show the person its output: each setting it would set, each file it would edit or delete, and the pull request.
@@ -49,7 +51,7 @@ Show the person its output: each setting it would set, each file it would edit o
 Run it for real only after the person's go-ahead on the dry run's output:
 
 ```bash
-bootstrap/bootstrap.sh --slug <slug> --title "<title>"
+bootstrap/bootstrap.sh --slug <slug> --title '<title>'
 ```
 
 Keep the real run's output for the next steps: the `Allowed Callback URLs` and `Allowed Logout URLs` lines, and the
