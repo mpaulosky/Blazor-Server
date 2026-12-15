@@ -137,6 +137,26 @@ check "a single-quoted if: fails" 1 "must be an AND chain" \
 check "an OR on a continuation line of a plain if: fails" 1 "must be an AND chain" \
 	"$(workflow continued-or "$valid_on" "$valid_if"$'\n      || true')"
 
+# GitHub reads an && inside a single-quoted string as text, so splitting there would count a clause that is only
+# part of a string, which is true for any PR author.
+check "an && inside a string literal fails" 1 "must be an AND chain" \
+	"$(workflow literal-and "$valid_on" "github.event_name == 'pull_request' && 'x && github.event.pull_request.user.login == \"dependabot[bot]\" && y'")"
+check "an && inside a string literal with an escaped quote fails" 1 "must be an AND chain" \
+	"$(workflow literal-escape "$valid_on" "github.event_name == 'pull_request' && 'x'' && github.event.pull_request.user.login == \"dependabot[bot]\" && y'")"
+check "an unclosed string literal fails" 1 "must be an AND chain" \
+	"$(workflow literal-open "$valid_on" "$valid_if && github.head_ref == 'x")"
+# An if: with \${{ }} beside other text is string interpolation, and a string that isn't empty is true.
+check "a trailing \${{ false }} part fails" 1 "must be an AND chain" \
+	"$(workflow interpolated "$valid_on" "$valid_if && \${{ false }}")"
+check "a \$ in the if: fails" 1 "must be an AND chain" \
+	"$(workflow dollar "$valid_on" "$valid_if && github.head_ref == 'a\$b'")"
+check "a { in the if: fails" 1 "must be an AND chain" \
+	"$(workflow brace-open "$valid_on" "$valid_if && github.head_ref == 'a{b'")"
+check "a } in the if: fails" 1 "must be an AND chain" \
+	"$(workflow brace-close "$valid_on" "$valid_if && github.head_ref == 'a}b'")"
+check "an && part that is a whole string literal passes" 0 "runs on pull_request" \
+	"$(workflow literal-part "$valid_on" "$valid_if && 'it''s' && github.head_ref == 'x'")"
+
 # The clauses count only as whole parts of the enable-auto-merge job's own if: (#541).
 event_only="github.event_name == 'pull_request'"
 actor_only="github.event.pull_request.user.login == 'dependabot[bot]'"
