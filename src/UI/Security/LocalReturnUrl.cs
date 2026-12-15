@@ -17,7 +17,7 @@ namespace UI.Security;
 /// </summary>
 public static class LocalReturnUrl
 {
-	private static readonly Uri s_anyOrigin = new("http://localhost");
+	private static readonly Uri AnyOrigin = new("http://localhost");
 
 	/// <summary>
 	///   Returns <paramref name="returnUrl" />, percent-encoded where it isn't plain ASCII, when it is a local path,
@@ -38,7 +38,7 @@ public static class LocalReturnUrl
 		// The redirect after the Auth0 callback puts this in a Location header, which Kestrel refuses to send with
 		// non-ASCII text in it. Resolving it as a URI escapes that text, but also collapses dot segments, so the
 		// result is checked again: "/.//evil.example" would otherwise become a protocol-relative URL.
-		Uri resolved = new(s_anyOrigin, returnUrl);
+		Uri resolved = new(AnyOrigin, returnUrl);
 		string escaped = resolved.PathAndQuery + resolved.Fragment;
 
 		return IsLocal(escaped) ? escaped : "/";
