@@ -23,19 +23,3 @@
 </body>
 
 </html>
-
-@code {
-	[CascadingParameter] private HttpContext? HttpContext { get; set; }
-
-	// Null for System, and for the default Palette, so Blazor omits the attribute instead of rendering it empty.
-	private string? DataTheme { get; set; }
-
-	private string? DataPalette { get; set; }
-
-	protected override void OnInitialized()
-	{
-		IRequestCookieCollection? cookies = HttpContext?.Request.Cookies;
-		DataTheme = Theme.FromCookie(cookies?[ApplicationConstants.ThemeCookie]).ToDataTheme();
-		DataPalette = Palette.FromCookie(cookies?[ApplicationConstants.PaletteCookie]).ToDataPalette();
-	}
-}

@@ -33,21 +33,3 @@
 		</div>
 	</ChildContent>
 </Card>
-
-@code {
-	[CascadingParameter]
-	private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-	private IReadOnlyList<string> _roles = [];
-
-	protected override async Task OnInitializedAsync()
-	{
-		if (AuthenticationStateTask is not null)
-		{
-			AuthenticationState authenticationState = await AuthenticationStateTask;
-			_roles = [.. authenticationState.User.Claims
-				.Where(claim => claim.Type == ClaimTypes.Role)
-				.Select(claim => claim.Value)];
-		}
-	}
-}

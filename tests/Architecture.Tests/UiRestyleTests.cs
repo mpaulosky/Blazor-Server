@@ -18,59 +18,67 @@ public partial class UiRestyleTests
 {
 	private static readonly string RepositoryRoot = ProjectReferenceRule.FindRepositoryRoot();
 
-	public static TheoryData<string> RazorFiles => [.. FindRazorFiles()];
+	// The Palette menu's markup and its code-behind, the two files the slate-surface check leaves out.
+	private static readonly string[] PaletteMenuFiles =
+	[
+		"src/UI/Components/Features/Palettes/PaletteMenu.razor",
+		"src/UI/Components/Features/Palettes/PaletteMenu.razor.cs",
+	];
 
-	// PaletteMenu.razor keeps slate on its panel, tiles and swatch ring, so each swatch reads true; PaletteMenuTests
-	// holds its <summary> to the surface table instead.
-	public static TheoryData<string> RazorFilesExceptThePaletteMenu =>
-		[.. FindRazorFiles().Where(path => !path.EndsWith("/PaletteMenu.razor", StringComparison.Ordinal))];
+	public static TheoryData<string> ComponentFiles => [.. FindComponentFiles()];
+
+	// The Palette menu's two files (PaletteMenu.razor and PaletteMenu.razor.cs) keep slate on its panel, tiles and
+	// swatch ring, so each swatch reads true; PaletteMenuTests holds its <summary> to the surface table instead.
+	public static TheoryData<string> ComponentFilesExceptThePaletteMenu =>
+		[.. FindComponentFiles().Where(path => !PaletteMenuFiles.Contains(path, StringComparer.Ordinal))];
 
 	[Theory]
-	[MemberData(nameof(RazorFiles))]
-	public void RazorFile_Markup_DoesNotUseGrayOrBlueUtilityClasses(string repositoryRelativePath)
+	[MemberData(nameof(ComponentFiles))]
+	public void ComponentFile_Source_DoesNotUseGrayOrBlueUtilityClasses(string repositoryRelativePath)
 	{
 		// Arrange
-		string markup = ReadMarkup(repositoryRelativePath);
+		string source = ReadSource(repositoryRelativePath);
 
 		// Act
 
 		// Assert
-		markup.Should()
+		source.Should()
 			.NotContain("gray-", $"{repositoryRelativePath} should use the slate surfaces, not a raw gray-* class");
-		markup.Should()
+		source.Should()
 			.NotContain("blue-", $"{repositoryRelativePath} should use accent-*, not a raw blue-* class");
 	}
 
 	[Theory]
-	[MemberData(nameof(RazorFilesExceptThePaletteMenu))]
-	public void RazorFile_Markup_DoesNotUseSlateSurfaceClassesExceptThePaletteMenu(string repositoryRelativePath)
+	[MemberData(nameof(ComponentFilesExceptThePaletteMenu))]
+	public void ComponentFile_Source_DoesNotUseSlateSurfaceClassesExceptThePaletteMenu(string repositoryRelativePath)
 	{
 		// Arrange
-		string markup = ReadMarkup(repositoryRelativePath);
+		string source = ReadSource(repositoryRelativePath);
 
 		// Act
 		IReadOnlyList<string> matches =
-			[.. SlateSurfaceClassPattern().Matches(markup).Select(match => match.Value)];
+			[.. SlateSurfaceClassPattern().Matches(source).Select(match => match.Value)];
 
 		// Assert
 		matches.Should().BeEmpty(
 			$"{repositoryRelativePath} should tint its surfaces, borders, dividers, rings and gradient stops " +
 			"with accent-*, not slate-*, so the Palette reaches them (docs/plans/palette-tint.md); " +
-			"PaletteMenu.razor is the only exception, for its panel, tiles and swatch ring");
+			"the Palette menu's two files (PaletteMenu.razor and PaletteMenu.razor.cs) are the only exception, for " +
+			"its panel, tiles and swatch ring");
 	}
 
 	[Theory]
-	[MemberData(nameof(RazorFiles))]
-	public void RazorFile_Markup_DoesNotUseSlateTextTooFaintForItsTheme(string repositoryRelativePath)
+	[MemberData(nameof(ComponentFiles))]
+	public void ComponentFile_Source_DoesNotUseSlateTextTooFaintForItsTheme(string repositoryRelativePath)
 	{
 		// Arrange
-		string markup = ReadMarkup(repositoryRelativePath);
+		string source = ReadSource(repositoryRelativePath);
 
 		// Act
 
 		IReadOnlyList<string> tooFaint =
 		[
-			.. SlateTextClassPattern().Matches(markup)
+			.. SlateTextClassPattern().Matches(source)
 				.Where(match => IsTooFaintForItsTheme(
 					match.Groups["variants"].Value,
 					int.Parse(match.Groups["shade"].Value, CultureInfo.InvariantCulture),
@@ -85,22 +93,23 @@ public partial class UiRestyleTests
 	}
 
 	[Theory]
-	[MemberData(nameof(RazorFiles))]
-	public void RazorFile_ClassStringsWithTheAccentFocusRing_AlsoCarryItsDarkCounterpart(string repositoryRelativePath)
+	[MemberData(nameof(ComponentFiles))]
+	public void ComponentFile_ClassStringsWithTheAccentFocusRing_AlsoCarryItsDarkCounterpart(
+		string repositoryRelativePath)
 	{
 		// Arrange
-		string markup = ReadMarkup(repositoryRelativePath);
+		string source = ReadSource(repositoryRelativePath);
 		const string lightOutline = "focus-visible:outline-accent-500";
 		const string darkOutline = "dark:focus-visible:outline-accent-300";
 
 		// Act
 		// The string literal around each ring, so a ternary nested inside a class attribute is checked on its own.
 		List<string> classStringsWithLightOutline = [];
-		for (int index = markup.IndexOf(lightOutline, StringComparison.Ordinal);
+		for (int index = source.IndexOf(lightOutline, StringComparison.Ordinal);
 			index >= 0;
-			index = markup.IndexOf(lightOutline, index + lightOutline.Length, StringComparison.Ordinal))
+			index = source.IndexOf(lightOutline, index + lightOutline.Length, StringComparison.Ordinal))
 		{
-			classStringsWithLightOutline.Add(EnclosingString(markup, index));
+			classStringsWithLightOutline.Add(EnclosingString(source, index));
 		}
 
 		// Assert
@@ -113,19 +122,19 @@ public partial class UiRestyleTests
 	}
 
 	[Theory]
-	[MemberData(nameof(RazorFiles))]
-	public void RazorFile_ClassStringsWithLightSlateText_AlsoCarryADarkTextClass(string repositoryRelativePath)
+	[MemberData(nameof(ComponentFiles))]
+	public void ComponentFile_ClassStringsWithLightSlateText_AlsoCarryADarkTextClass(string repositoryRelativePath)
 	{
 		// Arrange
-		string markup = ReadMarkup(repositoryRelativePath);
+		string source = ReadSource(repositoryRelativePath);
 
 		// Act
 		// A bare text-slate-600 also applies in Dark unless the same string overrides it, and on accent-900 it fails AA.
 		IReadOnlyList<string> unpairedClassStrings =
 		[
-			.. SlateTextClassPattern().Matches(markup)
+			.. SlateTextClassPattern().Matches(source)
 				.Where(match => !match.Groups["variants"].Value.Contains("dark:", StringComparison.Ordinal))
-				.Select(match => EnclosingString(markup, match.Index))
+				.Select(match => EnclosingString(source, match.Index))
 				.Where(classString => !DarkTextClassPattern().IsMatch(classString))
 				.Distinct(StringComparer.Ordinal),
 		];
@@ -134,6 +143,35 @@ public partial class UiRestyleTests
 		unpairedClassStrings.Should().BeEmpty(
 			$"{repositoryRelativePath}: every class string with a Light text-slate-* class needs a dark:text-* class " +
 			"beside it, or the Light shade shows on the Dark surfaces and fails WCAG AA (docs/plans/palette-tint.md)");
+	}
+
+	[Fact]
+	public void ComponentFiles_SharedBadge_IncludesItsMarkupAndItsCodeBehind()
+	{
+		// Arrange
+
+		// Act
+		IReadOnlyList<string> componentFiles = [.. ComponentFiles.Select(row => row.Data)];
+
+		// Assert
+		componentFiles.Should().Contain("src/UI/Components/Shared/Badge.razor");
+		componentFiles.Should().Contain("src/UI/Components/Shared/Badge.razor.cs",
+			"the class constants live in each component's code-behind, so the colour checks must read it too");
+	}
+
+	[Fact]
+	public void ComponentFilesExceptThePaletteMenu_PaletteMenuFiles_ExcludesBothAndKeepsOtherCodeBehinds()
+	{
+		// Arrange
+
+		// Act
+		IReadOnlyList<string> componentFiles = [.. ComponentFilesExceptThePaletteMenu.Select(row => row.Data)];
+
+		// Assert
+		componentFiles.Should().NotContain("src/UI/Components/Features/Palettes/PaletteMenu.razor");
+		componentFiles.Should().NotContain("src/UI/Components/Features/Palettes/PaletteMenu.razor.cs");
+		componentFiles.Should().Contain("src/UI/Components/Features/Themes/ThemeControl.razor.cs",
+			"only the Palette menu keeps slate surfaces, so every other code-behind is still checked");
 	}
 
 	[Fact]
@@ -181,21 +219,24 @@ public partial class UiRestyleTests
 	}
 
 	// The string literal around an index, bounded by the nearest quotes either side.
-	private static string EnclosingString(string markup, int index)
+	private static string EnclosingString(string source, int index)
 	{
-		int start = markup.LastIndexOf('"', index, StringComparison.Ordinal) + 1;
-		int end = markup.IndexOf('"', index, StringComparison.Ordinal);
-		return markup[start..(end < 0 ? markup.Length : end)];
+		int start = source.LastIndexOf('"', index, StringComparison.Ordinal) + 1;
+		int end = source.IndexOf('"', index, StringComparison.Ordinal);
+		return source[start..(end < 0 ? source.Length : end)];
 	}
 
-	private static string ReadMarkup(string repositoryRelativePath) =>
+	private static string ReadSource(string repositoryRelativePath) =>
 		File.ReadAllText(Path.Combine(RepositoryRoot, repositoryRelativePath));
 
-	private static IEnumerable<string> FindRazorFiles()
+	// Every component's markup (*.razor) and code-behind (*.razor.cs): the class constants live in the code-behind.
+	private static IEnumerable<string> FindComponentFiles()
 	{
 		string uiDirectory = Path.Combine(RepositoryRoot, "src", "UI");
 
-		return Directory.EnumerateFiles(uiDirectory, "*.razor", SearchOption.AllDirectories)
+		return Directory.EnumerateFiles(uiDirectory, "*", SearchOption.AllDirectories)
+			.Where(path => path.EndsWith(".razor", StringComparison.Ordinal)
+				|| path.EndsWith(".razor.cs", StringComparison.Ordinal))
 			.Select(path => Path.GetRelativePath(RepositoryRoot, path).Replace('\\', '/'))
 			.OrderBy(path => path, StringComparer.Ordinal);
 	}
