@@ -11,10 +11,13 @@
 # with a write token, so its if: must also keep it to Dependabot's PRs.
 #
 # There's no YAML parser the Checks can count on, so the checks read the file as
-# text with its comments removed. They're an approximation: a pull_request key
-# counts wherever it sits, and the if: clauses are matched anywhere in the file.
-# A # inside a quoted string is read as a comment, so the text after it isn't
-# checked: the check fails only when that text held a clause it needs.
+# text. The trigger checks read it with its comments removed and are an
+# approximation: a pull_request key counts wherever it sits. The if: check reads
+# the raw file and only the enable-auto-merge job's own if:, the key directly
+# under that job, as a one-line value or a block scalar (#541). It must be an
+# AND chain that holds both clauses as whole parts: a # anywhere in it, an ||,
+# a !, a parenthesis or a quoted scalar is refused, since each could widen the
+# chain or hide what does, and any other part only narrows it.
 # .github/ci/tests/check-dependabot-trigger.test.sh covers the spellings they
 # accept and refuse.
 set -euo pipefail
@@ -47,13 +50,157 @@ if ! grep -qE "^[[:space:]]*(-[[:space:]]*)?${name}[[:space:]]*(:|\$)|^[[:space:
 	exit 1
 fi
 
-if ! grep -qE "github\.event_name[[:space:]]*==[[:space:]]*['\"]pull_request['\"]" <<<"$content"; then
-	echo "❌ $workflow's job if: doesn't check github.event_name == 'pull_request', so every run is skipped." >&2
+# The file's lines, raw: a # in the job's if: must be seen, not stripped.
+lines=()
+while IFS= read -r line || [[ -n "$line" ]]; do
+	lines+=("$line")
+done <"$workflow"
+count=${#lines[@]}
+
+# indent <line>: sets $indent to the line's leading spaces, or to -1 for a
+# blank line. Comment lines count: inside a scalar they're part of the value.
+indent() {
+	local rest="${1#"${1%%[! ]*}"}"
+	if [[ "$rest" =~ ^[[:space:]]*$ ]]; then
+		indent=-1
+	else
+		indent=$((${#1} - ${#rest}))
+	fi
+}
+
+# block_end <first line> <indent>: sets $block_end to the first line from
+# <first line> on that is indented <indent> or less and isn't blank or a comment.
+block_end() {
+	local i
+	for ((i = $1; i < count; i++)); do
+		indent "${lines[i]}"
+		if [[ $indent -ge 0 && $indent -le $2 && ! "${lines[i]}" =~ ^[[:space:]]*# ]]; then
+			break
+		fi
+	done
+	block_end=$i
+}
+
+# children <first line> <end line> <key>: sets $child_indent to the indent of
+# the block's keys (-1 for an empty block), $child_count to how many of them
+# are <key> and $child_line to the last of those. A key's value is indented
+# more than the key, so a line at the keys' indent is always a key.
+children() {
+	local i
+	child_indent=-1 child_count=0 child_line=-1
+	for ((i = $1; i < $2; i++)); do
+		indent "${lines[i]}"
+		if [[ $indent -lt 0 || "${lines[i]}" =~ ^[[:space:]]*# ]]; then
+			continue
+		fi
+		if [[ $child_indent -lt 0 ]]; then
+			child_indent=$indent
+		fi
+		if [[ $indent -eq $child_indent && "${lines[i]:indent}" =~ ^$3:([[:space:]]|$) ]]; then
+			child_count=$((child_count + 1))
+			child_line=$i
+		fi
+	done
+}
+
+# YAML doesn't say which of two equal keys wins, so no check picks one.
+children 0 "$count" jobs
+if [[ $child_indent -ne 0 || $child_count -eq 0 ]]; then
+	echo "❌ $workflow has no enable-auto-merge job: it has no jobs: key." >&2
+	exit 1
+fi
+if [[ $child_count -gt 1 ]]; then
+	echo "❌ $workflow has more than one jobs: key, so the enable-auto-merge job can't be told apart." >&2
 	exit 1
 fi
 
-if ! grep -qE "github\.event\.pull_request\.user\.login[[:space:]]*==[[:space:]]*['\"]dependabot\[bot\]['\"]" <<<"$content"; then
-	echo "❌ $workflow's job if: doesn't check github.event.pull_request.user.login == 'dependabot[bot]', so its write token would enable auto-merge on any PR." >&2
+jobs_start=$((child_line + 1))
+block_end "$jobs_start" 0
+children "$jobs_start" "$block_end" enable-auto-merge
+if [[ $child_count -eq 0 ]]; then
+	echo "❌ $workflow has no enable-auto-merge job under jobs:, so nothing keeps the write token to Dependabot's PRs." >&2
+	exit 1
+fi
+if [[ $child_count -gt 1 ]]; then
+	echo "❌ $workflow has more than one enable-auto-merge job." >&2
+	exit 1
+fi
+
+job_start=$((child_line + 1))
+block_end "$job_start" "$child_indent"
+children "$job_start" "$block_end" if
+if [[ $child_count -gt 1 ]]; then
+	echo "❌ $workflow's enable-auto-merge job has more than one if:." >&2
+	exit 1
+fi
+
+# The value: the rest of the if: line, unless that only opens a block scalar,
+# joined with every line indented under the key. A plain scalar carries on over
+# such lines too.
+condition=""
+if [[ $child_count -eq 1 ]]; then
+	condition="${lines[child_line]:child_indent + 3}"
+	if [[ "$condition" =~ ^[[:space:]]*[\>\|]-?[[:space:]]*$ ]]; then
+		condition=""
+	fi
+	for ((i = child_line + 1; i < count; i++)); do
+		indent "${lines[i]}"
+		if [[ $indent -ge 0 && $indent -le $child_indent ]]; then
+			break
+		fi
+		condition+=" ${lines[i]}"
+	done
+fi
+
+# trim <text>: sets $trimmed to the text without the whitespace around it.
+trim() {
+	trimmed="${1#"${1%%[![:space:]]*}"}"
+	trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
+}
+
+trim "$condition"
+condition="$trimmed"
+if [[ -z "$condition" ]]; then
+	echo "❌ $workflow's enable-auto-merge job has no if: of its own, so its write token would enable auto-merge on any PR." >&2
+	exit 1
+fi
+
+# Telling a comment from a # inside a string takes a YAML parser, and either
+# reading could hide an operator from the checks below.
+if [[ "$condition" == *"#"* ]]; then
+	echo "❌ $workflow has a # in the enable-auto-merge job's if:, which could hide part of it: move the comment out of the if:." >&2
+	exit 1
+fi
+
+# An ||, a ! or a group can widen or negate the chain (always() needs its
+# parentheses), and YAML decodes escapes in a quoted scalar, so "\x7c\x7c"
+# would reach GitHub as ||.
+if [[ "$condition" == *"||"* || "$condition" == *"!"* || "$condition" == *"("* || "$condition" == *")"* || "$condition" == [\"\']* ]]; then
+	echo "❌ $workflow's enable-auto-merge job's if: must be an AND chain: no ||, no !, no parentheses and no quotes around the whole of it." >&2
+	exit 1
+fi
+
+# A clause counts only as one whole part of the chain: inside a longer part,
+# such as <clause> == false, it means something else.
+has_event=false
+has_actor=false
+while IFS= read -r part; do
+	trim "$part"
+	if [[ "$trimmed" =~ ^github\.event_name[[:space:]]*==[[:space:]]*[\'\"]pull_request[\'\"]$ ]]; then
+		has_event=true
+	fi
+	if [[ "$trimmed" =~ ^github\.event\.pull_request\.user\.login[[:space:]]*==[[:space:]]*[\'\"]dependabot\[bot\][\'\"]$ ]]; then
+		has_actor=true
+	fi
+done <<<"${condition//&&/$'\n'}"
+
+if [[ $has_event != true ]]; then
+	echo "❌ $workflow's enable-auto-merge job's if: doesn't hold github.event_name == 'pull_request' as a whole && part, so every run is skipped." >&2
+	exit 1
+fi
+
+if [[ $has_actor != true ]]; then
+	echo "❌ $workflow's enable-auto-merge job's if: doesn't hold github.event.pull_request.user.login == 'dependabot[bot]' as a whole && part, so its write token would enable auto-merge on any PR." >&2
 	exit 1
 fi
 
