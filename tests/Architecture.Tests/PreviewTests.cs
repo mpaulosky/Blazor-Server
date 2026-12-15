@@ -26,10 +26,7 @@ public class PreviewTests
 			"UI.Preview.csproj");
 
 		// Act
-		string[] values = XDocument.Load(projectPath)
-			.Descendants(property)
-			.Select(element => element.Value.Trim())
-			.ToArray();
+		string[] values = [.. XDocument.Load(projectPath).Descendants(property).Select(element => element.Value.Trim())];
 
 		// Assert
 		values.Should().Equal("false");
