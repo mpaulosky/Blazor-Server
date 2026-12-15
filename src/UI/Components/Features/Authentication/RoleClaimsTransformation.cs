@@ -40,7 +40,7 @@ public sealed class RoleClaimsTransformation : IClaimsTransformation
 	{
 		ArgumentNullException.ThrowIfNull(principal);
 
-		if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true })
+		if (principal.Identity is not ClaimsIdentity { IsAuthenticated: true } primary)
 		{
 			return Task.FromResult(principal);
 		}
@@ -60,18 +60,15 @@ public sealed class RoleClaimsTransformation : IClaimsTransformation
 			return Task.FromResult(principal);
 		}
 
-		// The caller's principal may be reused, so the roles go on a clone rather than the input. The clone keeps the
-		// identities in order, so its primary identity is the authenticated ClaimsIdentity checked above, and the
-		// pattern below always matches. The SDK leaves that identity's RoleClaimType at ClaimTypes.Role, so these
-		// claims are what IsInRole reads.
-		ClaimsPrincipal transformed = principal.Clone();
+		// The caller's principal may be reused, and ClaimsPrincipal.Clone() shares its identities, so the roles go on
+		// a copy of the authenticated identity. The new principal holds that copy where the original was and every
+		// other identity as it is, in order. The copy keeps the RoleClaimType the SDK leaves at ClaimTypes.Role, so
+		// these claims are what IsInRole reads.
+		ClaimsIdentity copy = primary.Clone();
+		copy.AddClaims(missingRoles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-		if (transformed.Identity is not ClaimsIdentity identity)
-		{
-			return Task.FromResult(principal);
-		}
-
-		identity.AddClaims(missingRoles.Select(role => new Claim(ClaimTypes.Role, role)));
+		ClaimsPrincipal transformed =
+			new(principal.Identities.Select(identity => ReferenceEquals(identity, primary) ? copy : identity));
 
 		return Task.FromResult(transformed);
 	}

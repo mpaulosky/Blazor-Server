@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-15 | [fix(auth): Add Auth0 roles to a copy of the identity, not the caller's principal](2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md) | release,automation |
 | 2026-12-15 | [feat(menu): Remove the Admin link from the menu](2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) | release,automation |
 | 2026-12-15 | [feat(menu): Make the Welcome greeting the link to the Profile page](2026-12-15-pr-588-feat-menu-make-the-welcome-greeting-the-link-to-the-profile-page.md) | release,automation |
 | 2026-12-15 | [feat(home): Replace the Home page's Template eyebrow and badge](2026-12-15-pr-586-feat-home-replace-the-home-page-s-template-eyebrow-and-badge.md) | release,automation |
