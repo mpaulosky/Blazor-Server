@@ -17,13 +17,15 @@ internal static class SliceDependencyRule
 	{
 		string prefix = featuresNamespace + ".";
 
-		return assembly.GetTypes()
-			.Select(type => type.Namespace)
-			.OfType<string>()
-			.Where(ns => ns.StartsWith(prefix, StringComparison.Ordinal))
-			.Select(ns => ns[prefix.Length..].Split('.')[0])
-			.Distinct(StringComparer.Ordinal)
-			.ToArray();
+		return
+		[
+			.. assembly.GetTypes()
+				.Select(type => type.Namespace)
+				.OfType<string>()
+				.Where(ns => ns.StartsWith(prefix, StringComparison.Ordinal))
+				.Select(ns => ns[prefix.Length..].Split('.')[0])
+				.Distinct(StringComparer.Ordinal),
+		];
 	}
 
 	public static IReadOnlyList<string> FindCrossSliceDependencies(Assembly assembly, string featuresNamespace)
@@ -34,10 +36,10 @@ internal static class SliceDependencyRule
 
 		foreach (string slice in slices)
 		{
-			string[] otherSliceNamespaces = slices
-				.Where(other => other != slice)
-				.Select(other => $"{featuresNamespace}.{other}")
-				.ToArray();
+			string[] otherSliceNamespaces =
+			[
+				.. slices.Where(other => other != slice).Select(other => $"{featuresNamespace}.{other}"),
+			];
 
 			if (otherSliceNamespaces.Length == 0)
 			{

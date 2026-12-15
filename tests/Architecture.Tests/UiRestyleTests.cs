@@ -25,12 +25,12 @@ public partial class UiRestyleTests
 		"src/UI/Components/Features/Palettes/PaletteMenu.razor.cs",
 	];
 
-	public static TheoryData<string> ComponentFiles => new(FindComponentFiles());
+	public static TheoryData<string> ComponentFiles => [.. FindComponentFiles()];
 
 	// The Palette menu's two files (PaletteMenu.razor and PaletteMenu.razor.cs) keep slate on its panel, tiles and
 	// swatch ring, so each swatch reads true; PaletteMenuTests holds its <summary> to the surface table instead.
 	public static TheoryData<string> ComponentFilesExceptThePaletteMenu =>
-		new(FindComponentFiles().Where(path => !PaletteMenuFiles.Contains(path, StringComparer.Ordinal)));
+		[.. FindComponentFiles().Where(path => !PaletteMenuFiles.Contains(path, StringComparer.Ordinal))];
 
 	[Theory]
 	[MemberData(nameof(ComponentFiles))]

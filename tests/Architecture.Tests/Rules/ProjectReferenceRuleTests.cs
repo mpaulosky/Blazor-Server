@@ -20,7 +20,7 @@ public class ProjectReferenceRuleTests
 	{
 		// Arrange
 		Assembly architectureTestsAssembly = typeof(ProjectReferenceRuleTests).Assembly;
-		HashSet<string> allowed = new(StringComparer.Ordinal) { "Domain", "ServiceDefaults" };
+		HashSet<string> allowed = [with(StringComparer.Ordinal), "Domain", "ServiceDefaults"];
 
 		// Touch a UI type so the compiler keeps the reference to its assembly.
 		_ = typeof(App);
@@ -30,7 +30,7 @@ public class ProjectReferenceRuleTests
 			ProjectReferenceRule.FindForbiddenProjectReferences(architectureTestsAssembly, allowed);
 
 		// Assert
-		result.Should().BeEquivalentTo(["UI"]);
+		result.Should().BeEquivalentTo("UI");
 	}
 
 	[Fact]
@@ -38,7 +38,7 @@ public class ProjectReferenceRuleTests
 	{
 		// Arrange
 		Assembly domainAssembly = typeof(Domain.AssemblyMarker).Assembly;
-		HashSet<string> allowed = new(StringComparer.Ordinal);
+		HashSet<string> allowed = [with(StringComparer.Ordinal)];
 
 		// Act
 		IReadOnlyList<string> result = ProjectReferenceRule.FindForbiddenProjectReferences(domainAssembly, allowed);

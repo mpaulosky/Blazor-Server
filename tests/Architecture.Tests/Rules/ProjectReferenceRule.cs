@@ -21,11 +21,13 @@ internal static class ProjectReferenceRule
 		HashSet<string> projectAssemblyNames = FindProjectAssemblyNames();
 		string assemblyName = assembly.GetName().Name ?? string.Empty;
 
-		return assembly.GetReferencedAssemblies()
-			.Select(referencedAssembly => referencedAssembly.Name ?? string.Empty)
-			.Where(name => projectAssemblyNames.Contains(name))
-			.Where(name => (name != assemblyName) && !allowed.Contains(name))
-			.ToArray();
+		return
+		[
+			.. assembly.GetReferencedAssemblies()
+				.Select(referencedAssembly => referencedAssembly.Name ?? string.Empty)
+				.Where(projectAssemblyNames.Contains)
+				.Where(name => (name != assemblyName) && !allowed.Contains(name)),
+		];
 	}
 
 	internal static HashSet<string> FindProjectAssemblyNames()
