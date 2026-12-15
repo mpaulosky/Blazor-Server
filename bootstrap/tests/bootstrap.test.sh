@@ -26,6 +26,10 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 # No case reaches the network, even one whose push URL names GitHub: git may only use local folders.
 export GIT_ALLOW_PROTOCOL=file
 
+# bootstrap.sh reads the title from standard input, so no run may wait on a terminal: a run reads nothing unless its
+# case feeds it the title.
+exec </dev/null
+
 PASSED=0
 FAILED=0
 ERRORS=()
@@ -179,7 +183,8 @@ STUB
 	chmod +x "$BIN/gh" "$BIN/dotnet"
 }
 
-# bootstrap <arguments...>: runs the copy's script from the copy's root. Sets OUTPUT and STATUS.
+# bootstrap <arguments...>: runs the copy's script from the copy's root, on the caller's standard input, which carries
+# the title. Sets OUTPUT and STATUS.
 bootstrap() {
 	OUTPUT="$(cd "$COPY" && PATH="$BIN:$PATH" GH_LOG="$GH_LOG" DOTNET_LOG="$DOTNET_LOG" CALLS_LOG="$CALLS_LOG" \
 		GH_API_FAILS="${GH_API_FAILS:-}" bash bootstrap/bootstrap.sh "$@" 2>&1)"
@@ -205,7 +210,7 @@ build_pristine
 # --- 1. A dry run changes nothing.
 new_copy dry
 before="$(state "$COPY")"
-bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
 DRY_OUTPUT="$OUTPUT"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 expect "the first line is the Generated App's name" same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
@@ -222,7 +227,7 @@ finish "a dry run changes nothing"
 # --- The real run that cases 2 to 10 look at.
 new_copy real
 REAL="$COPY"
-bootstrap --slug "$SLUG" --title "$TITLE"
+bootstrap --slug "$SLUG" --title-stdin <<<"$TITLE"
 REAL_OUTPUT="$OUTPUT"
 REAL_STATUS="$STATUS"
 
@@ -343,7 +348,7 @@ cat "$WORK/own-config.json" >"$own_config"
 expect "the copy starts with the dashboard's port 5200" has_line "$own_config" $'\t\t"port": 5200'
 expect "the copy starts with the browser's port base 6000" has_line "$own_config" $'\t\t"portBase": 6000,'
 git_in "$COPY" commit -q -a -m "Take ports above every sibling's"
-bootstrap --slug "$SLUG" --title "$TITLE"
+bootstrap --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 expect "the copy's own port doesn't count: the dashboard's port is 5093" has_line "$own_config" $'\t\t"port": 5093'
 expect "the copy's own port base doesn't count: it is 5500" has_line "$own_config" $'\t\t"portBase": 5500,'
@@ -438,7 +443,7 @@ finish "a real run sets the settings, commits on chore/bootstrap and opens one p
 # --- 10. A second real run.
 before="$(state "$REAL")"
 cp -R "$REAL" "$WORK/after-first"
-bootstrap --slug "$SLUG" --title "$TITLE"
+bootstrap --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 expect "git status --porcelain is empty" empty "$(git_in "$REAL" status --porcelain)"
 expect "HEAD, chore/bootstrap and origin's chore/bootstrap are the same commits" same "$(state "$REAL")" "$before"
@@ -461,40 +466,41 @@ refused() {
 	expect "$what exits non-zero" differ "$STATUS" 0
 	expect "$what changes nothing: $OUTPUT" same "$(state "$COPY")" "$before"
 }
-refused "no --slug" --title "$TITLE"
-refused "no --title" --slug "$SLUG"
-refused "the slug Acme/Portal" --slug "Acme/Portal" --title "$TITLE"
+refused "no --slug" --title-stdin <<<"$TITLE"
+refused "no title" --slug "$SLUG" --title-stdin </dev/null
+refused "the slug Acme/Portal" --slug "Acme/Portal" --title-stdin <<<"$TITLE"
 git_in "$COPY" remote set-url origin "https://gitlab.com/acme/$SLUG.git"
-refused "an origin on GitLab" --slug "$SLUG" --title "$TITLE"
+refused "an origin on GitLab" --slug "$SLUG" --title-stdin <<<"$TITLE"
 # Not in the spec's list (security review, round 2): an origin that holds a token is refused without printing it.
 token="ghp_bootstrapTestToken0123456789"
 git_in "$COPY" remote set-url origin "https://someone:$token@github.com/acme/$SLUG.git"
-refused "an origin that holds a token" --slug "$SLUG" --title "$TITLE"
+refused "an origin that holds a token" --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "the refusal doesn't print the origin's token: $OUTPUT" lacks <(echo "$OUTPUT") "$token"
 expect "the refusal doesn't print the origin's user name either" lacks <(echo "$OUTPUT") "someone"
 git_in "$COPY" remote set-url origin "https://github.com/acme/$SLUG.git"
 # Not in the spec's list (security review, round 2): git pushes to origin's push URL, which the origin check doesn't
 # read. One that names another repository is refused, and one that names the same repository isn't.
 git_in "$COPY" remote set-url --push origin "https://github.com/other/Elsewhere.git"
-refused "a push URL for another GitHub repository" --slug "$SLUG" --title "$TITLE"
+refused "a push URL for another GitHub repository" --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "the refusal names the push URL: $OUTPUT" holds <(echo "$OUTPUT") "push URL"
 git_in "$COPY" remote set-url --push origin "https://someone:$token@github.com/acme/$SLUG.git"
-refused "a push URL that holds a token" --slug "$SLUG" --title "$TITLE"
+refused "a push URL that holds a token" --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "the refusal doesn't print the push URL's token: $OUTPUT" lacks <(echo "$OUTPUT") "$token"
 git_in "$COPY" remote set-url --push origin "https://gitlab.com/acme/$SLUG.git"
-refused "a push URL on GitLab" --slug "$SLUG" --title "$TITLE"
+refused "a push URL on GitLab" --slug "$SLUG" --title-stdin <<<"$TITLE"
 git_in "$COPY" remote set-url --push origin "git@github.com:Acme/$SLUG.git"
-bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
 expect "a push URL for the same repository over SSH is accepted, not exit $STATUS: $OUTPUT" same "$STATUS" 0
 git_in "$COPY" remote set-url --push origin "$BARE"
 echo "stray" >"$COPY/untracked.txt"
-refused "an untracked file" --slug "$SLUG" --title "$TITLE"
+refused "an untracked file" --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "a refused run calls neither gh nor dotnet: $(cat "$CALLS_LOG")" empty "$(cat "$CALLS_LOG")"
 rm "$COPY/untracked.txt"
-GH_API_FAILS="repos/" refused "GitHub refusing every api call" --slug "$SLUG" --title "$TITLE"
+GH_API_FAILS="repos/" refused "GitHub refusing every api call" --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "an api call was tried" holds "$GH_LOG" "api "
 # One refused setting is enough, even the last one, after GitHub answered every call before it.
-GH_API_FAILS="can_approve_pull_request_reviews" refused "GitHub refusing the last setting" --slug "$SLUG" --title "$TITLE"
+GH_API_FAILS="can_approve_pull_request_reviews" refused "GitHub refusing the last setting" \
+	--slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "the last setting was tried" holds "$GH_LOG" "can_approve_pull_request_reviews=true"
 expect "no pull request is opened after a failed settings call" lacks "$GH_LOG" "pr create"
 finish "bad input or a failed settings call changes nothing"
@@ -502,14 +508,14 @@ finish "bad input or a failed settings call changes nothing"
 # --- 12. The owner's URL forms and a title full of sed's special characters.
 new_copy literal
 git_in "$COPY" remote set-url origin "git@github.com:acme/$SLUG.git"
-bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
 expect "the owner comes from the SSH form: $OUTPUT" same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
 git_in "$COPY" remote set-url origin "https://github.com/acme/$SLUG"
-bootstrap --slug "$SLUG" --title "$TITLE" --dry-run
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
 expect "the owner comes from the https form without .git: $OUTPUT" \
 	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$TITLE\""
 odd='A&B \1 /Portal|'
-bootstrap --slug "$SLUG" --title "$odd"
+bootstrap --slug "$SLUG" --title-stdin <<<"$odd"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 expect "README.md's first line is the title, letter for letter: $(head -n 1 "$COPY/README.md")" \
 	line_is "$COPY/README.md" 1 "# $odd"
@@ -526,7 +532,7 @@ ports_before="$(cat "$COPY/src/UI/Properties/launchSettings.json" "$COPY/src/App
 echo "The Template itself runs on http://localhost:5112 and https://localhost:7161." >>"$COPY/README.md"
 git_in "$COPY" commit -q -a -m "Name the Template's ports"
 before="$(git_in "$COPY" rev-parse HEAD)"
-bootstrap --slug "$SLUG" --title "$odd"
+bootstrap --slug "$SLUG" --title-stdin <<<"$odd"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 expect "the line that names the Template's ports stays" \
 	has_line "$COPY/README.md" "The Template itself runs on http://localhost:5112 and https://localhost:7161."
@@ -540,7 +546,7 @@ finish "a later run keeps the app's launch ports"
 # repository from GH_REPO, its default or an upstream remote. None of those is the origin the script checked.
 new_copy elsewhere
 git_in "$COPY" remote add upstream "https://github.com/mpaulosky/Blazor-Server.git"
-GH_REPO="mpaulosky/Blazor-Server" GH_HOST="github.example.com" bootstrap --slug "$SLUG" --title "$TITLE"
+GH_REPO="mpaulosky/Blazor-Server" GH_HOST="github.example.com" bootstrap --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
 api_calls="$(grep '^api ' "$GH_LOG")"
 pr_calls="$(grep '^pr ' "$GH_LOG")"
@@ -579,7 +585,7 @@ new_copy staging
 printf '%s\n' '#!/bin/sh' 'exit 1' >"$BIN/awk"
 chmod +x "$BIN/awk"
 before="$(state "$COPY")"
-bootstrap --slug "$SLUG" --title "$TITLE"
+bootstrap --slug "$SLUG" --title-stdin <<<"$TITLE"
 expect "a run whose awk fails exits non-zero" differ "$STATUS" 0
 expect "the settings were set first, so the failure came after them" holds "$GH_LOG" "can_approve_pull_request_reviews=true"
 expect "the branch, HEAD and the refs are as they were: $OUTPUT" same "$(state "$COPY")" "$before"
@@ -764,20 +770,30 @@ expect "the section keeps the rule that improvements go into the Workshop" has_l
 	"- Improvements to tooling, checks and settings go into the Workshop (\`mpaulosky/workshop\`), and reach every app through"
 finish "the README's Use this template section links docs/BOOTSTRAP.md and warns against Include all branches"
 
-# --- 27. #574, criterion 1: step 2's commands, filled in as the skill says, pass the title whole and run none of it.
+# --- 27. #577, criterion 3: step 2's commands, filled in as typed, pass the title off the command line and run
+# none of it.
 # The title as typed: a double quote, a single quote, $(...), a backtick and $HOME, none of which the shell may touch.
 # shellcheck disable=SC2016 # the $(...), backtick and $HOME are the point: they must stay unexpanded
 ODD_TITLE='Acme "Q" it'\''s $(touch ran-subst) `touch ran-tick` $HOME'
-# The skill's rule: each ' in the title is written as '\''.
-odd_quoted="$(printf '%s' "$ODD_TITLE" | sed "s/'/'\\\\''/g")"
-step="$(section_file quoting "$SKILL" '### 2. Run the bootstrap script')"
-mapfile -t skill_runs < <(grep -F -- 'bootstrap/bootstrap.sh --slug' "$step")
-# skill_run <line>: runs one of step 2's lines in the selected copy, with the slug and the title filled in.
+step="$(section_file run-title "$SKILL" '### 2. Run the bootstrap script')"
+# Each fenced bash block in step 2 whose first line runs bootstrap.sh, whole, one block to an element.
+skill_runs=()
+while IFS= read -r -d '' block; do
+	skill_runs+=("$block")
+done < <(awk '
+	/^```bash$/ { on = 1; first = 1; block = ""; next }
+	on && /^```$/ { if (keep) { printf "%s%c", block, 0 } on = 0; keep = 0; next }
+	on {
+		if (first) { keep = index($0, "bootstrap/bootstrap.sh") == 1; first = 0 }
+		block = block (block == "" ? "" : "\n") $0
+	}
+' "$step")
+# skill_run <block>: runs one of step 2's blocks in the selected copy, with the slug and the title put in as typed.
 skill_run() {
-	local line="${1//'<slug>'/"$SLUG"}"
-	line="${line//'<title>'/"$odd_quoted"}"
+	local block="${1//'<slug>'/"$SLUG"}"
+	block="${block//'<title>'/"$ODD_TITLE"}"
 	OUTPUT="$(cd "$COPY" && PATH="$BIN:$PATH" GH_LOG="$GH_LOG" DOTNET_LOG="$DOTNET_LOG" CALLS_LOG="$CALLS_LOG" \
-		GH_API_FAILS="" bash -c "$line" 2>&1)"
+		GH_API_FAILS="" bash -c "$block" 2>&1)"
 	STATUS=$?
 }
 expect "step 2 has a dry run and a real run: ${skill_runs[*]}" same "${#skill_runs[@]}" 2
@@ -800,19 +816,54 @@ expect "the pull request's title holds the title as typed" \
 	holds <(grep '^pr create' "$GH_LOG") "--title chore(bootstrap): Turn the Template into $ODD_TITLE"
 expect "the real run ran nothing in the title" test ! -e "$COPY/ran-subst" -a ! -e "$COPY/ran-tick"
 expect "nothing ran where the case started either" test ! -e "$PWD/ran-subst" -a ! -e "$PWD/ran-tick"
-finish "the skill's step 2 commands pass a title with quotes, \$(...), a backtick and \$HOME literally"
+case_name="the skill's step 2 commands pass a title with quotes, \$(...), a backtick and \$HOME as typed,"
+finish "$case_name off the command line"
 
-# --- 28. #574, criterion 2: step 2 says how to quote the slug and the title, and both its commands do.
-QUOTING_RULE="Put the slug and the title in single quotes, writing each \`'\` in them as \`'\\''\`, so the shell"
-QUOTING_RULE+=" runs nothing in them."
-expect "step 2 gives the quoting rule" has_line "$step" "$QUOTING_RULE"
-expect "the dry run quotes the slug and the title in single quotes" has_line "$step" \
-	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>' --dry-run"
-expect "the real run quotes the slug and the title in single quotes" has_line "$step" \
-	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>'"
+# --- 28. #577, criterion 4: step 2 checks the slug, and passes the title only in a heredoc whose end marker is quoted.
+# shellcheck disable=SC2016 # the $ is the pattern's, written as the skill shows it
+SLUG_CHECK='Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn'\''t, ask the'
+SLUG_CHECK+=' person for another.'
+expect "step 2 checks the slug first" has_line "$step" "$SLUG_CHECK"
+heredoc=$'<<\'BOOTSTRAP_TITLE\'\n<title>\nBOOTSTRAP_TITLE'
+dry_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin --dry-run $heredoc"
+real_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin $heredoc"
+expect "the dry run passes the title in the quoted heredoc: $(tr '\n' '|' <"$step")" \
+	holds <(tr '\n' '|' <"$step") "|${dry_run_block//$'\n'/|}|"
+expect "the real run passes the title in the quoted heredoc" \
+	holds <(tr '\n' '|' <"$step") "|${real_run_block//$'\n'/|}|"
+expect "the only lines of step 2 that hold <title> are exactly <title>: $(grep -F '<title>' "$step")" \
+	empty "$(grep -F '<title>' "$step" | grep -vxF '<title>')"
+expect "no line of the skill gives the '\\'' rule" lacks "$SKILL" "'\\''"
+expect "no line of the skill puts the title on the command line in single quotes" lacks "$SKILL" "--title '"
 expect "no line of the skill puts the title in double quotes" lacks "$SKILL" '"<title>"'
 expect "no line of the skill leaves the slug unquoted" lacks "$SKILL" "--slug <slug>"
-finish "the skill's step 2 quotes the slug and the title in single quotes"
+finish "the skill's step 2 checks the slug and passes the title in a quoted heredoc"
+
+# --- 29. #577, criterion 1: the title comes from standard input, with or without its final line break.
+new_copy stdin
+bootstrap --slug "$SLUG" --title-stdin --dry-run < <(printf 'Acme Portal\n')
+expect "with one line break: exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "with one line break, the title is Acme Portal: $(head -n 1 <<<"$OUTPUT")" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"Acme Portal\""
+bootstrap --slug "$SLUG" --title-stdin --dry-run < <(printf 'Acme Portal')
+expect "with no line break: exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "with no line break, the title is Acme Portal: $(head -n 1 <<<"$OUTPUT")" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"Acme Portal\""
+finish "the title comes from standard input, with or without its final line break"
+
+# --- 30. #577, criterion 2: refusals of the title.
+new_copy title-refused
+refused "an empty standard input" --slug "$SLUG" --title-stdin </dev/null
+refused "no --title-stdin" --slug "$SLUG" <<<"$TITLE"
+refused "the old --title" --slug "$SLUG" --title "$TITLE" </dev/null
+expect "the old --title exits 2, not $STATUS" same "$STATUS" 2
+expect "the old --title prints the usage: $OUTPUT" same "$OUTPUT" \
+	"Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input"
+refused "a title followed by two line breaks" --slug "$SLUG" --title-stdin < <(printf 'Acme Portal\n\n')
+refused "a line break inside the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\nPortal\n')
+refused "a tab in the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\tPortal')
+refused "an ESC in the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\033Portal')
+finish "a missing title, the old --title, and a title with a line break or another control character are refused"
 
 echo
 echo "$PASSED passed, $FAILED failed"
