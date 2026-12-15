@@ -91,9 +91,9 @@ public class GreetingNameTests
 		result.Should().Be("<b>Jane</b>");
 	}
 
-	// A null value leaves that claim off the User. The Where drops those, so the Select never sees a null Value.
+	// A null value leaves that claim off the User: it maps to null, which OfType drops.
 	private static ClaimsPrincipal CreateUser(params (string Type, string? Value)[] claims) =>
 		new(new ClaimsIdentity(
-			claims.Where(claim => claim.Value is not null).Select(claim => new Claim(claim.Type, claim.Value!)),
+			claims.Select(claim => claim.Value is null ? null : new Claim(claim.Type, claim.Value)).OfType<Claim>(),
 			"Test"));
 }

@@ -42,35 +42,10 @@ public class PaletteExtensionsTests
 		{ "rose", Palette.Rose },
 	};
 
-	public static TheoryData<Palette> AllHues
-	{
-		get
-		{
-			TheoryData<Palette> data = new();
+	public static TheoryData<Palette> AllHues => [.. Enum.GetValues<Palette>()];
 
-			foreach (Palette hue in Enum.GetValues<Palette>())
-			{
-				data.Add(hue);
-			}
-
-			return data;
-		}
-	}
-
-	public static TheoryData<Palette> AllHuesExceptBlue
-	{
-		get
-		{
-			TheoryData<Palette> data = new();
-
-			foreach (Palette hue in Enum.GetValues<Palette>().Where(hue => hue != Palette.Blue))
-			{
-				data.Add(hue);
-			}
-
-			return data;
-		}
-	}
+	public static TheoryData<Palette> AllHuesExceptBlue =>
+		[.. Enum.GetValues<Palette>().Where(hue => hue != Palette.Blue)];
 
 	[Theory]
 	[MemberData(nameof(LowercaseNameToHue))]
