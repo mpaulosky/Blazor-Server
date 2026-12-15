@@ -371,6 +371,54 @@ check "a folded block-scalar if: with more conditions passes" 0 "runs on pull_re
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.draft == false")"
 
+# The job's own keys must be plain too (#562): a second if: spelled another way would go uncounted, and GitHub might
+# read it. The number is the odd line's place in the fixture, where enable-auto-merge: is line 12.
+odd_key() {
+	document "$1" "" "  enable-auto-merge:
+    if: $valid_if
+    runs-on: ubuntu-latest
+    $2
+    steps:
+      - run: echo merge"
+}
+check "a double-quoted second if: under the job fails" 1 "line 15 under the enable-auto-merge job isn't a plain key" \
+	"$(odd_key odd-double '"if": true')"
+check "a single-quoted second if: under the job fails" 1 "line 15 under the enable-auto-merge job isn't a plain key" \
+	"$(odd_key odd-single "'if': true")"
+check "a second if: with a space before its colon fails" 1 "line 15 under the enable-auto-merge job isn't a plain key" \
+	"$(odd_key odd-space 'if : true')"
+check "a second if: as a complex key fails" 1 "line 15 under the enable-auto-merge job isn't a plain key" \
+	"$(odd_key odd-complex $'? if\n    : true')"
+check "a block sequence at the job's key indent passes" 0 "runs on pull_request" \
+	"$(document compact-steps "" "  enable-auto-merge:
+    if: $valid_if
+    runs-on: ubuntu-latest
+    steps:
+    - run: echo merge")"
+
+# permissions: is set for the whole workflow, so any other job would hold the write token unchecked (#562).
+check "another job after enable-auto-merge fails" 1 "has a job other than enable-auto-merge: label" \
+	"$(document other-job-after "" "  enable-auto-merge:
+    if: $valid_if
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge
+  label:
+    if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo label")"
+check "another job without an if: before enable-auto-merge fails" 1 "has a job other than enable-auto-merge: label" \
+	"$(document other-job-before "" "  label:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo label
+  enable-auto-merge:
+    if: $valid_if
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
