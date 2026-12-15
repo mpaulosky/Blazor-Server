@@ -38,7 +38,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 	[GeneratedRegex("<link rel=\"stylesheet\" href=\"(css/app[^\"]*)\"")]
 	private static partial Regex StylesheetPattern();
 
-	[GeneratedRegex("<tr[^>]*>\\s*<td[^>]*>(?<type>[^<]*)</td>\\s*<td[^>]*>(?<value>[^<]*)</td>\\s*</tr>",
+	[GeneratedRegex(@"<tr[^>]*>\s*<td[^>]*>(?<type>[^<]*)</td>\s*<td[^>]*>(?<value>[^<]*)</td>\s*</tr>",
 		RegexOptions.Singleline)]
 	private static partial Regex ClaimRowPattern();
 
@@ -55,6 +55,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		// HttpClient sets RequestMessage, with the URI it sent, on every response it returns.
 		response.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/admin");
 		html.Should().Contain("Only an Admin can see this page.");
 		Greeting(html).Should().Be("Ada Admin");
@@ -93,6 +94,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 
 		// Assert
 		profile.StatusCode.Should().Be(HttpStatusCode.OK);
+		// HttpClient sets RequestMessage, with the URI it sent, on every response it returns.
 		profile.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/profile");
 		admin.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 		adminHtml.Should().Contain("Access denied");
@@ -120,6 +122,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		// HttpClient sets RequestMessage, with the URI it sent, on every response it returns.
 		response.RequestMessage!.RequestUri!.AbsolutePath.Should().Be("/profile");
 		Greeting(html).Should().Be(greeting);
 		claims["email"].Should().Equal(email);
@@ -153,6 +156,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 		// Assert
 		login.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 		profile.StatusCode.Should().Be(HttpStatusCode.Found);
+		// The status asserted above is 302 Found, which the app always sends with a Location.
 		profile.Headers.Location!.OriginalString.Should().StartWith(AuthenticationEndpoints.LoginPath);
 	}
 
@@ -173,6 +177,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.Found);
+		// The status asserted above is 302 Found, which the app always sends with a Location.
 		response.Headers.Location!.OriginalString.Should().Be(expected);
 	}
 
@@ -198,8 +203,10 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 
 		// Assert
 		logout.StatusCode.Should().Be(HttpStatusCode.Found);
+		// The status asserted above is 302 Found, which the app always sends with a Location.
 		logout.Headers.Location!.OriginalString.Should().Be(expected);
 		profile.StatusCode.Should().Be(HttpStatusCode.Found);
+		// The status asserted above is 302 Found, which the app always sends with a Location.
 		profile.Headers.Location!.OriginalString.Should().StartWith(AuthenticationEndpoints.LoginPath);
 	}
 
@@ -260,7 +267,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 		};
 
 		// Act
-		using PreviewHost host = PreviewHost.Start(PreviewHostFixture.ProcessEnvironment, settings);
+		await using PreviewHost host = PreviewHost.Start(PreviewHostFixture.ProcessEnvironment, settings);
 
 		// Assert
 		using TcpClient probe = new();
@@ -296,8 +303,8 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 			[PreviewHost.EnvironmentVariable] = "Production",
 			[PreviewHost.UrlsVariable] = "http://127.0.0.1:0",
 		};
-		using StringWriter output = new();
-		using StringWriter error = new();
+		await using StringWriter output = new();
+		await using StringWriter error = new();
 
 		// Act
 		int exitCode = await PreviewHost.RunAsync(environment, output, error, TestContext.Current.CancellationToken);
@@ -314,8 +321,8 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 	public async Task RunAsync_StoppedByItsCaller_WritesItsAddressAndReturns0()
 	{
 		// Arrange
-		using StringWriter output = new();
-		using StringWriter error = new();
+		await using StringWriter output = new();
+		await using StringWriter error = new();
 		using CancellationTokenSource stop = new();
 		await stop.CancelAsync();
 
@@ -343,6 +350,7 @@ public sealed partial class PreviewHostTests : IClassFixture<PreviewHostFixture>
 		// Assert
 		stylesheet.Should().StartWith("css/app");
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
+		// The static file middleware sets Content-Type on every file it serves with 200 OK.
 		response.Content.Headers.ContentType!.MediaType.Should().Be("text/css");
 	}
 

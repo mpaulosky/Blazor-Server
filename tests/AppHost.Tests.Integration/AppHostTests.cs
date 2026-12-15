@@ -19,13 +19,13 @@ namespace AppHost.Tests.Integration;
 
 public class AppHostTests : IAsyncLifetime
 {
-	private static readonly TimeSpan s_startupTimeout = TimeSpan.FromMinutes(2);
+	private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(2);
 
 	private DistributedApplication? _application;
 
 	public async ValueTask InitializeAsync()
 	{
-		using CancellationTokenSource startupTimeout = new(s_startupTimeout);
+		using CancellationTokenSource startupTimeout = new(StartupTimeout);
 
 		// The testing builder applies the AppHost's first launch profile, https, and WebApp follows it to the UI's https
 		// profile. http needs no developer certificate, so the tests also run in CI.
@@ -61,7 +61,7 @@ public class AppHostTests : IAsyncLifetime
 			_application ?? throw new InvalidOperationException("The AppHost has not started yet.");
 		CancellationToken cancellationToken = TestContext.Current.CancellationToken;
 		using CancellationTokenSource healthyTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-		healthyTimeout.CancelAfter(s_startupTimeout);
+		healthyTimeout.CancelAfter(StartupTimeout);
 		await application.ResourceNotifications.WaitForResourceHealthyAsync(
 			ApplicationConstants.Website, WaitBehavior.StopOnResourceUnavailable, healthyTimeout.Token);
 		using HttpClient client = application.CreateHttpClient(ApplicationConstants.Website);
