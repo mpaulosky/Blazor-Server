@@ -764,6 +764,56 @@ expect "the section keeps the rule that improvements go into the Workshop" has_l
 	"- Improvements to tooling, checks and settings go into the Workshop (\`mpaulosky/workshop\`), and reach every app through"
 finish "the README's Use this template section links docs/BOOTSTRAP.md and warns against Include all branches"
 
+# --- 27. #574, criterion 1: step 2's commands, filled in as the skill says, pass the title whole and run none of it.
+# The title as typed: a double quote, a single quote, $(...), a backtick and $HOME, none of which the shell may touch.
+# shellcheck disable=SC2016 # the $(...), backtick and $HOME are the point: they must stay unexpanded
+ODD_TITLE='Acme "Q" it'\''s $(touch ran-subst) `touch ran-tick` $HOME'
+# The skill's rule: each ' in the title is written as '\''.
+odd_quoted="$(printf '%s' "$ODD_TITLE" | sed "s/'/'\\\\''/g")"
+step="$(section_file quoting "$SKILL" '### 2. Run the bootstrap script')"
+mapfile -t skill_runs < <(grep -F -- 'bootstrap/bootstrap.sh --slug' "$step")
+# skill_run <line>: runs one of step 2's lines in the selected copy, with the slug and the title filled in.
+skill_run() {
+	local line="${1//'<slug>'/"$SLUG"}"
+	line="${line//'<title>'/"$odd_quoted"}"
+	OUTPUT="$(cd "$COPY" && PATH="$BIN:$PATH" GH_LOG="$GH_LOG" DOTNET_LOG="$DOTNET_LOG" CALLS_LOG="$CALLS_LOG" \
+		GH_API_FAILS="" bash -c "$line" 2>&1)"
+	STATUS=$?
+}
+expect "step 2 has a dry run and a real run: ${skill_runs[*]}" same "${#skill_runs[@]}" 2
+new_copy odd-dry
+skill_run "${skill_runs[0]:-}"
+expect "the dry run exits 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "the dry run names the title as typed: $(head -n 1 <<<"$OUTPUT")" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"$ODD_TITLE\""
+expect "the dry run ran nothing in the title" test ! -e "$COPY/ran-subst" -a ! -e "$COPY/ran-tick"
+new_copy odd-real
+skill_run "${skill_runs[1]:-}"
+expect "the real run exits 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "README.md's first line is the title as typed: $(sed -n 1p "$COPY/README.md")" \
+	line_is "$COPY/README.md" 1 "# $ODD_TITLE"
+expect "CONTEXT.md's first line is the title as typed" line_is "$COPY/CONTEXT.md" 1 "# $ODD_TITLE"
+expect "the commit's subject holds the title as typed" \
+	same "$(git_in "$COPY" log -1 --format=%s chore/bootstrap 2>&1)" "chore(bootstrap): Turn the Template into $ODD_TITLE"
+expect "docs/index.html's <title> is the title as typed" holds "$COPY/docs/index.html" "<title>$ODD_TITLE</title>"
+expect "the pull request's title holds the title as typed" \
+	holds <(grep '^pr create' "$GH_LOG") "--title chore(bootstrap): Turn the Template into $ODD_TITLE"
+expect "the real run ran nothing in the title" test ! -e "$COPY/ran-subst" -a ! -e "$COPY/ran-tick"
+expect "nothing ran where the case started either" test ! -e "$PWD/ran-subst" -a ! -e "$PWD/ran-tick"
+finish "the skill's step 2 commands pass a title with quotes, \$(...), a backtick and \$HOME literally"
+
+# --- 28. #574, criterion 2: step 2 says how to quote the slug and the title, and both its commands do.
+QUOTING_RULE="Put the slug and the title in single quotes, writing each \`'\` in them as \`'\\''\`, so the shell"
+QUOTING_RULE+=" runs nothing in them."
+expect "step 2 gives the quoting rule" has_line "$step" "$QUOTING_RULE"
+expect "the dry run quotes the slug and the title in single quotes" has_line "$step" \
+	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>' --dry-run"
+expect "the real run quotes the slug and the title in single quotes" has_line "$step" \
+	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>'"
+expect "no line of the skill puts the title in double quotes" lacks "$SKILL" '"<title>"'
+expect "no line of the skill leaves the slug unquoted" lacks "$SKILL" "--slug <slug>"
+finish "the skill's step 2 quotes the slug and the title in single quotes"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
