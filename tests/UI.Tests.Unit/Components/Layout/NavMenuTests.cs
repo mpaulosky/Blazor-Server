@@ -97,7 +97,7 @@ public class NavMenuTests : BunitContext
 	[Theory]
 	[InlineData("nav")]
 	[InlineData(MobileMenuSelector)]
-	public void Render_Admin_MenuAddsAdminBaseRelative(string menuSelector)
+	public void Render_Admin_MenuListsHomeAndNoAdminLink(string menuSelector)
 	{
 		// Arrange
 		AddAuthorization().SetAuthorized("test-user").SetPolicies(ApplicationConstants.AdminPolicy);
@@ -109,7 +109,8 @@ public class NavMenuTests : BunitContext
 		IElement menu = cut.Find(menuSelector);
 		AssertLink(menu, "Home", "");
 		AssertLinkAbsent(menu, "Profile");
-		AssertLink(menu, "Admin", "admin");
+		AssertLinkAbsent(menu, "Admin");
+		menu.QuerySelectorAll("a[href='admin']").Should().BeEmpty();
 	}
 
 	[Fact]
