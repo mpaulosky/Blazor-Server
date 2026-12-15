@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.215](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.215) | 2026-12-15 | feat(bootstrap): Add the /bootstrap skill and the person's guide | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-570-feat-bootstrap-add-the-bootstrap-skill-and-the-person-s-guide.md) |
 | [v0.0.214](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.214) | 2026-12-15 | refactor(style): Enforce file-scoped namespaces and each project's file header | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-568-refactor-style-enforce-file-scoped-namespaces-and-each-project-s-file-header.md) |
 | [v0.0.213](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.213) | 2026-12-15 | feat(bootstrap): Add the bootstrap for Generated Apps | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-565-feat-bootstrap-add-the-bootstrap-for-generated-apps.md) |
 | [v0.0.212](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.212) | 2026-12-15 | fix(ci): Refuse odd job-level keys and any other job in the auto-merge workflow | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-564-fix-ci-refuse-odd-job-level-keys-and-any-other-job-in-the-auto-merge-workflow.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.208](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.208) | 2026-12-15 | docs(workshop): Describe the Workshop's two tracks and the proposed single track | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) |
 | [v0.0.207](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.207) | 2026-12-14 | chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) |
 | [v0.0.206](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206) | 2026-12-14 | fix(ui): Say .NET 11 on the Home page and in the docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) |
-| [v0.0.205](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.205) | 2026-12-14 | chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) |
 
 <!-- RELEASES_END -->
 
@@ -176,8 +176,11 @@ there satisfies the Admin policy.
 
 ## After generating your app
 
+- Leave **Include all branches** off when you select **Use this template**. Your app needs only `main`: the other
+  branches are the Template's own work in progress.
 - Run `/bootstrap` in Claude Code. It renames the Template to your app, picks free ports, resets the Releases and blog
-  posts, sets up the GitHub settings, and lists the steps only you can do, in `docs/BOOTSTRAP.md`.
+  posts, sets up the GitHub settings, and walks you through the steps only you can do, in
+  [docs/BOOTSTRAP.md](BOOTSTRAP.md).
 - The app keeps the Template's `UserSecretsId` and its Auth0 test tenant, so it signs in with the same test settings
   as every other app made from this Template. Don't deploy it anywhere but your machine and CI until it has its own
   Auth0 tenant and secrets.
