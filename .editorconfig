@@ -58,6 +58,13 @@ dotnet_separate_import_directive_groups = true
 dotnet_sort_system_directives_first = true
 file_header_template = unset
 
+# Every C# file uses a file-scoped namespace (IDE0161)
+csharp_style_namespace_declarations = file_scoped:warning
+dotnet_diagnostic.IDE0161.severity = warning
+
+# Every C# file carries its project's header (IDE0073); each project's template is set below
+dotnet_diagnostic.IDE0073.severity = warning
+
 # this. and Me. preferences
 dotnet_style_qualification_for_event = false:silent
 dotnet_style_qualification_for_field = false:silent
@@ -386,3 +393,39 @@ dotnet_naming_style.s_camelcase.required_prefix = s_
 dotnet_naming_style.s_camelcase.required_suffix =
 dotnet_naming_style.s_camelcase.word_separator =
 dotnet_naming_style.s_camelcase.capitalization = camel_case
+
+########################################
+# File headers, one section per project (IDE0073)
+########################################
+[src/AppHost/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  AppHost\n=============================================
+
+[src/Domain/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  Domain\n=============================================
+
+[src/ServiceDefaults/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  ServiceDefaults\n=============================================
+
+[src/UI/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  UI\n=============================================
+
+[preview/UI.Preview/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  UI.Preview\n=============================================
+
+[tests/AppHost.Tests.Integration/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  AppHost.Tests.Integration\n=============================================
+
+[tests/Architecture.Tests/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  Architecture.Tests\n=============================================
+
+[tests/Domain.Tests.Unit/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  Domain.Tests.Unit\n=============================================
+
+[tests/UI.Tests.E2E/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  UI.Tests.E2E\n=============================================
+
+[tests/UI.Tests.Integration/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  UI.Tests.Integration\n=============================================
+
+[tests/UI.Tests.Unit/**.cs]
+file_header_template = ============================================\nCopyright (c) 2026. All rights reserved.\nFile Name :     {fileName}\nCompany :       mpaulosky\nAuthor :        Teqslamer\nSolution Name : Blazor-Server\nProject Name :  UI.Tests.Unit\n=============================================
