@@ -15,7 +15,7 @@ namespace Architecture.Tests;
 
 public partial class CentralPackageManagementTests
 {
-	[GeneratedRegex("<PackageReference[^>]*\\sVersion\\s*=")]
+	[GeneratedRegex(@"<PackageReference[^>]*\sVersion\s*=")]
 	private static partial Regex VersionedPackageReferencePattern();
 
 	[GeneratedRegex("<Project\\s+Sdk\\s*=\\s*\"([^\"]+)\"")]
@@ -38,21 +38,25 @@ public partial class CentralPackageManagementTests
 		string packagesProps = File.ReadAllText(Path.Combine(repositoryRoot, "Directory.Packages.props"));
 
 		// Act
-		(string Id, string Version)[] aspNetCorePackages = PackageVersionPattern().Matches(packagesProps)
-			.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
-			.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
-				|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal))
-			.ToArray();
-		string[] on10x = aspNetCorePackages
-			.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
-			.Select(package => $"{package.Id} {package.Version}")
-			.ToArray();
+		(string Id, string Version)[] aspNetCorePackages =
+		[
+			.. PackageVersionPattern().Matches(packagesProps)
+				.Select(match => (Id: match.Groups[1].Value, Version: match.Groups[2].Value))
+				.Where(package => package.Id.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal)
+					|| package.Id.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)),
+		];
+		string[] on10xPackages =
+		[
+			.. aspNetCorePackages
+				.Where(package => package.Version.StartsWith("10.", StringComparison.Ordinal))
+				.Select(package => $"{package.Id} {package.Version}"),
+		];
 
 		// Assert
 		aspNetCorePackages.Select(package => package.Id).Should().Contain(
 			["Microsoft.AspNetCore.Authentication.OpenIdConnect", "Microsoft.AspNetCore.Mvc.Testing"],
 			"the rule must see the ASP.NET Core packages the Template pins, or it passes vacuously");
-		on10x.Should().BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
+		on10xPackages.Should().BeEmpty("the Template targets .NET 11, so its ASP.NET Core and Extensions packages are 11.x");
 	}
 
 	[Fact]
@@ -63,9 +67,10 @@ public partial class CentralPackageManagementTests
 		string[] projectFiles = Directory.GetFiles(sourceDirectory, "*.csproj", SearchOption.AllDirectories);
 
 		// Act
-		string[] projectFilesWithVersionedReferences = projectFiles
-			.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path)))
-			.ToArray();
+		string[] projectFilesWithVersionedReferences =
+		[
+			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+		];
 
 		// Assert
 		projectFilesWithVersionedReferences.Should().BeEmpty(
@@ -80,9 +85,10 @@ public partial class CentralPackageManagementTests
 		string[] projectFiles = Directory.GetFiles(previewDirectory, "*.csproj", SearchOption.AllDirectories);
 
 		// Act
-		string[] projectFilesWithVersionedReferences = projectFiles
-			.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path)))
-			.ToArray();
+		string[] projectFilesWithVersionedReferences =
+		[
+			.. projectFiles.Where(path => VersionedPackageReferencePattern().IsMatch(File.ReadAllText(path))),
+		];
 
 		// Assert
 		projectFiles.Should().NotBeEmpty("preview/ holds the preview host's project; none found would pass this rule vacuously");

@@ -9,6 +9,4 @@
 
 namespace Architecture.Tests.Fixtures.Features.Alpha;
 
-internal sealed class AlphaComponent
-{
-}
+internal sealed class AlphaComponent;

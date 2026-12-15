@@ -22,7 +22,7 @@ public class ServiceDefaultsTests
 	{
 		// Arrange
 		Assembly serviceDefaultsAssembly = typeof(ServiceDefaultsExtensions).Assembly;
-		HashSet<string> allowed = new(StringComparer.Ordinal);
+		HashSet<string> allowed = [with(StringComparer.Ordinal)];
 
 		// Act
 		IReadOnlyList<string> forbiddenReferences =
