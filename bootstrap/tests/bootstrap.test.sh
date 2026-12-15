@@ -86,6 +86,8 @@ build_pristine() {
 		printf '%s\n' "# Blazor Server Template" "// Solution Name : Blazor-Server" \
 			"https://github.com/mpaulosky/Blazor-Server" "dotnet build Blazor-Server.slnx" >"$PRISTINE/$file"
 	done
+	# A text file with no final newline, which the rename must leave without one.
+	printf '%s' "See https://github.com/mpaulosky/Blazor-Server" >"$PRISTINE/docs/no-final-newline.txt"
 	git_in "$PRISTINE" init -q -b main
 	git_in "$PRISTINE" config user.name "Bootstrap Test"
 	git_in "$PRISTINE" config user.email "bootstrap-test@example.com"
@@ -150,7 +152,7 @@ case "$*" in
 	;;
 esac
 case "$*" in
-"api repos/{owner}/{repo}/actions/permissions --jq"*) echo "true selected" ;;
+"api "*"/actions/permissions --jq"*) echo "true selected" ;;
 "pr create"*) echo "https://github.com/acme/Acme-Portal/pull/1" ;;
 esac
 exit 0
@@ -257,6 +259,10 @@ expect "CLAUDE.md builds the renamed solution" \
 	has_line "$REAL/CLAUDE.md" "dotnet build $SLUG.slnx                         # quick build while iterating"
 expect "the Home page links to the app's repository" \
 	holds "$REAL/src/UI/Components/Features/Home/HomePage.razor" "Href=\"https://github.com/acme/$SLUG\""
+# Not in the spec: a rewritten file keeps its missing final newline.
+printf '%s' "See https://github.com/acme/$SLUG" >"$WORK/no-final-newline.txt"
+expect "a file with no final newline is renamed and still has none: $(od -c "$REAL/docs/no-final-newline.txt" | tail -n 3)" \
+	cmp "$WORK/no-final-newline.txt" "$REAL/docs/no-final-newline.txt"
 finish "the rename changes the headers, titles, URLs and the solution's name"
 
 # --- 4. What the rename leaves alone.
@@ -382,21 +388,22 @@ done
 finish "the Template-only rules go and the seeds are marked"
 
 # --- 9. GitHub's settings, the commit and the pull request.
-api="api --silent --method"
+api="api --hostname github.com --silent --method"
+target="repos/acme/$SLUG"
 expect "the real run exits 0 although the doctor exits 1: $REAL_OUTPUT" same "$REAL_STATUS" 0
 expect "the doctor runs once, with --fix: $(cat "$DOTNET_LOG")" \
 	same "$(cat "$DOTNET_LOG")" "run factory/bin/doctor.cs -- --fix"
 expect "the doctor runs before any gh call" same "$(head -n 1 "$CALLS_LOG")" "dotnet run factory/bin/doctor.cs -- --fix"
 expect "the output holds the doctor's exit code" holds <(echo "$REAL_OUTPUT") "doctor --fix exited with 1"
 for field in delete_branch_on_merge=true allow_update_branch=true allow_merge_commit=false allow_rebase_merge=false; do
-	expect "gh sets $field" has_line "$GH_LOG" "$api PATCH repos/{owner}/{repo} -F $field"
+	expect "gh sets $field" has_line "$GH_LOG" "$api PATCH $target -F $field"
 done
 expect "gh makes squash commits take the PR title and body" has_line "$GH_LOG" \
-	"$api PATCH repos/{owner}/{repo} -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY"
+	"$api PATCH $target -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY"
 expect "gh requires SHA pinning, keeping enabled and allowed_actions as GitHub answered them" has_line "$GH_LOG" \
-	"$api PUT repos/{owner}/{repo}/actions/permissions -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true"
+	"$api PUT $target/actions/permissions -F enabled=true -f allowed_actions=selected -F sha_pinning_required=true"
 expect "gh lets Actions approve pull requests" has_line "$GH_LOG" \
-	"$api PUT repos/{owner}/{repo}/actions/permissions/workflow -F can_approve_pull_request_reviews=true"
+	"$api PUT $target/actions/permissions/workflow -F can_approve_pull_request_reviews=true"
 expect "chore/bootstrap is checked out" same "$(git_in "$REAL" symbolic-ref --short HEAD)" chore/bootstrap
 expect "chore/bootstrap is one commit ahead of main" same "$(git_in "$REAL" rev-list --count main..chore/bootstrap 2>&1)" 1
 expect "main is where it was" same "$(git_in "$REAL" rev-parse main)" "$(git_in "$PRISTINE" rev-parse main)"
@@ -411,8 +418,10 @@ created="$(grep '^pr create' "$GH_LOG")"
 expect "the pull request targets main: $created" holds <(echo "$created") "--base main"
 expect "the pull request comes from chore/bootstrap" holds <(echo "$created") "--head chore/bootstrap"
 expect "the pull request has the commit's title" holds <(echo "$created") "--title $SUBJECT"
-expect "gh looks for an open pull request first" \
-	has_line "$GH_LOG" "pr list --head chore/bootstrap --base main --state open --json number --jq .[].number"
+expect "gh looks for an open pull request first, in the app's repository" has_line "$GH_LOG" \
+	"pr list --repo github.com/acme/$SLUG --head chore/bootstrap --base main --state open --json number --jq .[].number"
+expect "the pull request is opened in the app's repository: $created" \
+	holds <(echo "$created") "pr create --repo github.com/acme/$SLUG "
 finish "a real run sets the settings, commits on chore/bootstrap and opens one pull request"
 
 # --- 10. A second real run.
@@ -478,6 +487,88 @@ expect "the commit's subject holds the title, letter for letter" \
 # Not in the spec: HTML needs & escaped, so the page shows the title as the person typed it.
 expect "docs/index.html's <title> escapes the title's &" holds "$COPY/docs/index.html" '<title>A&amp;B \1 /Portal|</title>'
 finish "the owner comes from either GitHub URL form and the title is written literally"
+
+# --- 13. Not in the spec's list (review, round 1): a later run doesn't pick the launch ports again.
+# The copy is the one case 12 bootstrapped. The Template's two UI ports come back in a README line, as text a person
+# might add, and a run that picked ports again would move them.
+ports_before="$(cat "$COPY/src/UI/Properties/launchSettings.json" "$COPY/src/AppHost/Properties/launchSettings.json")"
+echo "The Template itself runs on http://localhost:5112 and https://localhost:7161." >>"$COPY/README.md"
+git_in "$COPY" commit -q -a -m "Name the Template's ports"
+before="$(git_in "$COPY" rev-parse HEAD)"
+bootstrap --slug "$SLUG" --title "$odd"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "the line that names the Template's ports stays" \
+	has_line "$COPY/README.md" "The Template itself runs on http://localhost:5112 and https://localhost:7161."
+expect "both launchSettings.json files are as they were" same "$ports_before" \
+	"$(cat "$COPY/src/UI/Properties/launchSettings.json" "$COPY/src/AppHost/Properties/launchSettings.json")"
+expect "no commit is added: $OUTPUT" same "$(git_in "$COPY" rev-parse HEAD)" "$before"
+expect "the tree is clean" empty "$(git_in "$COPY" status --porcelain)"
+finish "a later run keeps the app's launch ports"
+
+# --- 14. Not in the spec's list (security review, round 1): gh fills {owner}/{repo} and picks a pull request's
+# repository from GH_REPO, its default or an upstream remote. None of those is the origin the script checked.
+new_copy elsewhere
+git_in "$COPY" remote add upstream "https://github.com/mpaulosky/Blazor-Server.git"
+GH_REPO="mpaulosky/Blazor-Server" GH_HOST="github.example.com" bootstrap --slug "$SLUG" --title "$TITLE"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+api_calls="$(grep '^api ' "$GH_LOG")"
+pr_calls="$(grep '^pr ' "$GH_LOG")"
+expect "gh makes its eight api calls: $api_calls" same "$(grep -c '' <<<"$api_calls")" 8
+to_origin="^api --hostname github\.com (.* )?repos/acme/${SLUG}[/ ]"
+expect "every api call names github.com and the checked origin's repository: $(
+	grep -E -v "$to_origin" <<<"$api_calls" | head -n 3
+)" empty "$(grep -E -v "$to_origin" <<<"$api_calls")"
+expect "no call leaves the repository for gh to fill in" lacks "$GH_LOG" "{owner}"
+expect "gh lists and opens the pull request: $pr_calls" same "$(grep -c '' <<<"$pr_calls")" 2
+expect "both pull request calls name the checked origin's repository: $pr_calls" \
+	empty "$(grep -v "^pr [a-z]* --repo github\.com/acme/$SLUG " <<<"$pr_calls")"
+expect "no call names the other repository" lacks "$GH_LOG" "mpaulosky"
+select_copy real
+finish "every GitHub call goes to the origin that was checked"
+
+# --- 15. Not in the spec's list (security review, round 1): the person is told that Actions may now approve pull
+# requests, and why, where they read it: the run's output and the pull request's body.
+approves="GitHub Actions can now create and approve pull requests"
+why="RELEASE_PR_PAT"
+revisit="before main requires an approving review"
+expect "the output says Actions can approve pull requests: $REAL_OUTPUT" holds <(echo "$REAL_OUTPUT") "$approves"
+expect "the output says why the Workshop needs it" holds <(echo "$REAL_OUTPUT") "$why"
+expect "the output says when to revisit it" holds <(echo "$REAL_OUTPUT") "$revisit"
+body="$(sed -n '/^pr create/,$p' "$GH_LOG")"
+expect "the pull request's body says Actions can approve pull requests" holds <(echo "$body") "$approves"
+expect "the pull request's body says why the Workshop needs it" holds <(echo "$body") "$why"
+expect "the pull request's body says when to revisit it" holds <(echo "$body") "$revisit"
+expect "the pull request's body names the setting" holds <(echo "$body") "actions-approve-prs"
+expect "a dry run doesn't say it, since it sets nothing" lacks <(echo "$DRY_OUTPUT") "$approves"
+finish "the run and the pull request say that Actions can now approve pull requests"
+
+# --- 16. Not in the spec's list (review, round 1): a run that fails after the settings, while it works out the
+# changes, leaves the clone on the branch it started on.
+new_copy staging
+printf '%s\n' '#!/bin/sh' 'exit 1' >"$BIN/awk"
+chmod +x "$BIN/awk"
+before="$(state "$COPY")"
+bootstrap --slug "$SLUG" --title "$TITLE"
+expect "a run whose awk fails exits non-zero" differ "$STATUS" 0
+expect "the settings were set first, so the failure came after them" holds "$GH_LOG" "can_approve_pull_request_reviews=true"
+expect "the branch, HEAD and the refs are as they were: $OUTPUT" same "$(state "$COPY")" "$before"
+expect "the branch is still main" same "$(git_in "$COPY" symbolic-ref --short HEAD)" main
+expect "no chore/bootstrap is left behind" empty "$(git_in "$COPY" for-each-ref refs/heads/chore/bootstrap)"
+rm "$BIN/awk"
+finish "a run that fails while working out the changes leaves the branch as it was"
+
+# --- 17. Not in the spec's list (review, round 1): a Generated App keeps this file, and its Checks run it on a tree
+# that's already renamed. There it skips, or the bootstrap pull request's own Checks could never pass.
+# The inner run is of the bootstrapped copy's own file; it doesn't run this case again.
+if [[ -z "${BOOTSTRAP_TEST_INNER:-}" ]]; then
+	inner="$(cd "$REAL" && BOOTSTRAP_TEST_INNER=1 bash bootstrap/tests/bootstrap.test.sh 2>&1)"
+	inner_status=$?
+	expect "the bootstrapped copy has no Blazor-Server.slnx" test ! -e "$REAL/Blazor-Server.slnx"
+	expect "in the bootstrapped copy the tests exit 0, not $inner_status: $(tail -n 5 <<<"$inner")" same "$inner_status" 0
+	expect "they say why they ran nothing" has_line <(echo "$inner") "skipped: already bootstrapped"
+	expect "they run no case" empty "$(grep -E '^(ok  |FAIL) - ' <<<"$inner")"
+	finish "an already bootstrapped copy skips these tests"
+fi
 
 echo
 echo "$PASSED passed, $FAILED failed"
