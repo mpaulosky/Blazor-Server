@@ -214,6 +214,19 @@ check "a second enable-auto-merge job fails" 1 "more than one enable-auto-merge 
     runs-on: ubuntu-latest
     steps:
       - run: echo merge")"
+check "a second jobs: key fails" 1 "more than one jobs: key" \
+	"$(document two-jobs-keys "jobs:
+  enable-auto-merge:
+    if: $valid_if
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge" "  enable-auto-merge:
+    if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
+printf '%s\n\nenv:\n  GUARD: %s\n' "$valid_on" "$valid_if" >"$WORK/no-jobs.yml"
+check "a workflow without a jobs: key fails" 1 "has no enable-auto-merge job" "$WORK/no-jobs.yml"
 
 check "a folded block-scalar if: with more conditions passes" 0 "runs on pull_request" \
 	"$(workflow block-valid "$valid_on" ">-
