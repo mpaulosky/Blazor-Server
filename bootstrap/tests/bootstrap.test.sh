@@ -802,16 +802,17 @@ expect "the real run ran nothing in the title" test ! -e "$COPY/ran-subst" -a ! 
 expect "nothing ran where the case started either" test ! -e "$PWD/ran-subst" -a ! -e "$PWD/ran-tick"
 finish "the skill's step 2 commands pass a title with quotes, \$(...), a backtick and \$HOME literally"
 
-# --- 28. #574, criterion 2: step 2 says how to quote the title, and both its commands do.
-QUOTING_RULE="Put the title in single quotes, writing each \`'\` in it as \`'\\''\`, so the shell passes it whole"
-QUOTING_RULE+=" and runs nothing in it."
+# --- 28. #574, criterion 2: step 2 says how to quote the slug and the title, and both its commands do.
+QUOTING_RULE="Put the slug and the title in single quotes, writing each \`'\` in them as \`'\\''\`, so the shell"
+QUOTING_RULE+=" runs nothing in them."
 expect "step 2 gives the quoting rule" has_line "$step" "$QUOTING_RULE"
-expect "the dry run quotes the title in single quotes" has_line "$step" \
-	"bootstrap/bootstrap.sh --slug <slug> --title '<title>' --dry-run"
-expect "the real run quotes the title in single quotes" has_line "$step" \
-	"bootstrap/bootstrap.sh --slug <slug> --title '<title>'"
+expect "the dry run quotes the slug and the title in single quotes" has_line "$step" \
+	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>' --dry-run"
+expect "the real run quotes the slug and the title in single quotes" has_line "$step" \
+	"bootstrap/bootstrap.sh --slug '<slug>' --title '<title>'"
 expect "no line of the skill puts the title in double quotes" lacks "$SKILL" '"<title>"'
-finish "the skill's step 2 quotes the title in single quotes"
+expect "no line of the skill leaves the slug unquoted" lacks "$SKILL" "--slug <slug>"
+finish "the skill's step 2 quotes the slug and the title in single quotes"
 
 echo
 echo "$PASSED passed, $FAILED failed"
