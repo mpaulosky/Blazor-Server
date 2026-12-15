@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.0.208](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.208) | 2026-12-15 | docs(workshop): Describe the Workshop's two tracks and the proposed single track | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-552-docs-workshop-describe-the-workshop-s-two-tracks-and-the-proposed-single-track.md) |
 | [v0.0.207](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.207) | 2026-12-14 | chore(workshop): Protect the tool manifests and send PreviewTests.cs to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-548-chore-workshop-protect-the-tool-manifests-and-send-previewtests-cs-to-a-person.md) |
 | [v0.0.206](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.206) | 2026-12-14 | fix(ui): Say .NET 11 on the Home page and in the docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-545-fix-ui-say-net-11-on-the-home-page-and-in-the-docs.md) |
 | [v0.0.205](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.205) | 2026-12-14 | chore(ci): Correct check-dependabot-trigger.sh's header and test a multi-line pull_request_review list | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-540-chore-ci-correct-check-dependabot-trigger-sh-s-header-and-test-a-multi-line-pull-request-review-list.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.201](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.201) | 2026-12-14 | fix(ui): Show the focus ring on the footer's Release and Last Commit links | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-520-fix-ui-show-the-focus-ring-on-the-footer-s-release-and-last-commit-links.md) |
 | [v0.0.200](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.200) | 2026-12-14 | chore(workshop): Reapply the Workshop v0.2.62 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-526-chore-workshop-reapply-the-workshop-v0-2-62.md) |
 | [v0.0.199](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.199) | 2026-12-14 | chore(workshop): Add the ci section to factory/config.json | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-523-chore-workshop-add-the-ci-section-to-factory-config-json.md) |
-| [v0.0.198](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.198) | 2026-12-14 | chore(workshop): Send the preview host and its guard tests to a person | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-14-pr-518-chore-workshop-send-the-preview-host-and-its-guard-tests-to-a-person.md) |
 
 <!-- RELEASES_END -->
 
