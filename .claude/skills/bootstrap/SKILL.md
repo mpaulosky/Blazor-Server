@@ -40,10 +40,15 @@ Done when the person has confirmed both values.
 The script does the work: this skill changes no file and no setting of its own. Start with a dry run, which changes
 nothing and calls neither GitHub nor the Workshop's doctor.
 
-Put the slug and the title in single quotes, writing each `'` in them as `'\''`, so the shell runs nothing in them.
+Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn't, ask the person for another.
+
+The title goes on standard input, in a heredoc whose end marker is quoted, so the shell runs and expands nothing in it.
+Write it as the person typed it, on the line between the command and the end marker.
 
 ```bash
-bootstrap/bootstrap.sh --slug '<slug>' --title '<title>' --dry-run
+bootstrap/bootstrap.sh --slug '<slug>' --title-stdin --dry-run <<'BOOTSTRAP_TITLE'
+<title>
+BOOTSTRAP_TITLE
 ```
 
 Show the person its output: each setting it would set, each file it would edit or delete, and the pull request.
@@ -51,7 +56,9 @@ Show the person its output: each setting it would set, each file it would edit o
 Run it for real only after the person's go-ahead on the dry run's output:
 
 ```bash
-bootstrap/bootstrap.sh --slug '<slug>' --title '<title>'
+bootstrap/bootstrap.sh --slug '<slug>' --title-stdin <<'BOOTSTRAP_TITLE'
+<title>
+BOOTSTRAP_TITLE
 ```
 
 Keep the real run's output for the next steps: the `Allowed Callback URLs` and `Allowed Logout URLs` lines, and the

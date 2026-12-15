@@ -9,9 +9,11 @@
 #   6. commits on chore/bootstrap and opens one pull request.
 # It can be run again: a second run changes nothing. With --dry-run it prints each change and makes none, and runs
 # neither gh nor dotnet.
-# Usage, from the copy's root: bootstrap/bootstrap.sh --slug <slug> --title <title> [--dry-run]
+# Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input
 #   <slug>   the repository's name, such as Acme-Portal
-#   <title>  the app's name as people read it, such as "Acme Portal"
+#   title    the app's name as people read it, such as "Acme Portal", read from standard input so no shell quoting
+#            stands between the person and the script; one line break at its end is dropped
+# Run it from the copy's root.
 set -euo pipefail
 
 BRANCH="chore/bootstrap"
@@ -30,14 +32,14 @@ die() {
 }
 
 usage() {
-	echo "Usage: bootstrap/bootstrap.sh --slug <slug> --title <title> [--dry-run]" >&2
+	echo "Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input" >&2
 	exit 2
 }
 
 # --- Input.
 
 slug=""
-title=""
+title_stdin=false
 dry_run=false
 while (($# > 0)); do
 	case "$1" in
@@ -46,10 +48,9 @@ while (($# > 0)); do
 		slug="$2"
 		shift 2
 		;;
-	--title)
-		(($# >= 2)) || usage
-		title="$2"
-		shift 2
+	--title-stdin)
+		title_stdin=true
+		shift
 		;;
 	--dry-run)
 		dry_run=true
@@ -60,7 +61,13 @@ while (($# > 0)); do
 done
 
 [[ -n "$slug" ]] || die "--slug is missing: the repository's name, such as Acme-Portal."
-[[ -n "$title" ]] || die "--title is missing: the app's name, such as \"Acme Portal\"."
+$title_stdin || die "--title-stdin is missing: give the app's name, such as \"Acme Portal\", on standard input."
+# Every character is kept, a line break at the end too, since $(...) would drop them all: the "x" holds them up. Then
+# exactly one line break at the end goes, the one a heredoc or a file brings.
+title="$(cat && printf x)"
+title="${title%x}"
+title="${title%$'\n'}"
+[[ -n "$title" ]] || die "the title is missing: give the app's name, such as \"Acme Portal\", on standard input."
 [[ "$slug" =~ ^[A-Za-z0-9._-]+$ ]] || die "the slug '$slug' isn't a repository name: use letters, digits, '.', '_' and '-'."
 # The title becomes a heading and a commit subject, so it stays on one line.
 [[ "$title" != *[[:cntrl:]]* ]] || die "the title holds a line break or another control character."
