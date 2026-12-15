@@ -25,7 +25,7 @@ public class AdminNavLinkTests : IClassFixture<UiWebApplicationFactory>
 	}
 
 	[Fact]
-	public async Task GetHome_Admin_ShowsAdminLink()
+	public async Task GetHome_Admin_HidesAdminLink()
 	{
 		// Arrange
 		using HttpClient client = _factory.CreateClient();
@@ -39,7 +39,7 @@ public class AdminNavLinkTests : IClassFixture<UiWebApplicationFactory>
 
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
-		html.Should().MatchRegex("<a[^>]*href=\"admin\"[^>]*>\\s*Admin\\s*</a>");
+		html.Should().NotContain("href=\"admin\"");
 	}
 
 	[Fact]

@@ -61,12 +61,5 @@
 			<NavLink href="" Match="NavLinkMatch.All" class="@linkClass" ActiveClass="@ActiveLinkClass">
 				Home
 			</NavLink>
-			<AuthorizeView Policy="@ApplicationConstants.AdminPolicy">
-				<Authorized>
-					<NavLink href="admin" class="@linkClass" ActiveClass="@ActiveLinkClass">
-						Admin
-					</NavLink>
-				</Authorized>
-			</AuthorizeView>
 		</text>;
 }
