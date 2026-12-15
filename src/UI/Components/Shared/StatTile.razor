@@ -5,17 +5,3 @@
 	<dt class="text-[0.65rem] font-medium uppercase tracking-[0.22em] text-slate-600 dark:text-slate-300">@Label</dt>
 	<dd class="mt-2 text-xl font-bold text-accent-700 dark:text-accent-300">@Value</dd>
 </div>
-
-@code {
-	[Parameter, EditorRequired]
-	public required string Label { get; set; }
-
-	[Parameter, EditorRequired]
-	public required string Value { get; set; }
-
-	[Parameter]
-	public string? Class { get; set; }
-
-	[Parameter(CaptureUnmatchedValues = true)]
-	public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
-}
