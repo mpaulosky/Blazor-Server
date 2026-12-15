@@ -814,6 +814,16 @@ expect "no line of the skill puts the title in double quotes" lacks "$SKILL" '"<
 expect "no line of the skill leaves the slug unquoted" lacks "$SKILL" "--slug <slug>"
 finish "the skill's step 2 quotes the slug and the title in single quotes"
 
+# --- 29. docs/BOOTSTRAP.md links the publishing guide from its opening, relative to docs/.
+publishing_link="[docs/PUBLISHING.md](PUBLISHING.md)"
+expect "the publishing guide is there" test -f "$REPO/docs/PUBLISHING.md"
+expect "the guide links the publishing guide" holds "$GUIDE" "$publishing_link"
+link_at="$(grep -nF -- "$publishing_link" "$GUIDE" 2>/dev/null | head -n 1 | cut -d: -f1)"
+first_step_at="$(line_of "$GUIDE" '## 1. Add the Auth0 URLs')"
+expect "the link comes before the first step (line ${link_at:-none}, step at ${first_step_at:-none})" \
+	test "${link_at:-0}" -gt 0 -a "${link_at:-0}" -lt "${first_step_at:-0}"
+finish "docs/BOOTSTRAP.md links the publishing guide before its first step"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]

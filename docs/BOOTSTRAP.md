@@ -10,6 +10,9 @@ the Template to your app, picks free ports, resets the Releases and blog posts, 
 bootstrap pull request. The steps below are the ones only you can do. The skill walks you through them and checks
 each one, and they're done before the bootstrap pull request merges.
 
+Once the app is bootstrapped, [docs/PUBLISHING.md](PUBLISHING.md) gives it its own Auth0 tenant and secrets, before
+you deploy it anywhere else.
+
 ## 1. Add the Auth0 URLs
 
 `bootstrap.sh` printed two lines, `Allowed Callback URLs` and `Allowed Logout URLs`, with your app's own `http` and

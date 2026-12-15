@@ -183,7 +183,7 @@ there satisfies the Admin policy.
   [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md).
 - The app keeps the Template's `UserSecretsId` and its Auth0 test tenant, so it signs in with the same test settings
   as every other app made from this Template. Don't deploy it anywhere but your machine and CI until it has its own
-  Auth0 tenant and secrets.
+  Auth0 tenant and secrets: [docs/PUBLISHING.md](docs/PUBLISHING.md) walks you through them.
 - Improvements to tooling, checks and settings go into the Workshop (`mpaulosky/workshop`), and reach every app through
   `workshop-update.yml`. The Template's own later changes don't reach apps already made from it.
 - [docs/index.html](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/index.html) is the GitHub Pages home page. Repoint its header links at your
