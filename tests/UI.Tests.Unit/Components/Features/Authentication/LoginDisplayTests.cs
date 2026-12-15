@@ -75,7 +75,7 @@ public class LoginDisplayTests : BunitContext
 		form.GetAttribute("action").Should().Be("authentication/logout");
 		IElement button = cut.Find("form button[type='submit']");
 		button.TextContent.Trim().Should().Be("Log out");
-		cut.FindAll("a").Should().BeEmpty();
+		cut.FindAll("a[href^='authentication/login']").Should().BeEmpty();
 	}
 
 	[Theory]
@@ -104,10 +104,43 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		cut.Find("span").TextContent.Should().Be("Welcome! Jane Doe");
+		cut.Find("a[href='profile']").TextContent.Should().Be("Welcome! Jane Doe");
 		cut.Markup.IndexOf("Welcome!", StringComparison.Ordinal).Should()
 			.BeGreaterThanOrEqualTo(0)
 			.And.BeLessThan(cut.Markup.IndexOf("<form", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void Render_User_NameClaimSet_GreetingLinksToProfileTitledProfile()
+	{
+		// Arrange
+		AddAuthorization().SetAuthorized("test-user").SetClaims(new Claim("name", "Jane Doe"));
+
+		// Act
+		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
+
+		// Assert
+		IElement greeting = cut.Find("a[href='profile']");
+		greeting.GetAttribute("title").Should().Be("Profile");
+		greeting.TextContent.Should().Be("Welcome! Jane Doe");
+	}
+
+	[Fact]
+	public void Render_User_GreetingLink_KeepsTextStylingAndAddsFocusAndHoverInBothThemes()
+	{
+		// Arrange
+		AddAuthorization().SetAuthorized("test-user").SetClaims(new Claim("name", "Jane Doe"));
+
+		// Act
+		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
+
+		// Assert
+		// Checked on the greeting link itself, because the Log out pill carries the same focus and hover tokens.
+		cut.Find("a[href='profile']").ClassList.Should().Contain([
+			"text-sm", "text-slate-600", "dark:text-slate-300",
+			"focus-visible:outline-2", "focus-visible:outline-accent-500", "dark:focus-visible:outline-accent-300",
+			"hover:text-accent-700", "dark:hover:text-accent-300",
+		]);
 	}
 
 	[Fact]
@@ -120,7 +153,7 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		cut.Find("span").TextContent.Should().Be("Welcome! jd");
+		cut.Find("a[href='profile']").TextContent.Should().Be("Welcome! jd");
 	}
 
 	[Fact]
@@ -133,7 +166,7 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		cut.Find("span").TextContent.Should().Be("Welcome! jane@example.com");
+		cut.Find("a[href='profile']").TextContent.Should().Be("Welcome! jane@example.com");
 	}
 
 	[Theory]
@@ -151,11 +184,11 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		cut.Find("span").TextContent.Should().Be($"Welcome! {expectedName}");
+		cut.Find("a[href='profile']").TextContent.Should().Be($"Welcome! {expectedName}");
 	}
 
 	[Fact]
-	public void Render_Visitor_ShowsNoWelcomeText()
+	public void Render_Visitor_ShowsNoWelcomeTextOrProfileLink()
 	{
 		// Arrange
 		AddAuthorization().SetNotAuthorized();
@@ -165,12 +198,13 @@ public class LoginDisplayTests : BunitContext
 
 		// Assert
 		cut.Markup.Should().NotContain("Welcome!");
+		cut.FindAll("a[href='profile']").Should().BeEmpty();
 	}
 
 	[Theory]
 	[InlineData(null)]
 	[InlineData(" ")]
-	public void Render_User_NoUsableGreetingClaim_ShowsLogOutWithoutWelcome(string? name)
+	public void Render_User_NoUsableGreetingClaim_LinksWelcomeAloneToProfile(string? name)
 	{
 		// Arrange
 		BunitAuthorizationContext authorization = AddAuthorization().SetAuthorized("test-user");
@@ -183,12 +217,15 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		cut.Markup.Should().NotContain("Welcome!");
+		IElement greeting = cut.Find("a[href='profile']");
+		greeting.GetAttribute("title").Should().Be("Profile");
+		greeting.TextContent.Trim().Should().Be("Welcome!");
+		greeting.QuerySelectorAll("bdi").Should().BeEmpty();
 		cut.Find("button[type=submit]").TextContent.Should().Be("Log out");
 	}
 
 	[Fact]
-	public void Render_User_LongName_TruncatesTheGreetingAndKeepsTheFullNameInItsTitle()
+	public void Render_User_LongName_TruncatesTheGreetingLinkAndTitlesItProfile()
 	{
 		// Arrange
 		string longName = new('x', 200);
@@ -198,9 +235,9 @@ public class LoginDisplayTests : BunitContext
 		IRenderedComponent<LoginDisplay> cut = Render<LoginDisplay>();
 
 		// Assert
-		IElement greeting = cut.Find("span");
+		IElement greeting = cut.Find("a[href='profile']");
 		greeting.ClassList.Should().Contain(["truncate", "max-w-48"]);
-		greeting.GetAttribute("title").Should().Be(longName);
+		greeting.GetAttribute("title").Should().Be("Profile");
 	}
 
 	[Fact]
@@ -214,7 +251,7 @@ public class LoginDisplayTests : BunitContext
 
 		// Assert
 		cut.FindAll("b").Should().BeEmpty();
-		cut.Find("span").TextContent.Should().Be("Welcome! <b>Jane</b>");
+		cut.Find("a[href='profile']").TextContent.Should().Be("Welcome! <b>Jane</b>");
 	}
 
 	[Theory]
@@ -230,7 +267,7 @@ public class LoginDisplayTests : BunitContext
 
 		// Assert
 		// A right-to-left name outside a <bdi> would reorder the "Welcome!" around it.
-		cut.Find("span > bdi").TextContent.Should().Be(name);
+		cut.Find("a[href='profile'] > bdi").TextContent.Should().Be(name);
 	}
 
 	private sealed class FakeAntiforgeryStateProvider : AntiforgeryStateProvider

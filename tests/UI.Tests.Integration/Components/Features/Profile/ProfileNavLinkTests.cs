@@ -8,12 +8,13 @@
 // =============================================
 
 using System.Net;
+using System.Text.RegularExpressions;
 
 using UI.Tests.Integration.Fixtures;
 
 namespace UI.Tests.Integration.Components.Features.Profile;
 
-public class ProfileNavLinkTests : IClassFixture<UiWebApplicationFactory>
+public partial class ProfileNavLinkTests : IClassFixture<UiWebApplicationFactory>
 {
 	private readonly UiWebApplicationFactory _factory;
 
@@ -25,7 +26,7 @@ public class ProfileNavLinkTests : IClassFixture<UiWebApplicationFactory>
 	}
 
 	[Fact]
-	public async Task GetHome_User_ShowsProfileLink()
+	public async Task GetHome_User_NavLinksToProfileOnlyThroughTheGreeting()
 	{
 		// Arrange
 		using HttpClient client = _factory.CreateClient();
@@ -39,8 +40,21 @@ public class ProfileNavLinkTests : IClassFixture<UiWebApplicationFactory>
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		string nav = NavMarkup(html);
-		nav.Should().Contain("href=\"profile\"");
-		nav.Should().Contain("Profile");
+		string[] profileLinks =
+		[
+			.. AnchorPattern().Matches(nav).Select(match => match.Value)
+				.Where(anchor => anchor.Contains("href=\"profile\"", StringComparison.Ordinal)),
+		];
+
+		// One greeting in the desktop menu and one in the mobile menu, and no separate Profile link beside them.
+		profileLinks.Should().HaveCount(2);
+		profileLinks.Should().AllSatisfy(anchor =>
+		{
+			anchor.Should().Contain("title=\"Profile\"");
+			anchor.Should().Contain("Welcome! <bdi>a-user</bdi>");
+		});
+		AnchorPattern().Matches(nav).Should()
+			.NotContain(match => match.Groups["content"].Value.Trim() == "Profile");
 	}
 
 	[Fact]
@@ -58,6 +72,10 @@ public class ProfileNavLinkTests : IClassFixture<UiWebApplicationFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		NavMarkup(html).Should().NotContain("href=\"profile\"");
 	}
+
+	// Matches each whole <a ...>...</a> element; the nav's anchors hold no nested <a>, so the lazy match is exact.
+	[GeneratedRegex("<a\\b[^>]*>(?<content>.*?)</a>", RegexOptions.Singleline)]
+	private static partial Regex AnchorPattern();
 
 	// Home's hero links to "profile" for a Visitor and a User alike (its Log in and Your profile buttons), so these
 	// tests look only at the markup before <main>, where the layout renders the nav.
