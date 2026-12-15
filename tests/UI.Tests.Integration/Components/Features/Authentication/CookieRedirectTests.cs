@@ -45,10 +45,15 @@ public class CookieRedirectTests : IClassFixture<UiWebApplicationFactory>
 		CookieAuthenticationOptions options = _factory.Services
 			.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
 			.Get(CookieAuthenticationDefaults.AuthenticationScheme);
-		DefaultHttpContext httpContext = new();
-		httpContext.Request.Scheme = "https";
-		httpContext.Request.Host = new HostString("app.example:8443");
-		httpContext.Request.PathBase = pathBase;
+		DefaultHttpContext httpContext = new()
+		{
+			Request =
+			{
+				Scheme = "https",
+				Host = new HostString("app.example:8443"),
+				PathBase = pathBase,
+			},
+		};
 		string relativeUri = $"{pathBase}{AuthenticationEndpoints.LoginPath}?returnUrl=%2Fprofile%3Fx%3D1";
 		RedirectContext<CookieAuthenticationOptions> context = new(httpContext,
 			new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null,

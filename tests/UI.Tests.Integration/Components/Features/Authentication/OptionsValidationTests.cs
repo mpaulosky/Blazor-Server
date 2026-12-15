@@ -30,7 +30,7 @@ public class OptionsValidationTests
 		string key)
 	{
 		// Arrange
-		using ServiceProvider provider = ServicesWith(key, string.Empty);
+		await using ServiceProvider provider = ServicesWith(key, string.Empty);
 		IAsyncStartupValidator validator = provider.GetRequiredService<IAsyncStartupValidator>();
 
 		// Act
@@ -44,7 +44,7 @@ public class OptionsValidationTests
 	public async Task ValidateOnStart_WhitespaceClientSecret_ThrowsOptionsValidationExceptionNamingTheSetting()
 	{
 		// Arrange
-		using ServiceProvider provider = ServicesWith("Auth0:ClientSecret", "   ");
+		await using ServiceProvider provider = ServicesWith("Auth0:ClientSecret", "   ");
 		IAsyncStartupValidator validator = provider.GetRequiredService<IAsyncStartupValidator>();
 
 		// Act
@@ -62,7 +62,7 @@ public class OptionsValidationTests
 		string domain)
 	{
 		// Arrange
-		using ServiceProvider provider = ServicesWith("Auth0:Domain", domain);
+		await using ServiceProvider provider = ServicesWith("Auth0:Domain", domain);
 		IAsyncStartupValidator validator = provider.GetRequiredService<IAsyncStartupValidator>();
 
 		// Act
@@ -76,7 +76,7 @@ public class OptionsValidationTests
 	public async Task ValidateOnStart_EveryAuth0SettingValid_DoesNotThrow()
 	{
 		// Arrange
-		using ServiceProvider provider = ServicesWith("Auth0:Domain", UiWebApplicationFactory.PlaceholderDomain);
+		await using ServiceProvider provider = ServicesWith("Auth0:Domain", UiWebApplicationFactory.PlaceholderDomain);
 		IAsyncStartupValidator validator = provider.GetRequiredService<IAsyncStartupValidator>();
 
 		// Act

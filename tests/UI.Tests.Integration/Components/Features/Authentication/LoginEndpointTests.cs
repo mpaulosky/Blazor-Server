@@ -49,7 +49,7 @@ public class LoginEndpointTests : IClassFixture<UiWebApplicationFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.Found);
 		Uri? location = response.Headers.Location;
 		location.Should().NotBeNull();
-		location!.ToString().Should()
+		location.ToString().Should()
 			.StartWith($"https://{UiWebApplicationFactory.PlaceholderDomain}/authorize");
 		Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(location.Query);
 		query["client_id"].ToString().Should().Be(UiWebApplicationFactory.PlaceholderClientId);
@@ -68,7 +68,7 @@ public class LoginEndpointTests : IClassFixture<UiWebApplicationFactory>
 		// Assert
 		Uri? location = response.Headers.Location;
 		location.Should().NotBeNull();
-		QueryHelpers.ParseQuery(location!.Query)["response_type"].ToString().Should().Be("code");
+		QueryHelpers.ParseQuery(location.Query)["response_type"].ToString().Should().Be("code");
 	}
 
 	[Theory]
@@ -113,7 +113,7 @@ public class LoginEndpointTests : IClassFixture<UiWebApplicationFactory>
 		response.StatusCode.Should().Be(HttpStatusCode.Found);
 		Uri? location = response.Headers.Location;
 		location.Should().NotBeNull();
-		string state = QueryHelpers.ParseQuery(location!.Query)["state"].ToString();
+		string state = QueryHelpers.ParseQuery(location.Query)["state"].ToString();
 		state.Should().NotBeNullOrEmpty();
 
 		await using AsyncServiceScope scope = _factory.Services.CreateAsyncScope();
@@ -122,6 +122,6 @@ public class LoginEndpointTests : IClassFixture<UiWebApplicationFactory>
 		AuthenticationProperties? properties = options.StateDataFormat.Unprotect(state);
 		properties.Should().NotBeNull();
 
-		return properties!.RedirectUri ?? string.Empty;
+		return properties.RedirectUri ?? string.Empty;
 	}
 }
