@@ -131,8 +131,9 @@ check "a parenthesised group compared to false fails" 1 "must be an AND chain" \
 # A quoted scalar is refused whole: YAML decodes escapes in it, so "\x7c\x7c" would reach GitHub as ||.
 check "a double-quoted if: that escapes an OR fails" 1 "must be an AND chain" \
 	"$(workflow quoted-escape "$valid_on" "\"github.head_ref == 'x' && $valid_if && github.head_ref == 'y' \\x7c\\x7c true\"")"
+# No && inside it, so only the refusal of a leading quote can answer with the AND-chain message.
 check "a single-quoted if: fails" 1 "must be an AND chain" \
-	"$(workflow quoted-single "$valid_on" "'github.head_ref == 1 && github.event_name == \"pull_request\" && github.event.pull_request.user.login == \"dependabot[bot]\" && github.head_ref == 2'")"
+	"$(workflow quoted-single "$valid_on" "'github.event_name == \"pull_request\"'")"
 # A plain scalar carries on over more-indented lines, so they belong to the if: too.
 check "an OR on a continuation line of a plain if: fails" 1 "must be an AND chain" \
 	"$(workflow continued-or "$valid_on" "$valid_if"$'\n      || true')"
@@ -247,6 +248,121 @@ check "a second jobs: key fails" 1 "more than one jobs: key" \
       - run: echo merge")"
 printf '%s\n\nenv:\n  GUARD: %s\n' "$valid_on" "$valid_if" >"$WORK/no-jobs.yml"
 check "a workflow without a jobs: key fails" 1 "has no enable-auto-merge job" "$WORK/no-jobs.yml"
+
+# The check reads block style only (#541). In a flow mapping a value ends at the first comma, and a quoted string may
+# run over lines that look like keys, so GitHub would read another if: than the check does, or none.
+# raw <name> <text>: a fixture written as given, for a workflow no other helper can spell.
+raw() {
+	local file="$WORK/$1.yml"
+	printf '%s\n' "$2" >"$file"
+	echo "$file"
+}
+top="name: Dependabot Auto-Merge
+
+$valid_on
+
+permissions:
+  contents: write
+"
+flow_if="$event_only && true, name: \"x && $actor_only && y\""
+check "a flow-style jobs: mapping fails" 1 "nothing may follow jobs:" \
+	"$(raw flow-jobs "$top
+jobs: {
+  enable-auto-merge:
+    {
+    runs-on: ubuntu-latest,
+    steps: [{run: echo merge}],
+    if: $flow_if
+    }
+}")"
+check "a flow-style job fails" 1 "nothing may follow enable-auto-merge:" \
+	"$(document flow-job "" "  enable-auto-merge: {
+    runs-on: ubuntu-latest,
+    steps: [{run: echo merge}],
+    if: $flow_if
+  }")"
+check "a flow-style jobs: mapping holding a flow-style job fails" 1 "has no enable-auto-merge job" \
+	"$(raw flow-both "$top
+jobs: {
+  enable-auto-merge: {
+    runs-on: ubuntu-latest,
+    steps: [{run: echo merge}],
+    if: $flow_if
+  }
+}")"
+check "a , in the if: fails" 1 "must be an AND chain" \
+	"$(workflow comma-tail "$valid_on" "$flow_if")"
+check "an if: inside a quoted string under the job fails" 1 "has no if: as its first key" \
+	"$(document quoted-if "" "  enable-auto-merge:
+    name: \"x
+    if: $valid_if
+    y: z\"
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
+check "a job inside a quoted string under a quoted job key fails" 1 "under jobs: isn't a plain key" \
+	"$(document quoted-job "" "  \"enable-auto-merge\":
+    name: \"x
+  enable-auto-merge:
+    if: $valid_if
+    y: z\"
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
+check "a jobs: key inside a quoted string beside a quoted jobs key fails" 1 "at the top level isn't a plain key" \
+	"$(raw quoted-jobs "name: \"x
+jobs:
+  enable-auto-merge:
+    if: $valid_if
+end: y\"
+
+$valid_on
+
+\"jobs\":
+  enable-auto-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
+check "a flow-style document fails" 1 "at the top level isn't a plain key" \
+	"$(raw flow-document "--- {
+name: x,
+\"on\": {pull_request: {}},
+jobs:
+  {
+  enable-auto-merge:
+    {
+    runs-on: ubuntu-latest,
+    steps: [{run: echo merge}],
+    if: $flow_if
+    }
+  }
+}")"
+check "a jobs: key inside a quoted string of an indented document fails" 1 "top-level keys must start their lines" \
+	"$(raw indented-document "---
+  name: \"x
+jobs:
+  enable-auto-merge:
+    if: $valid_if
+  y\"
+  \"on\":
+    pull_request:
+  jobs:
+    enable-auto-merge:
+      runs-on: ubuntu-latest
+      steps:
+        - run: echo merge")"
+check "a document start marker and a comment above the if: pass" 0 "runs on pull_request" \
+	"$(raw marker "---
+# The auto-merge workflow.
+$top
+jobs:
+  enable-auto-merge:
+    # Only Dependabot's PRs.
+
+    if: $valid_if
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo merge")"
 
 check "a folded block-scalar if: with more conditions passes" 0 "runs on pull_request" \
 	"$(workflow block-valid "$valid_on" ">-
