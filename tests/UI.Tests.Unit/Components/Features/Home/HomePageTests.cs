@@ -18,7 +18,7 @@ namespace UI.Tests.Unit.Components.Features.Home;
 public class HomePageTests : BunitContext
 {
 	[Fact]
-	public void Render_ShowsAppNameHeadingUnderTemplateEyebrowWithTheSpecsLead()
+	public void Render_ShowsAppNameHeadingUnderHomeEyebrowWithTheSpecsLead()
 	{
 		// Arrange
 		AddAuthorization().SetNotAuthorized();
@@ -30,7 +30,7 @@ public class HomePageTests : BunitContext
 		IElement heading = cut.Find("h1");
 		heading.TextContent.Should().Be(ApplicationConstants.AppName);
 		string? eyebrowText = heading.PreviousElementSibling?.TextContent.Trim();
-		eyebrowText.Should().Be("Template");
+		eyebrowText.Should().Be("Home");
 		IElement header = heading.Closest("header") ?? throw new InvalidOperationException("No <header> ancestor.");
 		string? leadText = header.QuerySelector("p")?.TextContent.Trim();
 		leadText.Should().Be(
@@ -119,7 +119,7 @@ public class HomePageTests : BunitContext
 	}
 
 	[Fact]
-	public void Render_WhatsInsideCard_CarriesANeutralTemplateBadge()
+	public void Render_WhatsInsideCard_CarriesANeutralStarterBadge()
 	{
 		// Arrange
 		AddAuthorization().SetNotAuthorized();
@@ -129,8 +129,10 @@ public class HomePageTests : BunitContext
 
 		// Assert
 		IElement card = CardWithHeading(cut, "What's inside");
-		IElement badge = card.QuerySelectorAll("span").Single(span => span.TextContent.Trim() == "Template");
+		IElement[] spans = [.. card.QuerySelectorAll("span")];
+		IElement badge = spans.Single(span => span.TextContent.Trim() == "Starter");
 		badge.ClassList.Should().Contain("border-accent-200");
+		spans.Should().NotContain(span => span.TextContent.Trim() == "Template");
 	}
 
 	[Theory]
