@@ -252,6 +252,17 @@ for setting in "${SETTINGS[@]}"; do
 done
 expect "the dry run names the commit and the pull request" \
 	has_line <(echo "$DRY_OUTPUT") "would commit on chore/bootstrap and open a pull request"
+# The Template's README.md holds release rows and its ports, so the reset and the port steps stage it whatever the
+# fill does. A README.md they leave as it is shows the app README itself is staged, not copied in at apply time.
+new_copy dry-fill
+printf '%s\n' "# Notes" >"$COPY/README.md"
+git_in "$COPY" commit -q -a -m "A README.md the reset and the ports leave alone"
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
+expect "a dry run on a copy whose README.md the reset and ports leave alone exits 0, not $STATUS: $OUTPUT" \
+	same "$STATUS" 0
+expect "a dry run on a copy whose README.md the reset and ports leave alone still names README.md" \
+	has_line <(echo "$OUTPUT") "would edit README.md"
+select_copy real
 finish "a dry run names every change the real run makes"
 
 # --- 3. The rename.
