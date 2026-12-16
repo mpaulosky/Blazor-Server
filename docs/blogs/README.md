@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.69](2026-12-16-pr-632-chore-workshop-reapply-the-workshop-v0-2-69.md) | release,automation |
 | 2026-12-15 | [feat(style): Make the Checks enforce the naming and style rules](2026-12-15-pr-621-feat-style-make-the-checks-enforce-the-naming-and-style-rules.md) | release,automation |
 | 2026-12-15 | [fix(auth): Add Auth0 roles to a copy of the identity, not the caller's principal](2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md) | release,automation |
 | 2026-12-15 | [feat(menu): Remove the Admin link from the menu](2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) | release,automation |
