@@ -190,7 +190,8 @@ from a `chore/` branch in its own worktree, that deletes:
 - `factory/tests/Workshop.Tests.Repository/Bootstrap/`
 
 The last one holds the test that runs the bootstrap's own tests; left behind, it fails the app's Checks. Also take
-the `/bootstrap` bullet and the link to `docs/BOOTSTRAP.md` out of the README's "After generating your app" section.
-Run `factory/checks.sh` before pushing. These paths are protected, so the pull request is the person's to merge.
+the bullet that links `docs/BOOTSTRAP.md` out of the README's "After generating your app" section, and keep the one
+that links `docs/PUBLISHING.md`. Run `factory/checks.sh` before pushing. These paths are protected, so the pull request
+is the person's to merge.
 
 Done when the pull request is open and its Checks pass.

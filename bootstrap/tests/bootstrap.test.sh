@@ -951,6 +951,24 @@ expect "README.md's first line is the title as typed: $(sed -n 1p "$COPY/README.
 expect "README.md is the app README" has_line "$COPY/README.md" "$DESCRIPTION"
 finish "the app README holds a title with &, <, \\, \$ and a placeholder as typed"
 
+# --- 36. #640, criterion 1: step 10 removes the BOOTSTRAP.md bullet and keeps the PUBLISHING.md one.
+step="$(section_file remove-readme "$SKILL" '### 10. Remove the bootstrap')"
+# The sentence wraps in the skill, so it's matched with the step's lines joined.
+joined="$WORK/section-remove-readme-joined"
+tr '\n' ' ' <"$step" | tr -s ' ' >"$joined"
+# shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+remove_sentence='Also take the bullet that links `docs/BOOTSTRAP.md` out of the README'"'"'s '
+remove_sentence+='"After generating your app" section, '
+# shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+remove_sentence+='and keep the one that links `docs/PUBLISHING.md`.'
+expect "step 10 says to remove the BOOTSTRAP.md bullet and keep the PUBLISHING.md one" holds "$joined" "$remove_sentence"
+finish "#640: step 10 removes the BOOTSTRAP.md bullet and keeps the PUBLISHING.md one"
+
+# --- 37. #640, criterion 2: step 10 names no /bootstrap bullet.
+# shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+expect "step 10 names no \`/bootstrap\` bullet" lacks "$step" '`/bootstrap`'
+finish "#640: step 10 names no /bootstrap bullet"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
