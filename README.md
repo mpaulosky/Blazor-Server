@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.5](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.5) | 2026-12-16 | docs(bootstrap): Say step 10 removes the BOOTSTRAP.md bullet, not a /bootstrap bullet | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-644-docs-bootstrap-say-step-10-removes-the-bootstrap-md-bullet-not-a-bootstrap-bullet.md) |
 | [v0.1.4](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.4) | 2026-12-16 | feat(bootstrap): Replace the Template's README text with an app README | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-641-feat-bootstrap-replace-the-template-s-readme-text-with-an-app-readme.md) |
 | [v0.1.3](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.3) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-639-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 | [v0.1.2](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.2) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-635-chore-workshop-reapply-the-workshop-v0-2-70.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.222](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.222) | 2026-12-15 | feat(menu): Remove the Admin link from the menu | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) |
 | [v0.0.221](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.221) | 2026-12-15 | feat(menu): Make the Welcome greeting the link to the Profile page | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-588-feat-menu-make-the-welcome-greeting-the-link-to-the-profile-page.md) |
 | [v0.0.220](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.220) | 2026-12-15 | feat(home): Replace the Home page's Template eyebrow and badge | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-586-feat-home-replace-the-home-page-s-template-eyebrow-and-badge.md) |
-| [v0.0.219](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.219) | 2026-12-15 | fix(bootstrap): Pass the title to bootstrap.sh on standard input | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-579-fix-bootstrap-pass-the-title-to-bootstrap-sh-on-standard-input.md) |
 
 <!-- RELEASES_END -->
 

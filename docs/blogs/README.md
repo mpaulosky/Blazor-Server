@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-16 | [docs(bootstrap): Say step 10 removes the BOOTSTRAP.md bullet, not a /bootstrap bullet](2026-12-16-pr-644-docs-bootstrap-say-step-10-removes-the-bootstrap-md-bullet-not-a-bootstrap-bullet.md) | release,automation |
 | 2026-12-16 | [feat(bootstrap): Replace the Template's README text with an app README](2026-12-16-pr-641-feat-bootstrap-replace-the-template-s-readme-text-with-an-app-readme.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.71](2026-12-16-pr-639-chore-workshop-reapply-the-workshop-v0-2-71.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.70](2026-12-16-pr-635-chore-workshop-reapply-the-workshop-v0-2-70.md) | release,automation |
