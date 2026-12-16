@@ -2,7 +2,9 @@
 # Turns a copy of the Template ("Use this template" on GitHub) into a Generated App on the Workshop, following
 # docs/plans/workshop-adoption.md, section 4:
 #   1. runs the Workshop's doctor with --fix, then sets the GitHub settings the doctor misses;
-#   2. renames the Template's text to the app's slug and title (text only: no namespace, project or folder changes);
+#   2. renames the Template's text to the app's slug and title (text only: no namespace, project or folder changes),
+#      and writes README.md afresh from bootstrap/README.app.md, filling its {{TITLE}}, {{OWNER}} and {{SLUG}} in one
+#      literal pass, so it describes the app rather than the Template;
 #   3. resets the Releases tables and the blog posts;
 #   4. gives the app its own Workshop ports and launch ports, and prints the Auth0 callback and logout URLs;
 #   5. deletes factory/review.md's "Template only" subsection, and marks CONTEXT.md and factory/review.md as seeds;
@@ -309,10 +311,49 @@ rename_text() {
 	}'
 }
 
+APP_README="bootstrap/README.app.md"
+
+# fill_app_readme: the app README's text on stdin with each placeholder filled. One pass over each line, letter for
+# letter: a value is never read for a pattern, an escape or another placeholder, so a title holding {{SLUG}} keeps it.
+fill_app_readme() {
+	BOOTSTRAP_SLUG="$slug" BOOTSTRAP_TITLE="$title" BOOTSTRAP_OWNER="$owner" awk '
+	BEGIN {
+		names[1] = "{{TITLE}}"
+		values[1] = ENVIRON["BOOTSTRAP_TITLE"]
+		names[2] = "{{OWNER}}"
+		values[2] = ENVIRON["BOOTSTRAP_OWNER"]
+		names[3] = "{{SLUG}}"
+		values[3] = ENVIRON["BOOTSTRAP_SLUG"]
+	}
+	{
+		line = $0
+		out = ""
+		while ((at = index(line, "{{")) > 0) {
+			out = out substr(line, 1, at - 1)
+			line = substr(line, at)
+			filled = 0
+			for (i = 1; i <= 3; i++) {
+				if (substr(line, 1, length(names[i])) == names[i]) {
+					out = out values[i]
+					line = substr(line, length(names[i]) + 1)
+					filled = 1
+					break
+				}
+			}
+			if (!filled) {
+				out = out "{{"
+				line = substr(line, 3)
+			}
+		}
+		print out line
+	}'
+}
+
 if [[ -f "$TEMPLATE_SOLUTION" ]]; then
+	[[ -f "$APP_README" ]] || die "$APP_README is missing: it's the README the app gets."
 	while IFS= read -r -d '' path; do
-		# A link's text is its target, not a file's text.
-		if [[ -L "$path" ]] || is_deleted "$path"; then continue; fi
+		# A link's text is its target, not a file's text. README.md is written afresh below, not renamed.
+		if [[ -L "$path" ]] || is_deleted "$path" || [[ "$path" == "README.md" ]]; then continue; fi
 		if [[ "$path" == "docs/index.html" ]]; then
 			rewrite "$path" rename_text 1
 		else
@@ -320,6 +361,8 @@ if [[ -f "$TEMPLATE_SOLUTION" ]]; then
 		fi
 	done < <(git grep -I -l -z -F -e "Solution Name : Blazor-Server" -e "Blazor Server Template" \
 		-e "https://github.com/mpaulosky/Blazor-Server" -e "$TEMPLATE_SOLUTION" -- "${RENAME_PATHS[@]}" || true)
+	# The app README replaces the Template's. Its credit line names the Template, so it never goes through the rename.
+	fill_app_readme <"$APP_README" >"$STAGE/files/README.md"
 	# An app that keeps the Template's own name keeps the file's too.
 	if [[ "$slug.slnx" != "$TEMPLATE_SOLUTION" ]]; then
 		renamed_from="$TEMPLATE_SOLUTION"
@@ -592,7 +635,7 @@ open_pr="$(gh pr list --repo "$pr_repository" --head "$BRANCH" --base main --sta
 if [[ -n "$open_pr" ]]; then
 	echo "Pull request #$open_pr is already open."
 else
-	gh pr create --repo "$pr_repository" --base main --head "$BRANCH" --title "$subject" --body "Turns this copy of the Template into $title, as \`bootstrap/bootstrap.sh\` wrote it: the rename, the Releases and blog reset, the app's own ports, and the seed markers.
+	gh pr create --repo "$pr_repository" --base main --head "$BRANCH" --title "$subject" --body "Turns this copy of the Template into $title, as \`bootstrap/bootstrap.sh\` wrote it: the rename, a README for the app in place of the Template's, the Releases and blog reset, the app's own ports, and the seed markers.
 
 \`CONTEXT.md\` and \`factory/review.md\` carry \`$MARKER\` until they're rewritten for the app.
 

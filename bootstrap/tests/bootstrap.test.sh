@@ -243,7 +243,7 @@ expect "the real run changes files" differ "$real_paths" ""
 expect "the dry run's paths are the real run's: $(diff <(echo "$dry_paths") <(echo "$real_paths") | head -n 20)" \
 	same "$dry_paths" "$real_paths"
 expect "the dry run names the .slnx rename" has_line <(echo "$DRY_OUTPUT") "would rename Blazor-Server.slnx to $SLUG.slnx"
-for path in src/UI/Properties/launchSettings.json src/AppHost/Properties/launchSettings.json factory/config.json; do
+for path in src/UI/Properties/launchSettings.json src/AppHost/Properties/launchSettings.json factory/config.json README.md; do
 	expect "the dry run names $path" has_line <(echo "$DRY_OUTPUT") "would edit $path"
 done
 expect "the dry run names the doctor" has_line <(echo "$DRY_OUTPUT") "would run doctor --fix"
@@ -252,6 +252,17 @@ for setting in "${SETTINGS[@]}"; do
 done
 expect "the dry run names the commit and the pull request" \
 	has_line <(echo "$DRY_OUTPUT") "would commit on chore/bootstrap and open a pull request"
+# The Template's README.md holds release rows and its ports, so the reset and the port steps stage it whatever the
+# fill does. A README.md they leave as it is shows the app README itself is staged, not copied in at apply time.
+new_copy dry-fill
+printf '%s\n' "# Notes" >"$COPY/README.md"
+git_in "$COPY" commit -q -a -m "A README.md the reset and the ports leave alone"
+bootstrap --slug "$SLUG" --title-stdin --dry-run <<<"$TITLE"
+expect "a dry run on a copy whose README.md the reset and ports leave alone exits 0, not $STATUS: $OUTPUT" \
+	same "$STATUS" 0
+expect "a dry run on a copy whose README.md the reset and ports leave alone still names README.md" \
+	has_line <(echo "$OUTPUT") "would edit README.md"
+select_copy real
 finish "a dry run names every change the real run makes"
 
 # --- 3. The rename.
@@ -381,9 +392,10 @@ logout="Allowed Logout URLs: http://localhost:$http/, https://localhost:$https/"
 for file in README.md docs/README.md; do
 	expect "$file no longer names localhost:5112" lacks "$REAL/$file" "localhost:5112"
 	expect "$file no longer names localhost:7161" lacks "$REAL/$file" "localhost:7161"
-	expect "$file names the app's callback URLs" holds "$REAL/$file" \
-		"- **Allowed Callback URLs:** \`http://localhost:$http/callback, https://localhost:$https/callback\`"
 done
+# The app README has no Auth0 setup: only docs/README.md, the Template's text until the first Release, holds the URLs.
+expect "docs/README.md names the app's callback URLs" holds "$REAL/docs/README.md" \
+	"- **Allowed Callback URLs:** \`http://localhost:$http/callback, https://localhost:$https/callback\`"
 expect "the output holds the callback URLs once: $REAL_OUTPUT" same "$(count <(echo "$REAL_OUTPUT") "$callback")" 1
 expect "the output holds the logout URLs once" same "$(count <(echo "$REAL_OUTPUT") "$logout")" 1
 expect "the output holds no other Auth0 URL line" same "$(grep -c '^Allowed .* URLs:' <<<"$REAL_OUTPUT")" 2
@@ -878,6 +890,66 @@ first_step_at="$(line_of "$GUIDE" '## 1. Add the Auth0 URLs')"
 expect "the link comes before the first step (line ${link_at:-none}, step at ${first_step_at:-none})" \
 	test "${link_at:-0}" -gt 0 -a "${link_at:-0}" -lt "${first_step_at:-0}"
 finish "docs/BOOTSTRAP.md links the publishing guide before its first step"
+
+# --- 32. #637, criterion 1: the real run writes the app README in place of the Template's.
+DESCRIPTION='A server-rendered Blazor Web App with Tailwind CSS theming and Auth0 authentication, made from the '
+# shellcheck disable=SC2016 # the backticks are the README's Markdown
+DESCRIPTION+='`mpaulosky/Blazor-Server` Template.'
+CI_BADGE="[![CI](https://github.com/acme/$SLUG/actions/workflows/ci.yml/badge.svg)]"
+CI_BADGE+="(https://github.com/acme/$SLUG/actions/workflows/ci.yml)"
+expect "README.md's first line is the title: $(sed -n 1p "$REAL/README.md")" line_is "$REAL/README.md" 1 "# $TITLE"
+expect "README.md holds the description line" has_line "$REAL/README.md" "$DESCRIPTION"
+expect "README.md holds the CI badge for acme/$SLUG" has_line "$REAL/README.md" "$CI_BADGE"
+expect "the only line naming mpaulosky/Blazor-Server is the description: $(grep -F 'mpaulosky/Blazor-Server' "$REAL/README.md")" \
+	same "$(grep -F 'mpaulosky/Blazor-Server' "$REAL/README.md")" "$DESCRIPTION"
+expect "README.md doesn't say Use this template" lacks "$REAL/README.md" "Use this template"
+expect "README.md doesn't describe the Template" lacks "$REAL/README.md" "This repository is the **Template**"
+expect "README.md has no placeholder left: $(grep -F '{{' "$REAL/README.md")" lacks "$REAL/README.md" "{{"
+finish "the real run writes the app README in place of the Template's"
+
+# --- 33. #637, criterion 2: the app README runs the app with the renamed solution.
+# in_a_row <file> <line>...: the file holds these whole lines one after another.
+in_a_row() {
+	local file="$1"
+	shift
+	awk -v want="$(printf '%s\n' "$@")" '
+	BEGIN { count = split(want, lines, "\n") }
+	{ seen[NR] = $0 }
+	END {
+		for (start = 1; start + count - 1 <= NR; start++) {
+			for (i = 1; i <= count && seen[start + i - 1] == lines[i]; i++) { }
+			if (i > count) { exit 0 }
+		}
+		exit 1
+	}' "$file"
+}
+expect "README.md runs pnpm install, dotnet build $SLUG.slnx and aspire run in a row: $(grep -n -e 'pnpm install' -e 'dotnet build' -e 'aspire run' "$REAL/README.md")" \
+	in_a_row "$REAL/README.md" "pnpm install" "dotnet build $SLUG.slnx" "aspire run"
+finish "the app README runs the app with the renamed solution"
+
+# --- 34. #637, criterion 4: the After generating your app section holds its two bullets and nothing else.
+after_section="$(awk '
+	$0 == "## After generating your app" { on = 1; print; next }
+	on && /^## / { on = 0 }
+	on { print }' "$REAL/README.md")"
+after_expected=$'## After generating your app\n\n- Finish setting up the app with [docs/BOOTSTRAP.md](docs/BOOTSTRAP.md).\n'
+after_expected+='- Before you deploy it anywhere but your machine and CI, give it its own Auth0 tenant and secrets: '
+after_expected+='[docs/PUBLISHING.md](docs/PUBLISHING.md).'
+# $(...) drops the section's trailing empty lines.
+expect "the section is exactly its heading and the two bullets: $after_section" same "$after_section" "$after_expected"
+finish "the app README's After generating your app section holds the BOOTSTRAP.md and PUBLISHING.md bullets"
+
+# --- 35. #637, criterion 8: a title with &, <, \, $ and a placeholder reaches the app README as typed.
+new_copy placeholder-title
+# shellcheck disable=SC2016 # $HOME is the point: it must stay unexpanded
+PLACEHOLDER_TITLE='A&B <C> \1 $HOME {{SLUG}}'
+bootstrap --slug "$SLUG" --title-stdin <<<"$PLACEHOLDER_TITLE"
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "README.md's first line is the title as typed: $(sed -n 1p "$COPY/README.md")" \
+	line_is "$COPY/README.md" 1 "# $PLACEHOLDER_TITLE"
+# The renamed Template README would show the title on line 1 too: the title must arrive through the app README's fill.
+expect "README.md is the app README" has_line "$COPY/README.md" "$DESCRIPTION"
+finish "the app README holds a title with &, <, \\, \$ and a placeholder as typed"
 
 echo
 echo "$PASSED passed, $FAILED failed"
