@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.3](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.3) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-639-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 | [v0.1.2](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.2) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-635-chore-workshop-reapply-the-workshop-v0-2-70.md) |
 | [v0.1.1](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.1) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.69 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-632-chore-workshop-reapply-the-workshop-v0-2-69.md) |
 | [v0.1.0](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.0) | 2026-12-15 | feat(style): Make the Checks enforce the naming and style rules | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-621-feat-style-make-the-checks-enforce-the-naming-and-style-rules.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.0.220](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.220) | 2026-12-15 | feat(home): Replace the Home page's Template eyebrow and badge | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-586-feat-home-replace-the-home-page-s-template-eyebrow-and-badge.md) |
 | [v0.0.219](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.219) | 2026-12-15 | fix(bootstrap): Pass the title to bootstrap.sh on standard input | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-579-fix-bootstrap-pass-the-title-to-bootstrap-sh-on-standard-input.md) |
 | [v0.0.218](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.218) | 2026-12-15 | docs: Describe publishing a Generated App with its own Auth0 tenant | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-580-docs-describe-publishing-a-generated-app-with-its-own-auth0-tenant.md) |
-| [v0.0.217](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.217) | 2026-12-15 | fix(bootstrap): Quote the title in single quotes in the skill's step 2 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-576-fix-bootstrap-quote-the-title-in-single-quotes-in-the-skill-s-step-2.md) |
 
 <!-- RELEASES_END -->
 
