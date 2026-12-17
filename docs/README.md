@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.7](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.7) | 2026-12-17 | docs(agents): Set up the mattpocock-skills issue tracker and domain docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-650-docs-agents-set-up-the-mattpocock-skills-issue-tracker-and-domain-docs.md) |
 | [v0.1.6](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.6) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.73 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-647-chore-workshop-reapply-the-workshop-v0-2-73.md) |
 | [v0.1.5](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.5) | 2026-12-16 | docs(bootstrap): Say step 10 removes the BOOTSTRAP.md bullet, not a /bootstrap bullet | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-644-docs-bootstrap-say-step-10-removes-the-bootstrap-md-bullet-not-a-bootstrap-bullet.md) |
 | [v0.1.4](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.4) | 2026-12-16 | feat(bootstrap): Replace the Template's README text with an app README | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-641-feat-bootstrap-replace-the-template-s-readme-text-with-an-app-readme.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.0](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.0) | 2026-12-15 | feat(style): Make the Checks enforce the naming and style rules | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-621-feat-style-make-the-checks-enforce-the-naming-and-style-rules.md) |
 | [v0.0.223](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.223) | 2026-12-15 | fix(auth): Add Auth0 roles to a copy of the identity, not the caller's principal | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md) |
 | [v0.0.222](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.222) | 2026-12-15 | feat(menu): Remove the Admin link from the menu | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-590-feat-menu-remove-the-admin-link-from-the-menu.md) |
-| [v0.0.221](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.221) | 2026-12-15 | feat(menu): Make the Welcome greeting the link to the Profile page | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-588-feat-menu-make-the-welcome-greeting-the-link-to-the-profile-page.md) |
 
 <!-- RELEASES_END -->
 
