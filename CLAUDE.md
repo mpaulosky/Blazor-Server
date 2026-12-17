@@ -122,3 +122,13 @@ jobs #496 to #531 raised it from 1, and changing it again is a retro's decision.
 - Every merged PR is released by `release.yml`: a patch by default; label the PR `semver:minor` or `semver:major`
   before it merges for more. `[skip-release]` in the title merges a PR without a release (the release-blog PRs carry
   it). Dependabot's bumps merge on their own and are folded into the next Release.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues, through `gh`. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+
+### Domain docs
+
+Single-context: `CONTEXT.md` and `docs/adr/`. See [docs/agents/domain.md](docs/agents/domain.md).
