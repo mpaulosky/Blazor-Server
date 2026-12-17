@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.1](2026-12-17-pr-653-chore-workshop-reapply-the-workshop-v0-3-1.md) | release,automation |
 | 2026-12-17 | [docs(agents): Set up the mattpocock-skills issue tracker and domain docs](2026-12-17-pr-650-docs-agents-set-up-the-mattpocock-skills-issue-tracker-and-domain-docs.md) | release,automation |
 | 2026-12-16 | [chore(workshop): Reapply the Workshop v0.2.73](2026-12-16-pr-647-chore-workshop-reapply-the-workshop-v0-2-73.md) | release,automation |
 | 2026-12-16 | [docs(bootstrap): Say step 10 removes the BOOTSTRAP.md bullet, not a /bootstrap bullet](2026-12-16-pr-644-docs-bootstrap-say-step-10-removes-the-bootstrap-md-bullet-not-a-bootstrap-bullet.md) | release,automation |
