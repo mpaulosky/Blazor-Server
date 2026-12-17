@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.9](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.9) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-656-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.8](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.8) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-653-chore-workshop-reapply-the-workshop-v0-3-1.md) |
 | [v0.1.7](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.7) | 2026-12-17 | docs(agents): Set up the mattpocock-skills issue tracker and domain docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-650-docs-agents-set-up-the-mattpocock-skills-issue-tracker-and-domain-docs.md) |
 | [v0.1.6](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.6) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.73 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-647-chore-workshop-reapply-the-workshop-v0-2-73.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.2](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.2) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-635-chore-workshop-reapply-the-workshop-v0-2-70.md) |
 | [v0.1.1](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.1) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.69 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-632-chore-workshop-reapply-the-workshop-v0-2-69.md) |
 | [v0.1.0](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.0) | 2026-12-15 | feat(style): Make the Checks enforce the naming and style rules | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-621-feat-style-make-the-checks-enforce-the-naming-and-style-rules.md) |
-| [v0.0.223](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.0.223) | 2026-12-15 | fix(auth): Add Auth0 roles to a copy of the identity, not the caller's principal | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-15-pr-617-fix-auth-add-auth0-roles-to-a-copy-of-the-identity-not-the-caller-s-principal.md) |
 
 <!-- RELEASES_END -->
 
