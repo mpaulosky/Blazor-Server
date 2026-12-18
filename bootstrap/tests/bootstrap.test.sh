@@ -1063,6 +1063,19 @@ ln -s "$LINKED/missing.txt" "$COPY/bootstrap/title.txt"
 bootstrap --slug "$SLUG" --title-file bootstrap/title.txt --dry-run </dev/null
 expect "a broken link exits non-zero" differ "$STATUS" 0
 expect "a broken link gets the link's refusal: $OUTPUT" same "$OUTPUT" "$link_refusal"
+# A hard link to another file shares that file's content just as a symbolic link does, so it is refused too.
+rm -f "$COPY/bootstrap/title.txt"
+ln "$LINKED/title.txt" "$COPY/bootstrap/title.txt"
+hard_link_refusal="bootstrap: --title-file names a file with more than one hard link, which this won't read:\
+ bootstrap/title.txt"
+: >"$GH_LOG"
+: >"$DOTNET_LOG"
+refused "a real run on a hard link" --slug "$SLUG" --title-file bootstrap/title.txt </dev/null
+expect "the hard link's real run calls no gh: $(cat "$GH_LOG")" empty "$(cat "$GH_LOG")"
+expect "the hard link's real run calls no dotnet: $(cat "$DOTNET_LOG")" empty "$(cat "$DOTNET_LOG")"
+expect "the hard link's real run prints only its refusal: $OUTPUT" same "$OUTPUT" "$hard_link_refusal"
+refused "a dry run on a hard link" --slug "$SLUG" --title-file bootstrap/title.txt --dry-run </dev/null
+expect "the hard link's dry run prints only its refusal: $OUTPUT" same "$OUTPUT" "$hard_link_refusal"
 finish "#660, criterion 1: --title-file refuses a symbolic link and changes nothing"
 
 # --- 42. #660, criterion 3: step 10 takes the bootstrap/title.txt line and its comment out of .gitignore.
