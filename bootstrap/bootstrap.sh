@@ -16,7 +16,7 @@
 #   <slug>   the repository's name, such as Acme-Portal
 #   title    the app's name as people read it, such as "Acme Portal", read as data from the file <path> or from
 #            standard input, so no shell quoting stands between the person and the script; one line break at its end
-#            is dropped; a <path> that is a symbolic link is refused
+#            is dropped; a <path> that is a symbolic link, or a file with more than one hard link, is refused
 # Run it from the copy's root.
 set -euo pipefail
 
@@ -85,6 +85,14 @@ if $title_file_given; then
 	# A link planted at the path would make the title another file's first line, so a link is refused, even a broken one.
 	[[ ! -L "$title_file" ]] || die "--title-file names a symbolic link, which this won't follow: $title_file"
 	[[ -f "$title_file" && -r "$title_file" ]] || die "--title-file names no file this can read: $title_file"
+	# A hard link planted at the path shares another file's content just as a link does, so the file must have one name.
+	# find stands in for stat, whose options differ between GNU and BSD; the "./" keeps a path starting "-" a path.
+	case "$title_file" in
+	/*) title_path="$title_file" ;;
+	*) title_path="./$title_file" ;;
+	esac
+	[[ -n "$(find "$title_path" -maxdepth 0 -type f -links 1)" ]] ||
+		die "--title-file names a file with more than one hard link, which this won't read: $title_file"
 	title="$(cat -- "$title_file" && printf x)"
 else
 	title="$(cat && printf x)"
