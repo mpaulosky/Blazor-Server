@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-18 | [fix(bootstrap): Refuse a linked title file, and remove its .gitignore line in step 10](2026-12-18-pr-662-fix-bootstrap-refuse-a-linked-title-file-and-remove-its-gitignore-line-in-step-10.md) | release,automation |
 | 2026-12-18 | [fix(bootstrap): Pass the app's title through a file, not a heredoc](2026-12-18-pr-659-fix-bootstrap-pass-the-app-s-title-through-a-file-not-a-heredoc.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.3](2026-12-17-pr-656-chore-workshop-reapply-the-workshop-v0-3-3.md) | release,automation |
 | 2026-12-17 | [chore(workshop): Reapply the Workshop v0.3.1](2026-12-17-pr-653-chore-workshop-reapply-the-workshop-v0-3-1.md) | release,automation |
