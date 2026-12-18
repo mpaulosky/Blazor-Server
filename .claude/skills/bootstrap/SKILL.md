@@ -195,7 +195,8 @@ from a `chore/` branch in its own worktree, that deletes:
 
 The last one holds the test that runs the bootstrap's own tests; left behind, it fails the app's Checks. Also take
 the bullet that links `docs/BOOTSTRAP.md` out of the README's "After generating your app" section, and keep the one
-that links `docs/PUBLISHING.md`. Run `factory/checks.sh` before pushing. These paths are protected, so the pull request
-is the person's to merge.
+that links `docs/PUBLISHING.md`. Also take the `bootstrap/title.txt` line, and the comment line above it, out of
+`.gitignore`. Run `factory/checks.sh` before pushing. These paths are protected, so the pull request is the person's
+to merge.
 
 Done when the pull request is open and its Checks pass.

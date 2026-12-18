@@ -1040,6 +1040,60 @@ expect "--title-file with no path prints the usage: $OUTPUT" same "$OUTPUT" \
 	"Usage: bootstrap/bootstrap.sh --slug <slug> (--title-file <path> | --title-stdin) [--dry-run]"
 finish "--title-file refuses a missing file, an empty title, a line break, a control character and a second title option"
 
+# --- 41. #660, criteria 1 and 2: --title-file refuses a symbolic link, to a file or to nothing, and changes nothing.
+new_copy title-file-symlink
+LINKED="$WORK/linked"
+mkdir -p "$LINKED"
+printf 'Acme Portal\n' >"$LINKED/title.txt"
+ln -s "$LINKED/title.txt" "$COPY/bootstrap/title.txt"
+link_refusal="bootstrap: --title-file names a symbolic link, which this won't follow: bootstrap/title.txt"
+refused "a real run on a link to a readable file" --slug "$SLUG" --title-file bootstrap/title.txt </dev/null
+expect "the real run calls no gh: $(cat "$GH_LOG")" empty "$(cat "$GH_LOG")"
+expect "the real run calls no dotnet: $(cat "$DOTNET_LOG")" empty "$(cat "$DOTNET_LOG")"
+expect "the real run prints only the link's refusal: $OUTPUT" same "$OUTPUT" "$link_refusal"
+# Each run's logs are its own.
+: >"$GH_LOG"
+: >"$DOTNET_LOG"
+refused "a dry run on a link to a readable file" --slug "$SLUG" --title-file bootstrap/title.txt --dry-run </dev/null
+expect "the dry run calls no gh: $(cat "$GH_LOG")" empty "$(cat "$GH_LOG")"
+expect "the dry run calls no dotnet: $(cat "$DOTNET_LOG")" empty "$(cat "$DOTNET_LOG")"
+expect "the dry run prints only the link's refusal: $OUTPUT" same "$OUTPUT" "$link_refusal"
+rm -f "$COPY/bootstrap/title.txt"
+ln -s "$LINKED/missing.txt" "$COPY/bootstrap/title.txt"
+bootstrap --slug "$SLUG" --title-file bootstrap/title.txt --dry-run </dev/null
+expect "a broken link exits non-zero" differ "$STATUS" 0
+expect "a broken link gets the link's refusal: $OUTPUT" same "$OUTPUT" "$link_refusal"
+# A hard link to another file shares that file's content just as a symbolic link does, so it is refused too.
+rm -f "$COPY/bootstrap/title.txt"
+ln "$LINKED/title.txt" "$COPY/bootstrap/title.txt"
+hard_link_refusal="bootstrap: --title-file names a file with more than one hard link, which this won't read:\
+ bootstrap/title.txt"
+: >"$GH_LOG"
+: >"$DOTNET_LOG"
+refused "a real run on a hard link" --slug "$SLUG" --title-file bootstrap/title.txt </dev/null
+expect "the hard link's real run calls no gh: $(cat "$GH_LOG")" empty "$(cat "$GH_LOG")"
+expect "the hard link's real run calls no dotnet: $(cat "$DOTNET_LOG")" empty "$(cat "$DOTNET_LOG")"
+expect "the hard link's real run prints only its refusal: $OUTPUT" same "$OUTPUT" "$hard_link_refusal"
+refused "a dry run on a hard link" --slug "$SLUG" --title-file bootstrap/title.txt --dry-run </dev/null
+expect "the hard link's dry run prints only its refusal: $OUTPUT" same "$OUTPUT" "$hard_link_refusal"
+finish "#660, criterion 1: --title-file refuses a symbolic link and changes nothing"
+
+# --- 42. #660, criterion 3: step 10 takes the bootstrap/title.txt line and its comment out of .gitignore.
+step="$(section_file remove-gitignore "$SKILL" '### 10. Remove the bootstrap')"
+# The sentence may wrap in the skill, so it's matched with the step's lines joined, as in case 36.
+joined="$WORK/section-remove-gitignore-joined"
+tr '\n' ' ' <"$step" | tr -s ' ' >"$joined"
+# shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
+gitignore_sentence='Also take the `bootstrap/title.txt` line, and the comment line above it, out of `.gitignore`.'
+expect "step 10 says to take the bootstrap/title.txt line and its comment out of .gitignore" \
+	holds "$joined" "$gitignore_sentence"
+title_line_at="$(line_of "$REPO/.gitignore" 'bootstrap/title.txt')"
+expect ".gitignore has the line bootstrap/title.txt" test -n "$title_line_at"
+title_comment='# The title the /bootstrap skill writes for bootstrap/bootstrap.sh --title-file, and removes after the real run'
+expect "the line above bootstrap/title.txt is its comment: $(sed -n "$((${title_line_at:-1} - 1))p" "$REPO/.gitignore")" \
+	line_is "$REPO/.gitignore" "$((${title_line_at:-1} - 1))" "$title_comment"
+finish "#660: step 10 takes the bootstrap/title.txt line and its comment out of .gitignore"
+
 echo
 echo "$PASSED passed, $FAILED failed"
 [[ $FAILED -eq 0 ]]
