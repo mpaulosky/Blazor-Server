@@ -845,8 +845,10 @@ expect "no line of step 2 names BOOTSTRAP_TITLE: $(grep -n BOOTSTRAP_TITLE "$ste
 expect "step 2 writes the title with the Write tool" holds "$step" "Write tool"
 # shellcheck disable=SC2016 # the backticks are the skill's Markdown
 expect "step 2 names \`bootstrap/title.txt\`" holds "$step" '`bootstrap/title.txt`'
-expect "no line of step 2 writes the title file from the shell: $(grep -n -E '(>|tee ).*title\.txt' "$step")" \
-	empty "$(grep -E '(>|tee ).*title\.txt' "$step")"
+# A redirect into the file, or tee writing it, would put the title in the shell's hands again.
+SHELL_WRITE='>[[:space:]]*["'\'']?(\./)?bootstrap/title\.txt|tee .*bootstrap/title\.txt'
+expect "no line of step 2 writes the title file from the shell: $(grep -n -E "$SHELL_WRITE" "$step")" \
+	empty "$(grep -E "$SHELL_WRITE" "$step")"
 # Each fenced bash block in step 2, whole, one block to an element, in order.
 step_blocks=()
 while IFS= read -r -d '' block; do
