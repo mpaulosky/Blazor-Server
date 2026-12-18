@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.11](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.11) | 2026-12-18 | fix(bootstrap): Refuse a linked title file, and remove its .gitignore line in step 10 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-662-fix-bootstrap-refuse-a-linked-title-file-and-remove-its-gitignore-line-in-step-10.md) |
 | [v0.1.10](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.10) | 2026-12-18 | fix(bootstrap): Pass the app's title through a file, not a heredoc | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-659-fix-bootstrap-pass-the-app-s-title-through-a-file-not-a-heredoc.md) |
 | [v0.1.9](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.9) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-656-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.8](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.8) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-653-chore-workshop-reapply-the-workshop-v0-3-1.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.4](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.4) | 2026-12-16 | feat(bootstrap): Replace the Template's README text with an app README | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-641-feat-bootstrap-replace-the-template-s-readme-text-with-an-app-readme.md) |
 | [v0.1.3](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.3) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-639-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 | [v0.1.2](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.2) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.70 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-635-chore-workshop-reapply-the-workshop-v0-2-70.md) |
-| [v0.1.1](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.1) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.69 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-632-chore-workshop-reapply-the-workshop-v0-2-69.md) |
 
 <!-- RELEASES_END -->
 
