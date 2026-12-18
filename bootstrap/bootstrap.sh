@@ -16,7 +16,7 @@
 #   <slug>   the repository's name, such as Acme-Portal
 #   title    the app's name as people read it, such as "Acme Portal", read as data from the file <path> or from
 #            standard input, so no shell quoting stands between the person and the script; one line break at its end
-#            is dropped
+#            is dropped; a <path> that is a symbolic link is refused
 # Run it from the copy's root.
 set -euo pipefail
 
@@ -82,6 +82,8 @@ $title_stdin || $title_file_given ||
 # exactly one line break at the end goes, the one a heredoc or a file brings. The file is read as data, never sourced
 # or evaluated, so nothing in the title runs.
 if $title_file_given; then
+	# A link planted at the path would make the title another file's first line, so a link is refused, even a broken one.
+	[[ ! -L "$title_file" ]] || die "--title-file names a symbolic link, which this won't follow: $title_file"
 	[[ -f "$title_file" && -r "$title_file" ]] || die "--title-file names no file this can read: $title_file"
 	title="$(cat -- "$title_file" && printf x)"
 else
