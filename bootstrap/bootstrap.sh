@@ -11,10 +11,12 @@
 #   6. commits on chore/bootstrap and opens one pull request.
 # It can be run again: a second run changes nothing. With --dry-run it prints each change and makes none, and runs
 # neither gh nor dotnet.
-# Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input
+# Usage: bootstrap/bootstrap.sh --slug <slug> --title-file <path> [--dry-run]
+#        bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input
 #   <slug>   the repository's name, such as Acme-Portal
-#   title    the app's name as people read it, such as "Acme Portal", read from standard input so no shell quoting
-#            stands between the person and the script; one line break at its end is dropped
+#   title    the app's name as people read it, such as "Acme Portal", read as data from the file <path> or from
+#            standard input, so no shell quoting stands between the person and the script; one line break at its end
+#            is dropped
 # Run it from the copy's root.
 set -euo pipefail
 
@@ -34,7 +36,7 @@ die() {
 }
 
 usage() {
-	echo "Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input" >&2
+	echo "Usage: bootstrap/bootstrap.sh --slug <slug> (--title-file <path> | --title-stdin) [--dry-run]" >&2
 	exit 2
 }
 
@@ -42,6 +44,8 @@ usage() {
 
 slug=""
 title_stdin=false
+title_file=""
+title_file_given=false
 dry_run=false
 while (($# > 0)); do
 	case "$1" in
@@ -54,6 +58,12 @@ while (($# > 0)); do
 		title_stdin=true
 		shift
 		;;
+	--title-file)
+		(($# >= 2)) || usage
+		title_file="$2"
+		title_file_given=true
+		shift 2
+		;;
 	--dry-run)
 		dry_run=true
 		shift
@@ -63,13 +73,24 @@ while (($# > 0)); do
 done
 
 [[ -n "$slug" ]] || die "--slug is missing: the repository's name, such as Acme-Portal."
-$title_stdin || die "--title-stdin is missing: give the app's name, such as \"Acme Portal\", on standard input."
+if $title_stdin && $title_file_given; then
+	die "give the title once: --title-file or --title-stdin, not both."
+fi
+$title_stdin || $title_file_given ||
+	die "the title is missing: give the app's name, such as \"Acme Portal\", with --title-file <path> or --title-stdin."
 # Every character is kept, a line break at the end too, since $(...) would drop them all: the "x" holds them up. Then
-# exactly one line break at the end goes, the one a heredoc or a file brings.
-title="$(cat && printf x)"
+# exactly one line break at the end goes, the one a heredoc or a file brings. The file is read as data, never sourced
+# or evaluated, so nothing in the title runs.
+if $title_file_given; then
+	[[ -f "$title_file" && -r "$title_file" ]] || die "--title-file names no file this can read: $title_file"
+	title="$(cat -- "$title_file" && printf x)"
+else
+	title="$(cat && printf x)"
+fi
 title="${title%x}"
 title="${title%$'\n'}"
-[[ -n "$title" ]] || die "the title is missing: give the app's name, such as \"Acme Portal\", on standard input."
+[[ -n "$title" ]] || die "the title is missing: give the app's name, such as \"Acme Portal\", in the file or on" \
+	"standard input."
 [[ "$slug" =~ ^[A-Za-z0-9._-]+$ ]] || die "the slug '$slug' isn't a repository name: use letters, digits, '.', '_' and '-'."
 # The title becomes a heading and a commit subject, so it stays on one line.
 [[ "$title" != *[[:cntrl:]]* ]] || die "the title holds a line break or another control character."

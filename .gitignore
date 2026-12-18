@@ -443,3 +443,6 @@ docs/coverage/
 /factory/jobs/
 !/factory/bin/
 /.worktrees/
+
+# The title the /bootstrap skill writes for bootstrap/bootstrap.sh --title-file, and removes after the real run
+bootstrap/title.txt

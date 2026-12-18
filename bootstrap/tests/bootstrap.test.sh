@@ -26,8 +26,9 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 # No case reaches the network, even one whose push URL names GitHub: git may only use local folders.
 export GIT_ALLOW_PROTOCOL=file
 
-# bootstrap.sh reads the title from standard input, so no run may wait on a terminal: a run reads nothing unless its
-# case feeds it the title.
+# bootstrap.sh reads the title from a file (--title-file) or from standard input (--title-stdin). A --title-stdin run
+# may not wait on a terminal, and a --title-file run must not read standard input at all, so a run reads nothing there
+# unless its case feeds it the title.
 exec </dev/null
 
 PASSED=0
@@ -782,8 +783,8 @@ expect "the section keeps the rule that improvements go into the Workshop" has_l
 	"- Improvements to tooling, checks and settings go into the Workshop (\`mpaulosky/workshop\`), and reach every app through"
 finish "the README's Use this template section links docs/BOOTSTRAP.md and warns against Include all branches"
 
-# --- 27. #577, criterion 3: step 2's commands, filled in as typed, pass the title off the command line and run
-# none of it.
+# --- 27. #577, criterion 3, and #658, criterion 7: step 2's commands, with the title written to bootstrap/title.txt as
+# typed, pass the title through the file and run none of it.
 # The title as typed: a double quote, a single quote, $(...), a backtick and $HOME, none of which the shell may touch.
 # shellcheck disable=SC2016 # the $(...), backtick and $HOME are the point: they must stay unexpanded
 ODD_TITLE='Acme "Q" it'\''s $(touch ran-subst) `touch ran-tick` $HOME'
@@ -800,10 +801,11 @@ done < <(awk '
 		block = block (block == "" ? "" : "\n") $0
 	}
 ' "$step")
-# skill_run <block>: runs one of step 2's blocks in the selected copy, with the slug and the title put in as typed.
+# skill_run <block>: runs one of step 2's blocks in the selected copy, with the slug put in, after writing the title as
+# typed to bootstrap/title.txt, as the Write tool would.
 skill_run() {
 	local block="${1//'<slug>'/"$SLUG"}"
-	block="${block//'<title>'/"$ODD_TITLE"}"
+	printf '%s\n' "$ODD_TITLE" >"$COPY/bootstrap/title.txt"
 	OUTPUT="$(cd "$COPY" && PATH="$BIN:$PATH" GH_LOG="$GH_LOG" DOTNET_LOG="$DOTNET_LOG" CALLS_LOG="$CALLS_LOG" \
 		GH_API_FAILS="" bash -c "$block" 2>&1)"
 	STATUS=$?
@@ -829,31 +831,50 @@ expect "the pull request's title holds the title as typed" \
 expect "the real run ran nothing in the title" test ! -e "$COPY/ran-subst" -a ! -e "$COPY/ran-tick"
 expect "nothing ran where the case started either" test ! -e "$PWD/ran-subst" -a ! -e "$PWD/ran-tick"
 case_name="the skill's step 2 commands pass a title with quotes, \$(...), a backtick and \$HOME as typed,"
-finish "$case_name off the command line"
+finish "$case_name through the title file"
 
-# --- 28. #577, criterion 4: step 2 checks the slug, and passes the title only in a heredoc whose end marker is quoted.
+# --- 28. #577, criterion 4, and #658, criterion 8: step 2 checks the slug and the title, writes the title to
+# bootstrap/title.txt with the Write tool, and removes that file after the real run.
 # shellcheck disable=SC2016 # the $ is the pattern's, written as the skill shows it
 SLUG_CHECK='Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn'\''t, ask the'
 SLUG_CHECK+=' person for another.'
 expect "step 2 checks the slug first" has_line "$step" "$SLUG_CHECK"
+TITLE_CHECK='Check that the title is one line and has no control character; if not, ask for another.'
+expect "step 2 checks the title: $(grep -n -i 'check that the title' "$step")" has_line "$step" "$TITLE_CHECK"
+expect "no line of step 2 names BOOTSTRAP_TITLE: $(grep -n BOOTSTRAP_TITLE "$step")" lacks "$step" "BOOTSTRAP_TITLE"
+expect "step 2 writes the title with the Write tool" holds "$step" "Write tool"
 # shellcheck disable=SC2016 # the backticks are the skill's Markdown
-TITLE_CHECK='Check that the title is one line, has no control character and isn'\''t `BOOTSTRAP_TITLE`; if not, ask'
-TITLE_CHECK+=' for another.'
-expect "step 2 checks the title first, so no line of it can end the heredoc" has_line "$step" "$TITLE_CHECK"
-heredoc=$'<<\'BOOTSTRAP_TITLE\'\n<title>\nBOOTSTRAP_TITLE'
-dry_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin --dry-run $heredoc"
-real_run_block="bootstrap/bootstrap.sh --slug '<slug>' --title-stdin $heredoc"
-expect "the dry run passes the title in the quoted heredoc: $(tr '\n' '|' <"$step")" \
-	holds <(tr '\n' '|' <"$step") "|${dry_run_block//$'\n'/|}|"
-expect "the real run passes the title in the quoted heredoc" \
-	holds <(tr '\n' '|' <"$step") "|${real_run_block//$'\n'/|}|"
-expect "the only lines of step 2 that hold <title> are exactly <title>: $(grep -F '<title>' "$step")" \
-	empty "$(grep -F '<title>' "$step" | grep -vxF '<title>')"
+expect "step 2 names \`bootstrap/title.txt\`" holds "$step" '`bootstrap/title.txt`'
+# A redirect into the file, or tee writing it, would put the title in the shell's hands again.
+SHELL_WRITE='>[[:space:]]*["'\'']?(\./)?bootstrap/title\.txt|tee .*bootstrap/title\.txt'
+expect "no line of step 2 writes the title file from the shell: $(grep -n -E "$SHELL_WRITE" "$step")" \
+	empty "$(grep -E "$SHELL_WRITE" "$step")"
+# Each fenced bash block in step 2, whole, one block to an element, in order.
+step_blocks=()
+while IFS= read -r -d '' block; do
+	step_blocks+=("$block")
+done < <(awk '
+	/^```bash$/ { on = 1; block = ""; next }
+	on && /^```$/ { printf "%s%c", block, 0; on = 0; next }
+	on { block = block (block == "" ? "" : "\n") $0 }
+' "$step")
+real_at=""
+remove_at=""
+for index in "${!step_blocks[@]}"; do
+	case "${step_blocks[$index]}" in
+	"bootstrap/bootstrap.sh --slug '<slug>' --title-file bootstrap/title.txt") real_at="${real_at:-$index}" ;;
+	"rm -f bootstrap/title.txt") remove_at="${remove_at:-$index}" ;;
+	esac
+done
+expect "step 2 has the real run's block" test -n "$real_at"
+expect "step 2 has a block that is exactly rm -f bootstrap/title.txt" test -n "$remove_at"
+expect "the removal comes after the real run (block ${remove_at:-none}, real run ${real_at:-none})" \
+	test "${remove_at:--1}" -gt "${real_at:-99}"
 expect "no line of the skill gives the '\\'' rule" lacks "$SKILL" "'\\''"
 expect "no line of the skill puts the title on the command line in single quotes" lacks "$SKILL" "--title '"
 expect "no line of the skill puts the title in double quotes" lacks "$SKILL" '"<title>"'
 expect "no line of the skill leaves the slug unquoted" lacks "$SKILL" "--slug <slug>"
-finish "the skill's step 2 checks the slug and passes the title in a quoted heredoc"
+finish "the skill's step 2 checks the slug and the title, writes the title file with the Write tool and removes it"
 
 # --- 29. #577, criterion 1: the title comes from standard input, with or without its final line break.
 new_copy stdin
@@ -870,11 +891,11 @@ finish "the title comes from standard input, with or without its final line brea
 # --- 30. #577, criterion 2: refusals of the title.
 new_copy title-refused
 refused "an empty standard input" --slug "$SLUG" --title-stdin </dev/null
-refused "no --title-stdin" --slug "$SLUG" <<<"$TITLE"
+refused "no title option" --slug "$SLUG" <<<"$TITLE"
 refused "the old --title" --slug "$SLUG" --title "$TITLE" </dev/null
 expect "the old --title exits 2, not $STATUS" same "$STATUS" 2
 expect "the old --title prints the usage: $OUTPUT" same "$OUTPUT" \
-	"Usage: bootstrap/bootstrap.sh --slug <slug> --title-stdin [--dry-run], with the title on standard input"
+	"Usage: bootstrap/bootstrap.sh --slug <slug> (--title-file <path> | --title-stdin) [--dry-run]"
 refused "a title followed by two line breaks" --slug "$SLUG" --title-stdin < <(printf 'Acme Portal\n\n')
 refused "a line break inside the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\nPortal\n')
 refused "a tab in the title" --slug "$SLUG" --title-stdin < <(printf 'Acme\tPortal')
@@ -968,6 +989,56 @@ finish "#640: step 10 removes the BOOTSTRAP.md bullet and keeps the PUBLISHING.m
 # shellcheck disable=SC2016 # the backticks are Markdown, not command substitution
 expect "step 10 names no \`/bootstrap\` bullet" lacks "$step" '`/bootstrap`'
 finish "#640: step 10 names no /bootstrap bullet"
+
+# --- 38. #658, criterion 3: --title-file reads the title from the file, with or without its final line break.
+new_copy title-file
+printf 'Acme Portal\n' >"$COPY/title-with-break.txt"
+printf 'Acme Portal' >"$COPY/title-without-break.txt"
+bootstrap --slug "$SLUG" --title-file "$COPY/title-with-break.txt" --dry-run </dev/null
+expect "with one line break: exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "with one line break, the title is Acme Portal: $(head -n 1 <<<"$OUTPUT")" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"Acme Portal\""
+bootstrap --slug "$SLUG" --title-file "$COPY/title-without-break.txt" --dry-run </dev/null
+expect "with no line break: exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "with no line break, the title is Acme Portal: $(head -n 1 <<<"$OUTPUT")" \
+	same "$(head -n 1 <<<"$OUTPUT")" "Generated App: acme/$SLUG \"Acme Portal\""
+finish "--title-file reads the title from the file, with or without its final line break"
+
+# --- 39. #658, criterion 4: a real run reads the title from bootstrap/title.txt, which .gitignore ignores.
+new_copy title-file-real
+printf 'Acme Portal\n' >"$COPY/bootstrap/title.txt"
+bootstrap --slug "$SLUG" --title-file bootstrap/title.txt </dev/null
+expect "exit 0, not $STATUS: $OUTPUT" same "$STATUS" 0
+expect "README.md's first line is the title: $(sed -n 1p "$COPY/README.md")" line_is "$COPY/README.md" 1 "# Acme Portal"
+expect "the commit's subject names the title" \
+	same "$(git_in "$COPY" log -1 --format=%s chore/bootstrap 2>&1)" "chore(bootstrap): Turn the Template into Acme Portal"
+finish "a real run reads the title from the git-ignored bootstrap/title.txt"
+
+# --- 40. #658, criterion 5: --title-file refuses a bad file or title, and a second title option.
+new_copy title-file-refused
+TITLES="$WORK/titles"
+mkdir -p "$TITLES"
+: >"$TITLES/empty.txt"
+printf 'Acme Portal\n\n' >"$TITLES/two-breaks.txt"
+printf 'Acme\nPortal\n' >"$TITLES/inner-break.txt"
+printf 'Acme\tPortal' >"$TITLES/tab.txt"
+printf 'Acme\033Portal' >"$TITLES/esc.txt"
+printf 'Acme Portal\n' >"$TITLES/good.txt"
+refused "a path to no file" --slug "$SLUG" --title-file "$TITLES/missing.txt" </dev/null
+refused "an empty file" --slug "$SLUG" --title-file "$TITLES/empty.txt" </dev/null
+refused "a title followed by two line breaks" --slug "$SLUG" --title-file "$TITLES/two-breaks.txt" </dev/null
+refused "a line break inside the title" --slug "$SLUG" --title-file "$TITLES/inner-break.txt" </dev/null
+refused "a tab in the title" --slug "$SLUG" --title-file "$TITLES/tab.txt" </dev/null
+refused "an ESC in the title" --slug "$SLUG" --title-file "$TITLES/esc.txt" </dev/null
+refused "--title-file with --title-stdin" --slug "$SLUG" --title-file "$TITLES/good.txt" --title-stdin </dev/null
+# Not in the spec's list: with a good title on standard input too, neither option may win.
+refused "--title-stdin with --title-file, a title on each" \
+	--slug "$SLUG" --title-stdin --title-file "$TITLES/good.txt" <<<"$TITLE"
+refused "--title-file with no path" --slug "$SLUG" --title-file </dev/null
+expect "--title-file with no path exits 2, not $STATUS" same "$STATUS" 2
+expect "--title-file with no path prints the usage: $OUTPUT" same "$OUTPUT" \
+	"Usage: bootstrap/bootstrap.sh --slug <slug> (--title-file <path> | --title-stdin) [--dry-run]"
+finish "--title-file refuses a missing file, an empty title, a line break, a control character and a second title option"
 
 echo
 echo "$PASSED passed, $FAILED failed"
