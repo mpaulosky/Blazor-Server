@@ -41,15 +41,14 @@ The script does the work: this skill changes no file and no setting of its own. 
 nothing and calls neither GitHub nor the Workshop's doctor.
 
 Check that the slug matches `^[A-Za-z0-9._-]+$` before running either command; if it doesn't, ask the person for another.
-Check that the title is one line, has no control character and isn't `BOOTSTRAP_TITLE`; if not, ask for another.
+Check that the title is one line and has no control character; if not, ask for another.
 
-The title goes on standard input, in a heredoc whose end marker is quoted, so the shell runs and expands nothing in it.
-Write it as the person typed it, on the line between the command and the end marker.
+Write the title as the person typed it, and nothing else, to `bootstrap/title.txt` under the clone's root with the
+Write tool, never with a shell command. Both runs read it from there as data, so the shell runs and expands nothing in
+it, and `.gitignore` keeps it out of the bootstrap commit.
 
 ```bash
-bootstrap/bootstrap.sh --slug '<slug>' --title-stdin --dry-run <<'BOOTSTRAP_TITLE'
-<title>
-BOOTSTRAP_TITLE
+bootstrap/bootstrap.sh --slug '<slug>' --title-file bootstrap/title.txt --dry-run
 ```
 
 Show the person its output: each setting it would set, each file it would edit or delete, and the pull request.
@@ -57,14 +56,19 @@ Show the person its output: each setting it would set, each file it would edit o
 Run it for real only after the person's go-ahead on the dry run's output:
 
 ```bash
-bootstrap/bootstrap.sh --slug '<slug>' --title-stdin <<'BOOTSTRAP_TITLE'
-<title>
-BOOTSTRAP_TITLE
+bootstrap/bootstrap.sh --slug '<slug>' --title-file bootstrap/title.txt
 ```
 
 Keep the real run's output for the next steps: the `Allowed Callback URLs` and `Allowed Logout URLs` lines, and the
 bootstrap pull request's number. Tell the person what it says about GitHub Actions approving pull requests. If the run
-fails, show its error and stop: it is safe to run again once the cause is fixed.
+fails, show its error and stop: it is safe to run again once the cause is fixed, and `bootstrap/title.txt` stays for
+that next try.
+
+Once the real run exits 0, or when the person stops instead of running it, remove the title file:
+
+```bash
+rm -f bootstrap/title.txt
+```
 
 Then open `docs/BOOTSTRAP.md` with the person. It lists the steps that follow, which only they can do; steps 3 to 6
 here go through them one at a time.
