@@ -219,6 +219,28 @@ public sealed class RepositoryConfigTests
 		tool.GetProperty("commands").EnumerateArray().Select(command => command.GetString()).Should().Equal("reportgenerator");
 	}
 
+	// A hung slow tier should fail its step within minutes: #677's Merge Gate ran about 20 minutes, until a person
+	// stopped it by hand, without the 1800-second default firing, while the slowest slow-tier run seen took about 25 s.
+	// WorkshopConfig doesn't model `checks`, so this reads the JSON itself. Changing the limit is a decision, not a
+	// config edit (mpaulosky/Blazor-Server#679).
+	[Fact]
+	public void Config_TheRepositorysConfig_StopsASlowTestProjectAfterTenMinutes()
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		using JsonDocument config = JsonDocument.Parse(File.ReadAllText(path));
+
+		// Assert
+		JsonElement timeout = default;
+		bool found = config.RootElement.TryGetProperty("checks", out JsonElement checks)
+			&& checks.TryGetProperty("slowTestTimeoutSeconds", out timeout);
+		found.Should().BeTrue("factory/config.json sets checks.slowTestTimeoutSeconds");
+		timeout.ValueKind.Should().Be(JsonValueKind.Number, "checks.slowTestTimeoutSeconds is a JSON number");
+		timeout.GetDecimal().Should().Be(600m, "checks.slowTestTimeoutSeconds stops a slow test project after 600 s");
+	}
+
 	[Fact]
 	public void Load_TheRepositorysConfig_HasAPriceForEveryModelTheAgentsUse()
 	{
