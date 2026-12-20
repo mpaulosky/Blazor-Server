@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-20 | [chore(workshop): Stop a hung slow-tier test project after 10 minutes, not 30](2026-12-20-pr-683-chore-workshop-stop-a-hung-slow-tier-test-project-after-10-minutes-not-30.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Work up to four jobs at once](2026-12-20-pr-681-chore-workshop-work-up-to-four-jobs-at-once.md) | release,automation |
 | 2026-12-20 | [docs(rules): Scope the test commands and tighten the checklist in dotnet.md](2026-12-20-pr-678-docs-rules-scope-the-test-commands-and-tighten-the-checklist-in-dotnet-md.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Reapply the Workshop v0.3.9](2026-12-20-pr-675-chore-workshop-reapply-the-workshop-v0-3-9.md) | release,automation |
