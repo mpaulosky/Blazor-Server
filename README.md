@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.16](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.16) | 2026-12-20 | chore(workshop): Stop a hung slow-tier test project after 10 minutes, not 30 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-683-chore-workshop-stop-a-hung-slow-tier-test-project-after-10-minutes-not-30.md) |
 | [v0.1.15](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.15) | 2026-12-20 | chore(workshop): Work up to four jobs at once | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-681-chore-workshop-work-up-to-four-jobs-at-once.md) |
 | [v0.1.14](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.14) | 2026-12-20 | docs(rules): Scope the test commands and tighten the checklist in dotnet.md | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-678-docs-rules-scope-the-test-commands-and-tighten-the-checklist-in-dotnet-md.md) |
 | [v0.1.13](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.13) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-675-chore-workshop-reapply-the-workshop-v0-3-9.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.9](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.9) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.3 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-656-chore-workshop-reapply-the-workshop-v0-3-3.md) |
 | [v0.1.8](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.8) | 2026-12-17 | chore(workshop): Reapply the Workshop v0.3.1 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-653-chore-workshop-reapply-the-workshop-v0-3-1.md) |
 | [v0.1.7](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.7) | 2026-12-17 | docs(agents): Set up the mattpocock-skills issue tracker and domain docs | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-17-pr-650-docs-agents-set-up-the-mattpocock-skills-issue-tracker-and-domain-docs.md) |
-| [v0.1.6](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.6) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.73 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-647-chore-workshop-reapply-the-workshop-v0-2-73.md) |
 
 <!-- RELEASES_END -->
 
