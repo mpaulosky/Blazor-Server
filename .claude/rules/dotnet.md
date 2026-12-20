@@ -38,8 +38,10 @@ paths:
 - Use TDD (Test-Driven Development) approach for new features and bug fixes.
 - Every test method must have `// Arrange`, `// Act`, `// Assert` comment markers.
 - During iteration, run the smallest targeted tests that cover the change.
-- Use `dotnet test --filter FullyQualifiedName~{Namespace}.{ClassName}.{MethodName}` to run a single test method.
-- Use `dotnet test --filter FullyQualifiedName~{Namespace}.{ClassName}` to run all tests in a class.
+- Use `dotnet test --project tests/<Project>/<Project>.csproj --filter FullyQualifiedName~{Namespace}.{ClassName}.{MethodName}`
+  to run a single test method.
+- Use `dotnet test --project tests/<Project>/<Project>.csproj --filter FullyQualifiedName~{Namespace}.{ClassName}` to
+  run all tests in a class.
 - Before push or PR-ready handoff, run all enforced repository validation gates (including required full test runs).
 
 ## Security
@@ -60,8 +62,5 @@ Follow these guardrails:
 
 Before handing back code changes, confirm:
 
-- [ ] No obvious syntax errors
-- [ ] Style guide followed
-- [ ] No guardrails violated
 - [ ] At least one test covers the change
-- [ ] All tests must pass before code is presented
+- [ ] `factory/checks.sh` passes (it builds with warnings as errors, lints, and runs every fast test project)
