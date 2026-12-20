@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-20 | [docs(rules): Scope the test commands and tighten the checklist in dotnet.md](2026-12-20-pr-678-docs-rules-scope-the-test-commands-and-tighten-the-checklist-in-dotnet-md.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Reapply the Workshop v0.3.9](2026-12-20-pr-675-chore-workshop-reapply-the-workshop-v0-3-9.md) | release,automation |
 | 2026-12-18 | [chore(workshop): Reapply the Workshop v0.3.7](2026-12-18-pr-669-chore-workshop-reapply-the-workshop-v0-3-7.md) | release,automation |
 | 2026-12-18 | [fix(bootstrap): Refuse a linked title file, and remove its .gitignore line in step 10](2026-12-18-pr-662-fix-bootstrap-refuse-a-linked-title-file-and-remove-its-gitignore-line-in-step-10.md) | release,automation |
