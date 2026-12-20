@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.13](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.13) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-675-chore-workshop-reapply-the-workshop-v0-3-9.md) |
 | [v0.1.12](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.12) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-669-chore-workshop-reapply-the-workshop-v0-3-7.md) |
 | [v0.1.11](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.11) | 2026-12-18 | fix(bootstrap): Refuse a linked title file, and remove its .gitignore line in step 10 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-662-fix-bootstrap-refuse-a-linked-title-file-and-remove-its-gitignore-line-in-step-10.md) |
 | [v0.1.10](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.10) | 2026-12-18 | fix(bootstrap): Pass the app's title through a file, not a heredoc | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-659-fix-bootstrap-pass-the-app-s-title-through-a-file-not-a-heredoc.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.6](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.6) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.73 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-647-chore-workshop-reapply-the-workshop-v0-2-73.md) |
 | [v0.1.5](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.5) | 2026-12-16 | docs(bootstrap): Say step 10 removes the BOOTSTRAP.md bullet, not a /bootstrap bullet | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-644-docs-bootstrap-say-step-10-removes-the-bootstrap-md-bullet-not-a-bootstrap-bullet.md) |
 | [v0.1.4](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.4) | 2026-12-16 | feat(bootstrap): Replace the Template's README text with an app README | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-641-feat-bootstrap-replace-the-template-s-readme-text-with-an-app-readme.md) |
-| [v0.1.3](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.3) | 2026-12-16 | chore(workshop): Reapply the Workshop v0.2.71 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-16-pr-639-chore-workshop-reapply-the-workshop-v0-2-71.md) |
 
 <!-- RELEASES_END -->
 
