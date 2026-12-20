@@ -152,6 +152,9 @@
 			}
 		]
 	},
+	"checks": {
+		"slowTestTimeoutSeconds": 600
+	},
 	"gate": {
 		"maxLineWidth": 120,
 		"codeFolders": [
