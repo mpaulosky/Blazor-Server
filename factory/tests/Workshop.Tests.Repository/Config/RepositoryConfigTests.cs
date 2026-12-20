@@ -94,7 +94,7 @@ public sealed class RepositoryConfigTests
 		Outcome<WorkshopConfig> outcome = WorkshopConfig.Load(path);
 
 		// Assert
-		outcome.Value!.Concurrency.Should().Be(3);
+		outcome.Value!.Concurrency.Should().Be(4);
 	}
 
 	// The line rule was off from #501 until #531. It judges only the lines a branch adds, so lines already on main

@@ -96,8 +96,9 @@ This repository's own parts are this file, `CONTEXT.md`, `docs/CODING_STANDARDS.
 `factory/config.json`, `factory/triage.md`, `factory/review.md` (what the agents check in this app) and
 `factory/tests/Workshop.Tests.Repository/Config/` and `Ci/`.
 
-The Workshop runs up to 3 jobs at once (`concurrency` 3, pinned by a test in `Config/`). The `/workshop retro` over
-jobs #496 to #531 raised it from 1, and changing it again is a retro's decision.
+The Workshop runs up to 4 jobs at once (`concurrency` 4, pinned by a test in `Config/`). The `/workshop retro` over
+jobs #496 to #531 raised it from 1 to 3, and the person raised it to 4 on 2026-12-20. Changing it again is a retro's
+or the person's decision.
 
 ## Git workflow
 
