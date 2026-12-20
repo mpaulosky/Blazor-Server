@@ -219,9 +219,10 @@ public sealed class RepositoryConfigTests
 		tool.GetProperty("commands").EnumerateArray().Select(command => command.GetString()).Should().Equal("reportgenerator");
 	}
 
-	// A hung slow tier should fail its step within minutes: #677's Merge Gate ran over 20 minutes before the 1800-second
-	// default stopped it, while the slowest slow-tier run seen took about 25 s. WorkshopConfig doesn't model `checks`,
-	// so this reads the JSON itself. Changing the limit is a decision, not a config edit (mpaulosky/Blazor-Server#679).
+	// A hung slow tier should fail its step within minutes: #677's Merge Gate ran about 20 minutes, until a person
+	// stopped it by hand, without the 1800-second default firing, while the slowest slow-tier run seen took about 25 s.
+	// WorkshopConfig doesn't model `checks`, so this reads the JSON itself. Changing the limit is a decision, not a
+	// config edit (mpaulosky/Blazor-Server#679).
 	[Fact]
 	public void Config_TheRepositorysConfig_StopsASlowTestProjectAfterTenMinutes()
 	{
