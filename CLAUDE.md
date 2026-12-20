@@ -129,6 +129,11 @@ jobs #496 to #531 raised it from 1, and changing it again is a retro's decision.
 
 GitHub Issues, through `gh`. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
+### Triage labels
+
+Triage with `/triage`, the Workshop's skill. The canonical roles map onto the Workshop's labels: `ready-for-agent` is
+`workshop` and `ready-for-human` is `manual-run`. See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
+
 ### Domain docs
 
 Single-context: `CONTEXT.md` and `docs/adr/`. See [docs/agents/domain.md](docs/agents/domain.md).
