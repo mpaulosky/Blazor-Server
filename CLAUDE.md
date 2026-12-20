@@ -107,10 +107,11 @@ jobs #496 to #531 raised it from 1, and changing it again is a retro's decision.
 - Branches are `feature/{issue}-{slug}`, `fix/{issue}-{slug}`, or `chore/{issue}-reapply-workshop` for a reapply of
   the Workshop, where the slug is lowercase letters and digits joined by `-`. The only other names are two one-off
   branches no job builds: `chore/adopt-workshop` and a Generated App's `chore/bootstrap`.
-- A person's own change goes through the Workshop too (`/workshop manual <n>`). A person changes the protected paths
-  (`protectedPaths` in `factory/config.json`): when filing an issue, split that work into its own issue, labelled
-  `manual-run` and without `workshop`. A reapply of the Workshop is worked outside the manual track
-  (`factory/docs/workshop.md`).
+- An issue that changes protected paths (`protectedPaths` in `factory/config.json`) names each one as an exact file,
+  marked as protected, and is labelled `workshop` like any other when its author has write access. The builder changes
+  them, and the Gate holds the push until a person gives a go-ahead. `manual-run`, without `workshop` and worked with
+  `/workshop manual <n>`, is for a change a person wants to write by hand; no path requires it. A reapply of the
+  Workshop is worked outside the manual track (`factory/docs/workshop.md`).
 - Pull requests target `main` and include tests for what they change. The `main` ruleset requires only `Checks` on an
   up-to-date branch. Merging is squash only.
 - Commit subjects and PR titles are `<type>(<scope>): <Summary>`, imperative, with a capital and no closing period
@@ -128,11 +129,6 @@ jobs #496 to #531 raised it from 1, and changing it again is a retro's decision.
 ### Issue tracker
 
 GitHub Issues, through `gh`. See [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
-
-### Triage labels
-
-Triage with `/triage`, the Workshop's skill. The canonical roles map onto the Workshop's labels: `ready-for-agent` is
-`workshop` and `ready-for-human` is `manual-run`. See [docs/agents/triage-labels.md](docs/agents/triage-labels.md).
 
 ### Domain docs
 
