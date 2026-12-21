@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-21 | [chore(workshop): Reapply the Workshop v0.3.13](2026-12-21-pr-691-chore-workshop-reapply-the-workshop-v0-3-13.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Reapply the Workshop v0.3.11](2026-12-20-pr-688-chore-workshop-reapply-the-workshop-v0-3-11.md) | release,automation |
 | 2026-12-20 | [docs(claude): Label protected work workshop, and keep manual-run for hand-written changes](2026-12-20-pr-682-docs-claude-label-protected-work-workshop-and-keep-manual-run-for-hand-written-changes.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Stop a hung slow-tier test project after 10 minutes, not 30](2026-12-20-pr-683-chore-workshop-stop-a-hung-slow-tier-test-project-after-10-minutes-not-30.md) | release,automation |
