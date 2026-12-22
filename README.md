@@ -52,6 +52,7 @@ Blue, the default, renders no attribute.
 
 | Version | Date | Title | Blog post |
 | ------- | ---- | ----- | --------- |
+| [v0.1.20](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.20) | 2026-12-22 | fix(deps): Pin YamlDotNet past GHSA-r5w3-c3gf-w53h | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-22-pr-694-fix-deps-pin-yamldotnet-past-ghsa-r5w3-c3gf-w53h.md) |
 | [v0.1.19](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.19) | 2026-12-21 | chore(workshop): Reapply the Workshop v0.3.13 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-21-pr-691-chore-workshop-reapply-the-workshop-v0-3-13.md) |
 | [v0.1.18](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.18) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.11 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-688-chore-workshop-reapply-the-workshop-v0-3-11.md) |
 | [v0.1.17](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.17) | 2026-12-20 | docs(claude): Label protected work workshop, and keep manual-run for hand-written changes | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-682-docs-claude-label-protected-work-workshop-and-keep-manual-run-for-hand-written-changes.md) |
@@ -61,7 +62,6 @@ Blue, the default, renders no attribute.
 | [v0.1.13](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.13) | 2026-12-20 | chore(workshop): Reapply the Workshop v0.3.9 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-20-pr-675-chore-workshop-reapply-the-workshop-v0-3-9.md) |
 | [v0.1.12](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.12) | 2026-12-18 | chore(workshop): Reapply the Workshop v0.3.7 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-669-chore-workshop-reapply-the-workshop-v0-3-7.md) |
 | [v0.1.11](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.11) | 2026-12-18 | fix(bootstrap): Refuse a linked title file, and remove its .gitignore line in step 10 | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-662-fix-bootstrap-refuse-a-linked-title-file-and-remove-its-gitignore-line-in-step-10.md) |
-| [v0.1.10](https://github.com/mpaulosky/Blazor-Server/releases/tag/v0.1.10) | 2026-12-18 | fix(bootstrap): Pass the app's title through a file, not a heredoc | [Post](https://github.com/mpaulosky/Blazor-Server/blob/main/docs/blogs/2026-12-18-pr-659-fix-bootstrap-pass-the-app-s-title-through-a-file-not-a-heredoc.md) |
 
 <!-- RELEASES_END -->
 
