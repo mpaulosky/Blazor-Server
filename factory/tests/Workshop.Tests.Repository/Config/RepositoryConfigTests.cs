@@ -251,7 +251,91 @@ public sealed class RepositoryConfigTests
 		PriceList prices = PriceList.Load(path).Value!;
 
 		// Assert
-		string[] models = ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"];
+		string[] models =
+		[
+			"claude-fable-5-2",
+			"claude-opus-5-5",
+			"claude-opus-5-6",
+			"claude-sonnet-5-5",
+			"claude-sonnet-5-6",
+			"claude-haiku-5-5",
+		];
 		models.Should().AllSatisfy(model => prices.CostOf(new TokenUsage(model, 1, 1, 1, 1, 1)).Should().BePositive());
+	}
+
+	// A model without a price counts as $0, so a Job's cost comes out too low (mpaulosky/Blazor-Server#696). Each kind of
+	// token is priced on its own, so two wrong prices can't cancel out, and the one tier keeps a prompt's size from
+	// changing the price. The prices are Anthropic's, in US dollars per million tokens.
+	[Theory]
+	[MemberData(nameof(Opus56AndSonnet56Prices))]
+	public void Load_TheRepositorysConfig_PricesOpus56AndSonnet56(
+		string model, decimal input, decimal output, decimal cacheWrite5m, decimal cacheWrite1h, decimal cacheRead)
+	{
+		// Arrange
+		const long million = 1_000_000;
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+
+		// Act
+		PriceList prices = PriceList.Load(path).Value!;
+
+		// Assert
+		prices.CostOf(new TokenUsage(model, million, 0, 0, 0, 0)).Should().Be(input, "that's the input price");
+		prices.CostOf(new TokenUsage(model, 0, million, 0, 0, 0)).Should().Be(output, "that's the output price");
+		prices.CostOf(new TokenUsage(model, 0, 0, million, 0, 0)).Should().Be(cacheWrite5m, "that's the 5m write price");
+		prices.CostOf(new TokenUsage(model, 0, 0, 0, million, 0)).Should().Be(cacheWrite1h, "that's the 1h write price");
+		prices.CostOf(new TokenUsage(model, 0, 0, 0, 0, million)).Should().Be(cacheRead, "that's the cache read price");
+		ReadTiers(path, model).Should().ContainSingle("a prompt of any size has the same price");
+	}
+
+	/// <summary>Each 5.6 model with its input, output, 5m cache write, 1h cache write and cache read price.</summary>
+	public static TheoryData<string, decimal, decimal, decimal, decimal, decimal> Opus56AndSonnet56Prices => new()
+	{
+		{ "claude-opus-5-6", 4m, 20m, 5m, 8m, 0.20m },
+		{ "claude-sonnet-5-6", 2m, 10m, 2.50m, 4m, 0.10m },
+	};
+
+	// A new model's price is an entry of its own: the earlier models keep theirs, so a Job that ran on one is still
+	// priced right. This reads the JSON itself, since PriceList doesn't show its tiers.
+	[Theory]
+	[MemberData(nameof(EarlierModelsTiers))]
+	public void Config_TheRepositorysConfig_KeepsTheEarlierModelsPrices(
+		string model, int tierCount, int tierIndex, int? maxPromptTokens, decimal[] expected)
+	{
+		// Arrange
+		string path = Path.Combine(RepositoryRoot.Find(), "factory", "config.json");
+		string[] names = ["input", "output", "cacheWrite5m", "cacheWrite1h", "cacheRead"];
+
+		// Act
+		JsonElement[] tiers = ReadTiers(path, model);
+
+		// Assert
+		tiers.Should().HaveCount(tierCount, $"{model} keeps its tiers");
+		JsonElement tier = tiers[tierIndex];
+		bool hasMax = tier.TryGetProperty("maxPromptTokens", out JsonElement max);
+		hasMax.Should().Be(maxPromptTokens is not null, "only a tier before the last has maxPromptTokens");
+		(hasMax ? max.GetInt32() : (int?)null).Should().Be(maxPromptTokens);
+		names.Select(name => tier.GetProperty(name).GetDecimal()).Should().Equal(expected);
+	}
+
+	/// <summary>
+	///   Each tier of the earlier models: how many tiers the model has, the tier's index, its maxPromptTokens, and its
+	///   input, output, 5m cache write, 1h cache write and cache read price.
+	/// </summary>
+	public static TheoryData<string, int, int, int?, decimal[]> EarlierModelsTiers => new()
+	{
+		{ "claude-fable-5-2", 1, 0, null, [8m, 40m, 10m, 16m, 0.20m] },
+		{ "claude-opus-5-5", 1, 0, null, [4m, 20m, 5m, 8m, 0.20m] },
+		{ "claude-sonnet-5-5", 1, 0, null, [2m, 10m, 2.50m, 4m, 0.10m] },
+		{ "claude-haiku-5-5", 2, 0, 100_000, [0.10m, 0.50m, 0.125m, 0.20m, 0.01m] },
+		{ "claude-haiku-5-5", 2, 1, null, [0.50m, 2.50m, 0.625m, 1m, 0.05m] },
+	};
+
+	// The model's tiers as the config file lists them, or none when it has no entry for the model.
+	private static JsonElement[] ReadTiers(string path, string model)
+	{
+		using JsonDocument config = JsonDocument.Parse(File.ReadAllText(path));
+		return config.RootElement.GetProperty("prices").TryGetProperty(model, out JsonElement tiers)
+			? [.. tiers.EnumerateArray().Select(tier => tier.Clone())]
+			: [];
 	}
 }
