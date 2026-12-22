@@ -22,6 +22,9 @@
 		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
 		<!-- GHSA-rqwp-67g9-2w53 (CVE-2026-136568), from Microsoft.AspNetCore.Components.Forms through bunit. -->
 		<PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.1" />
+		<!-- GHSA-r5w3-c3gf-w53h, from Aspire.Hosting (and KubernetesClient) through the AppHost; Aspire 17.0.2 still asks
+		     for 18.1.0. -->
+		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 	</ItemGroup>
 	<ItemGroup Label="Testing">
 		<PackageVersion Include="Aspire.Hosting.Testing" Version="17.0.1" />
