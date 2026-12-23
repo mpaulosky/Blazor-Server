@@ -125,7 +125,25 @@
 				"cacheRead": 0.20
 			}
 		],
+		"claude-opus-5-6": [
+			{
+				"input": 4,
+				"output": 20,
+				"cacheWrite5m": 5,
+				"cacheWrite1h": 8,
+				"cacheRead": 0.20
+			}
+		],
 		"claude-sonnet-5-5": [
+			{
+				"input": 2,
+				"output": 10,
+				"cacheWrite5m": 2.50,
+				"cacheWrite1h": 4,
+				"cacheRead": 0.10
+			}
+		],
+		"claude-sonnet-5-6": [
 			{
 				"input": 2,
 				"output": 10,
