@@ -4,6 +4,7 @@ This directory contains concise release-review posts for merged PR releases.
 
 | Date | Title | Tags |
 | ---- | ----- | ---- |
+| 2026-12-23 | [fix(workshop): Add the Opus 5.6 and Sonnet 5.6 prices](2026-12-23-pr-697-fix-workshop-add-the-opus-5-6-and-sonnet-5-6-prices.md) | release,automation |
 | 2026-12-22 | [fix(deps): Pin YamlDotNet past GHSA-r5w3-c3gf-w53h](2026-12-22-pr-694-fix-deps-pin-yamldotnet-past-ghsa-r5w3-c3gf-w53h.md) | release,automation |
 | 2026-12-21 | [chore(workshop): Reapply the Workshop v0.3.13](2026-12-21-pr-691-chore-workshop-reapply-the-workshop-v0-3-13.md) | release,automation |
 | 2026-12-20 | [chore(workshop): Reapply the Workshop v0.3.11](2026-12-20-pr-688-chore-workshop-reapply-the-workshop-v0-3-11.md) | release,automation |
